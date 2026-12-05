@@ -50,9 +50,10 @@ export function addRoute(pattern, handler, opts = {}) {
   const keys = []; const re = new RegExp('^' + pattern.replace(/:(\w+)/g, (_, k) => { keys.push(k); return '([^/?]+)'; }) + '/?$');
   routes.push({ re, keys, handler, opts });
 }
-let navId = 0;
+let navId = 0; let lastPath = null;
+try { history.scrollRestoration = 'manual'; } catch (_) { /* ignore */ }
 const NAV = {
-  student: [['/home', 'Home', 'home', ['/home']], ['/notes', 'Notes', 'book', ['/notes', '/note/']], ['/library', 'Library', 'lib', ['/library']], ['/showcase', 'Showcase', 'grid', ['/showcase']], ['/results', 'Results', 'chart', ['/results', '/result']]],
+  student: [['/home', 'Home', 'home', ['/home', '/notes', '/note/', '/results', '/result']], ['/library', 'Library', 'lib', ['/library']], ['/showcase', 'Showcase', 'grid', ['/showcase']], ['/account', 'Account', 'user', ['/account']]],
   teacher: [['/mine', 'My notes', 'file', ['/mine']], ['/upload', 'Upload', 'up', ['/upload']], ['/notes', 'All notes', 'book', ['/notes', '/note/']], ['/library', 'Library', 'lib', ['/library']], ['/showcase', 'Showcase', 'grid', ['/showcase']]],
   admin: [['/admin', 'Dashboard', 'home', ['/admin$']], ['/admin/results', 'Results', 'chart', ['/admin/results']], ['/admin/notices', 'Notices', 'bell', ['/admin/notices']], ['/admin/showcase', 'Showcase', 'grid', ['/admin/showcase']], ['/admin/plan', 'Plan', 'cash', ['/admin/plan']], ['/admin/team', 'Team', 'users', ['/admin/team']], ['/notes', 'Notes', 'book', ['/notes', '/note/']], ['/library', 'Library', 'lib', ['/library']]],
   owner: [['/owner', 'Console', 'home', ['/owner$']], ['/owner/schools', 'Schools', 'layers', ['/owner/schools', '/owner/school/']], ['/owner/payments', 'Payments', 'cash', ['/owner/payments']], ['/owner/alerts', 'Alerts', 'alert', ['/owner/alerts']], ['/owner/library', 'Library', 'lib', ['/owner/library']]],
@@ -95,14 +96,18 @@ export async function route() {
     }
   }
   if (!o.full && !sel && o.needSchool !== false && !['/account'].includes(path)) { /* pages that need a school handle it themselves */ }
-  root.innerHTML = o.full ? '' : shell({ html: '<div class="skel"></div><div class="skel"></div><div class="skel"></div>' }, path);
+  const keep = !o.full && !!root.querySelector('.app') && root.dataset.shell === '1';
+  if (!keep) root.innerHTML = o.full ? '' : shell({ html: '<div class="skel"></div><div class="skel"></div><div class="skel"></div>' }, path);
+  const y = window.scrollY, same = lastPath === path;
   let v;
   try { v = await hit.handler({ params, query, path }); }
   catch (e) { if (my !== navId) return; v = { html: `<div class="empty">${ic('alert', 34)}<h3>Could not load this page</h3><p class="muted">${esc(e.message || 'Please try again')}</p><button class="btn" onclick="location.reload()">Try again</button></div>` }; }
   if (my !== navId || !v) return;
   if (v.redirect) { go(v.redirect); return; }
   root.innerHTML = v.full ? v.html : shell(v, path);
-  window.scrollTo(0, 0);
+  root.dataset.shell = v.full ? '0' : '1';
+  lastPath = path;
+  window.scrollTo(0, same ? y : 0);
   if (v.after) { try { v.after(); } catch (e) { console.error(e); } }
   document.title = (v.title ? v.title + ' · ' : '') + 'DIVIRO';
 }

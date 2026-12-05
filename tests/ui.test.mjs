@@ -71,6 +71,11 @@ for (const { p, w } of [{ p: phone.p, w: 'phone' }, { p: desk.p, w: 'laptop' }])
 // result check
 { const p = phone.p; await p.goto('http://localhost:8099/#/results'); await p.waitForTimeout(400); await p.fill('[name=no]', 'BHS-0001'); await p.fill('[name=pin]', '0000'); await p.click('button[type=submit]'); await p.waitForTimeout(500); ok((await p.textContent('#resout')).includes('could not find'), 'wrong PIN shows friendly error');
   await p.fill('[name=pin]', '1234'); await p.click('button[type=submit]'); await p.waitForTimeout(500); ok((await p.textContent('#resout')).includes('Chidi Okeke'), 'right PIN shows result'); }
+// no jump to the top when something on the page refreshes
+{ const p = phone.p; await p.goto('http://localhost:8099/#/library'); await p.waitForTimeout(600); await p.evaluate(() => { document.body.style.minHeight = '4000px'; window.scrollTo(0, 500); });
+  await p.evaluate(() => document.querySelector('[data-act=libtab][data-v=general]').click()); await p.waitForTimeout(700);
+  const y = await p.evaluate(() => window.scrollY); ok(y > 400, 'page keeps its place after a refresh (scrollY ' + y + ')');
+  const tabs = await p.$$eval('.bottom a', (a) => a.map((x) => x.textContent.trim())); ok(tabs.join(',') === 'Home,Library,Showcase,Account', 'student tabs are Home, Library, Showcase, Account: ' + tabs.join(',')); }
 // admin
 role = 'admin';
 for (const { p, w } of [{ p: phone.p, w: 'phone' }, { p: desk.p, w: 'laptop' }]) {
