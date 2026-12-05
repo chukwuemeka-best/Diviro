@@ -1,0 +1,48 @@
+// Gives a signed, short-lived link so the browser can upload ONE file straight to Backblaze B2.
+// The database decides (with the user's own login) whether this upload is allowed.
+import { presign, encodePath } from './s3.ts';
+
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+const j = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const KINDS = ['note', 'library', 'notice', 'logo', 'project', 'general'];
+const clean = (m?: string) => String(m || 'Upload not allowed').replace(/^[a-z_]+: /, '');
+
+export async function handle(req: Request, env: Record<string, string | undefined>, f: typeof fetch = fetch): Promise<Response> {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+  try {
+    const auth = req.headers.get('Authorization') || '';
+    if (!auth.startsWith('Bearer ')) return j(401, { error: 'Please sign in first' });
+    if (!env.B2_KEY_ID || !env.B2_APP_KEY || !env.B2_BUCKET || !env.B2_ENDPOINT || !env.B2_REGION) return j(503, { error: 'File storage is not set up yet' });
+    const b = await req.json();
+    const kind = String(b.kind || '');
+    const size = Number(b.size);
+    const name = String(b.filename || 'file');
+    const school = b.school_id ? String(b.school_id) : null;
+    if (!KINDS.includes(kind)) return j(400, { error: 'Unknown upload type' });
+    if (kind === 'general' ? school !== null : !school || !UUID.test(school)) return j(400, { error: 'School is missing' });
+    if (!Number.isFinite(size) || size < 1) return j(400, { error: 'File is empty' });
+
+    const r = await f(`${env.SUPABASE_URL}/rest/v1/rpc/check_upload`, {
+      method: 'POST',
+      headers: { apikey: env.SUPABASE_ANON_KEY || '', Authorization: auth, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_school: school, p_kind: kind, p_bytes: size }),
+    });
+    if (!r.ok) {
+      const e = await r.json().catch(() => ({}));
+      return j(r.status === 401 ? 401 : 403, { error: clean(e.message) });
+    }
+    const safe = name.normalize('NFKD').replace(/[^\w.\- ]+/g, '_').replace(/^\.+/, '').slice(-80) || 'file';
+    const path = `${school ? 's/' + school : 'g'}/${crypto.randomUUID()}/${safe}`;
+    const url = await presign({ method: 'PUT', host: env.B2_ENDPOINT, path: '/' + env.B2_BUCKET + '/' + encodePath(path), keyId: env.B2_KEY_ID, secret: env.B2_APP_KEY, region: env.B2_REGION, expires: 900 });
+    return j(200, { url, path });
+  } catch (_e) {
+    return j(500, { error: 'Upload could not start. Try again.' });
+  }
+}
+// deno-lint-ignore no-explicit-any
+if (typeof (globalThis as any).Deno !== 'undefined') (globalThis as any).Deno.serve((req: Request) => handle(req, (globalThis as any).Deno.env.toObject()));

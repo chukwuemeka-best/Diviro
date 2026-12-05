@@ -1,0 +1,89 @@
+// UI smoke test against a fake backend: every screen must render without script errors or sideways scrolling.
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+let chromium; try { ({ chromium } = require('playwright')); } catch (_) { ({ chromium } = require(require('node:child_process').execSync('npm root -g').toString().trim() + '/playwright')); }
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+const root = path.resolve(new URL('..', import.meta.url).pathname);
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/json' };
+const srv = http.createServer((q, r) => { let p = q.url.split('?')[0]; if (p === '/') p = '/index.html'; const f = path.join(root, p); if (!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': mime[path.extname(f)] || 'application/octet-stream' }); r.end(fs.readFileSync(f)); }).listen(8099);
+const S1 = { id: '11111111-1111-1111-1111-111111111111', code: 'BHS', name: 'Baptist High School', type: 'secondary', town: 'Awka', state: 'Anambra', phone: '08030000000', email: 'a@b.c', status: 'active', plan_end: new Date(Date.now() + 200 * 864e5).toISOString().slice(0, 10), free_first_year: true, extra_storage_mb: 0, logo_path: null };
+const U = { id: '22222222-2222-2222-2222-222222222222', email: 'admin@bhs.test', user_metadata: { full_name: 'Ada Obi', phone: '08031112222' } };
+let role = null; // null guest | admin | teacher | student | owner
+const prof = () => ({ id: U.id, role: role === 'owner' ? 'student' : role, school_id: S1.id, full_name: 'Ada Obi', phone: '08031112222' });
+const note = (i) => ({ id: '3000000' + i + '-0000-0000-0000-000000000000', school_id: S1.id, author_id: U.id, author_name: 'Mr Eze', title: 'Algebra: simple equations ' + i + ' with a very long title that must wrap nicely on a small phone screen', class_level: 'JSS 1', term: 'First term', session: '2026/2027', subject: 'Mathematics', description: 'Worked examples.', file_path: 's/x/y/a.pdf', file_name: 'algebra.pdf', file_bytes: 120000, created_at: new Date().toISOString() });
+const T = {
+  schools: [S1], profiles: [], notes: [note(1), note(2)], notices: [{ id: 'n1', school_id: S1.id, title: 'Resumption date', body: 'School resumes on Monday.', created_at: new Date().toISOString() }],
+  library_items: [{ id: 'l1', school_id: S1.id, title: 'WAEC Maths 2023', kind: 'Past_questions', source_url: 'https://example.com', file_bytes: 0, created_by: U.id, created_at: new Date().toISOString() }],
+  projects: [{ id: 'p1', school_id: S1.id, author_id: U.id, author_name: 'Chidi', title: 'My poem', body: 'Roses are red', type: 'Poem', likes: 2, hidden: false, created_at: new Date().toISOString() }],
+  result_sets: [{ id: 'r1', school_id: S1.id, term_label: '2026/2027 First term', template: 'tiles', subjects: ['Maths', 'English'], visible: true, published_at: new Date().toISOString() }],
+  students: [{ id: 's1', school_id: S1.id, seq: 1, student_no: 'BHS-0001', name: 'Chidi Okeke', class_name: 'JSS 1', admission_no: '' }],
+  invites: [], payments: [{ id: 'pay1', school_id: S1.id, amount_kobo: 9000000, status: 'success', purpose: 'year', reference: 'ref1', created_at: new Date().toISOString() }], alerts: [{ id: 1, kind: 'payment_mismatch', detail: 'x', resolved: false, created_at: new Date().toISOString() }], note_stats: [], result_log: [], platform_owners: [],
+};
+const RPC = {
+  am_owner: () => role === 'owner', ping: () => new Date().toISOString(), track_view: () => null, like_project: () => 3, report_project: () => 1, report_counts: () => [{ project_id: 'p1', reports: 2 }],
+  school_usage: () => ({ used_bytes: 300e6, limit_bytes: 1073741824, can_write: true, plan_end: S1.plan_end, status: 'active' }),
+  check_result: (a) => (a.p_pin === '1234' ? { ok: true, school: { name: S1.name, code: 'BHS' }, student: { name: 'Chidi Okeke', class: 'JSS 1', student_no: 'BHS-0001' }, sets: [{ term: '2026/2027 First term', template: 'tiles', subjects: ['Maths', 'English'], scores: [78, 55], total: 133, position: 1, of: 30 }] } : { ok: false, error: 'invalid', message: 'We could not find a result with these details.' }),
+  publish_results: (a) => ({ set_id: 'r2', kept: 0, new_students: a.p_rows.map((r, i) => ({ id: 'n' + i, student_no: 'BHS-010' + i, name: r.name, class: r.class, pin: '48' + i + '271' })) }),
+  export_school_data: () => ({ students: [{ student_no: 'BHS-0001', name: 'A', class: 'JSS 1' }], results: [{ term: 'T', subjects: ['M'], rows: [{ student_no: 'BHS-0001', name: 'A', class: 'JSS 1', scores: [5] }] }] }),
+  reset_pin: () => ({ student_no: 'BHS-0001', name: 'Chidi Okeke', pin: '112233' }), join_school: () => 'student', register_school: () => S1.id,
+};
+const errors = []; let fails = 0;
+const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('PASS', m); };
+const b = await chromium.launch();
+async function mk(w, h) {
+  const ctx = await b.newContext({ viewport: { width: w, height: h } }); const p = await ctx.newPage();
+  p.on('pageerror', (e) => errors.push(w + ': ' + e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(w + ' console: ' + m.text()); });
+  await ctx.route('**/*supabase.co/**', async (route) => {
+    const req = route.request(); const u = new URL(req.url()); const j = (s, body, h = {}) => route.fulfill({ status: s, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', ...h }, body: JSON.stringify(body) });
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
+    if (u.pathname.startsWith('/auth/v1/user')) return j(200, U);
+    if (u.pathname.startsWith('/auth/v1/token')) return j(200, { access_token: 'a', refresh_token: 'r', expires_in: 3600, user: U });
+    if (u.pathname.startsWith('/auth/v1/signup')) return j(200, { access_token: 'a', refresh_token: 'r', expires_in: 3600, user: U });
+    if (u.pathname.startsWith('/rest/v1/rpc/')) { const n = u.pathname.split('/').pop(); const f = RPC[n]; return j(200, f ? f(req.postDataJSON() || {}) : null); }
+    if (u.pathname.startsWith('/functions/v1/')) return j(200, { url: 'https://example.com/f', path: 's/x/y/z' });
+    if (u.pathname.startsWith('/rest/v1/')) {
+      const t = u.pathname.split('/').pop(); let rows = (t === 'profiles' ? (role ? [prof()] : []) : T[t] || []).slice();
+      for (const [k, v] of u.searchParams) { if (v.startsWith('eq.')) rows = rows.filter((r) => String(r[k]) === v.slice(3)); }
+      if (req.method() !== 'GET') return j(201, [{}]);
+      if ((req.headers().prefer || '').includes('count=exact')) return j(200, [], { 'content-range': `0-0/${rows.length}` });
+      return j(200, rows);
+    }
+    return j(404, {});
+  });
+  await ctx.route('**/example.com/**', (r) => r.fulfill({ status: 200, body: 'x' }));
+  return { ctx, p };
+}
+async function seeAll(p, label, paths) {
+  for (const h of paths) {
+    await p.goto('http://localhost:8099/#' + h); await p.waitForTimeout(500);
+    const bad = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
+    const txt = await p.evaluate(() => document.body.innerText.length);
+    ok(!bad && txt > 40, `${label} ${h} renders, no sideways scroll`);
+  }
+}
+const phone = await mk(390, 800), desk = await mk(1440, 900);
+for (const { p, w } of [{ p: phone.p, w: 'phone' }, { p: desk.p, w: 'laptop' }]) {
+  role = null; await p.goto('http://localhost:8099/#/about'); await p.waitForTimeout(600);
+  await seeAll(p, w + ' guest', ['/about', '/schools', '/signin', '/signup', '/signup?as=school', '/reset', '/legal/terms', '/legal/privacy', '/results', '/diagnose', '/account']);
+  await p.goto('http://localhost:8099/#/s/BHS'); await p.waitForTimeout(600);
+  await seeAll(p, w + ' reader', ['/home', '/notes', '/note/30000001-0000-0000-0000-000000000000', '/library', '/showcase']);
+}
+// result check
+{ const p = phone.p; await p.goto('http://localhost:8099/#/results'); await p.waitForTimeout(400); await p.fill('[name=no]', 'BHS-0001'); await p.fill('[name=pin]', '0000'); await p.click('button[type=submit]'); await p.waitForTimeout(500); ok((await p.textContent('#resout')).includes('could not find'), 'wrong PIN shows friendly error');
+  await p.fill('[name=pin]', '1234'); await p.click('button[type=submit]'); await p.waitForTimeout(500); ok((await p.textContent('#resout')).includes('Chidi Okeke'), 'right PIN shows result'); }
+// admin
+role = 'admin';
+for (const { p, w } of [{ p: phone.p, w: 'phone' }, { p: desk.p, w: 'laptop' }]) {
+  await p.goto('http://localhost:8099/'); await p.evaluate((u) => localStorage.setItem('diviro.session', JSON.stringify({ access_token: 'a', refresh_token: 'r', expires_at: Math.floor(Date.now() / 1000) + 3000, user: u })), U); await p.reload(); await p.waitForTimeout(700);
+  await seeAll(p, w + ' admin', ['/admin', '/admin/results', '/admin/results/new', '/admin/notices', '/admin/showcase', '/admin/team', '/admin/plan', '/upload', '/notes', '/account']);
+}
+{ const p = desk.p; await p.goto('http://localhost:8099/#/admin/results/new'); await p.waitForTimeout(500);
+  await p.fill('[name=data]', 'Name\tClass\tMaths\tEnglish\nAda Obi\tJSS 1\t78\t65\nBayo Ade\tJSS 1\t101\t50'); await p.click('button[type=submit]'); await p.waitForTimeout(400);
+  ok((await p.textContent('#prev')).includes('not a score'), 'bad score is caught');
+  await p.fill('[name=data]', 'Name\tClass\tMaths\tEnglish\nAda Obi\tJSS 1\t78\t65\nBayo Ade\tJSS 1\t90\t50'); await p.click('button[type=submit]'); await p.waitForTimeout(400);
+  ok((await p.textContent('#prev')).includes('Publish 20'), 'preview shows publish button');
+  await p.click('[data-act=dopublish]'); await p.waitForTimeout(300); await p.click('[data-cf="1"]'); await p.waitForTimeout(500);
+  ok((await p.textContent('#view')).includes('PINs for 2 new students'), 'PIN cards shown after publish'); }
+role = 'owner'; { const p = desk.p; await p.goto('http://localhost:8099/'); await p.reload(); await p.waitForTimeout(600); await seeAll(p, 'laptop owner', ['/owner', '/owner/schools', '/owner/school/' + S1.id, '/owner/payments', '/owner/alerts', '/owner/library']); }
+console.log(errors.length ? 'SCRIPT ERRORS:\n' + [...new Set(errors)].join('\n') : 'no script errors'); if (errors.length) fails++;
+await b.close(); srv.close(); console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);

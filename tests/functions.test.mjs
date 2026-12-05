@@ -1,0 +1,101 @@
+// Run: node --experimental-strip-types tests/functions.test.mjs
+import crypto from 'node:crypto';
+import { presign } from '../supabase/functions/upload-url/s3.ts';
+import { handle as upload } from '../supabase/functions/upload-url/index.ts';
+import { handle as fileUrl } from '../supabase/functions/file-url/index.ts';
+import { handle as init, PRICE } from '../supabase/functions/paystack-init/index.ts';
+import { handle as hook } from '../supabase/functions/paystack-webhook/index.ts';
+
+let fails = 0;
+const ok = (n, c, x = '') => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' ' + x)); };
+const SCHOOL = '11111111-2222-3333-4444-555555555555';
+const env = { B2_KEY_ID: 'KID', B2_APP_KEY: 'SECRET', B2_BUCKET: 'diviro-files', B2_ENDPOINT: 's3.eu-central-003.backblazeb2.com', B2_REGION: 'eu-central-003',
+  SUPABASE_URL: 'https://x.supabase.co', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'svc', PAYSTACK_SECRET_KEY: 'sk_test_abc', SITE_URL: 'https://site.test/Diviro' };
+const req = (body, auth = 'Bearer tok', method = 'POST', headers = {}) => new Request('https://f.test/x', { method, headers: { ...(auth ? { Authorization: auth } : {}), ...headers }, body: method === 'POST' ? (typeof body === 'string' ? body : JSON.stringify(body)) : undefined });
+const res = (o, s = 200) => new Response(JSON.stringify(o), { status: s });
+
+// 1. AWS documented example (GET presigned URL)
+const u = await presign({ method: 'GET', host: 'examplebucket.s3.amazonaws.com', path: '/test.txt', keyId: 'AKIAIOSFODNN7EXAMPLE', secret: 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY', region: 'us-east-1', expires: 86400, now: new Date('2013-05-24T00:00:00Z') });
+ok('AWS signing example matches', u.includes('X-Amz-Signature=aeeed9bbccd4d02ee5c0109b86d86835f995330da4c265957d157751f604d404'), u);
+
+// 2. upload-url
+let calls = [];
+const dbOk = async (url, o) => { calls.push(url); return new Response(null, { status: 204 }); };
+let r = await upload(req({ school_id: SCHOOL, kind: 'note', filename: 'Algebra Notes (final).pdf', size: 1000 }), env, dbOk);
+let j = await r.json();
+ok('upload: allowed returns signed url', r.status === 200 && j.url.startsWith('https://s3.eu-central-003.backblazeb2.com/diviro-files/s/' + SCHOOL + '/') && j.url.includes('X-Amz-Signature='), JSON.stringify(j));
+ok('upload: file name made safe', /\/Algebra%20Notes%20_final_.pdf/.test(j.url) || /Algebra%20Notes/.test(j.url), j.url);
+ok('upload: path returned', j.path.startsWith('s/' + SCHOOL + '/') && j.path.endsWith('.pdf'));
+r = await upload(req({ school_id: SCHOOL, kind: 'note', filename: 'a.pdf', size: 10 }), env, async () => res({ message: 'storage_full: this school has no storage left' }, 400));
+j = await r.json(); ok('upload: database refusal shown plainly', r.status === 403 && j.error === 'this school has no storage left', JSON.stringify(j));
+r = await upload(req({ school_id: SCHOOL, kind: 'note', filename: 'a', size: 10 }, null), env, dbOk); ok('upload: needs sign-in', r.status === 401);
+r = await upload(req({ school_id: SCHOOL, kind: 'virus', filename: 'a', size: 10 }), env, dbOk); ok('upload: unknown kind rejected', r.status === 400);
+r = await upload(req({ school_id: 'not-a-uuid', kind: 'note', filename: 'a', size: 10 }), env, dbOk); ok('upload: bad school id rejected', r.status === 400);
+r = await upload(req({ school_id: SCHOOL, kind: 'note', filename: 'a', size: 0 }), env, dbOk); ok('upload: empty file rejected', r.status === 400);
+r = await upload(req({ school_id: null, kind: 'general', filename: 'x.pdf', size: 5 }), env, dbOk); j = await r.json(); ok('upload: general library path', r.status === 200 && j.path.startsWith('g/'));
+r = await upload(req({ school_id: SCHOOL, kind: 'note', filename: 'a', size: 5 }), { ...env, B2_APP_KEY: undefined }, dbOk); ok('upload: friendly message when storage not set up', r.status === 503);
+r = await upload(req('{bad json'), env, dbOk); ok('upload: bad body does not crash', r.status === 500 || r.status === 400);
+
+// 3. file-url
+const P = 's/' + SCHOOL + '/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/notes.pdf';
+r = await fileUrl(req({ path: P }, 'Bearer anon'), env, async () => res(true)); j = await r.json();
+ok('file-url: readable file gets link', r.status === 200 && j.url.includes('/diviro-files/s/' + SCHOOL + '/'), JSON.stringify(j));
+r = await fileUrl(req({ path: P, download: true }, 'Bearer anon'), env, async () => res(true)); j = await r.json();
+ok('file-url: download flag adds attachment', decodeURIComponent(j.url).includes('attachment'));
+r = await fileUrl(req({ path: P }, 'Bearer anon'), env, async () => res(false)); ok('file-url: not allowed -> 404', r.status === 404);
+r = await fileUrl(req({ path: 's/' + SCHOOL + '/../../secret' }, 'Bearer anon'), env, async () => res(true)); ok('file-url: path tricks rejected', r.status === 400);
+
+// 4. paystack-init
+const admin = { id: 'u1', email: 'a@b.test' };
+const initFetch = (profile, school, calls = []) => async (url, o) => {
+  calls.push(url);
+  if (url.endsWith('/auth/v1/user')) return res(admin);
+  if (url.includes('/rest/v1/profiles')) return res(profile ? [profile] : []);
+  if (url.includes('/rest/v1/schools')) return res(school ? [school] : []);
+  if (url.endsWith('/rest/v1/payments')) { calls.body = JSON.parse(o.body); return new Response(null, { status: 201 }); }
+  if (url.includes('paystack.co/transaction/initialize')) { calls.pay = JSON.parse(o.body); return res({ status: true, data: { authorization_url: 'https://checkout.paystack.com/abc' } }); }
+  return res({}, 404);
+};
+let c = [];
+r = await init(req({ school_id: SCHOOL, purpose: 'term' }), env, initFetch({ role: 'admin', school_id: SCHOOL }, { type: 'secondary', status: 'pending', plan_end: null, name: 'S' }, c)); j = await r.json();
+ok('pay: secondary term = 30,000 naira (3,000,000 kobo)', r.status === 200 && c.body.amount_kobo === 3000000 && c.pay.amount === 3000000 && j.url.startsWith('https://checkout.paystack.com'), JSON.stringify(j));
+ok('pay: reference saved and sent', /^DVR-[A-Z0-9]{20}$/.test(c.body.reference) && c.pay.reference === c.body.reference);
+ok('pay: returns to the site', c.pay.callback_url === 'https://site.test/Diviro/?paid=1');
+c = [];
+await init(req({ school_id: SCHOOL, purpose: 'year' }), env, initFetch({ role: 'admin', school_id: SCHOOL }, { type: 'primary', status: 'pending', plan_end: null, name: 'S' }, c));
+ok('pay: primary year = 60,000 naira', c.body.amount_kobo === 6000000);
+c = [];
+await init(req({ school_id: SCHOOL, purpose: 'addon', qty: 2 }), env, initFetch({ role: 'admin', school_id: SCHOOL }, { type: 'primary', status: 'active', plan_end: '2099-01-01', name: 'S' }, c));
+ok('pay: 2 extra GB = 12,000 naira', c.body.amount_kobo === 1200000);
+r = await init(req({ school_id: SCHOOL, purpose: 'term' }), env, initFetch({ role: 'teacher', school_id: SCHOOL }, { type: 'secondary', status: 'active', plan_end: null })); ok('pay: teacher cannot pay', r.status === 403);
+r = await init(req({ school_id: SCHOOL, purpose: 'term' }), env, initFetch({ role: 'admin', school_id: '99999999-2222-3333-4444-555555555555' }, { type: 'secondary', status: 'active' })); ok('pay: admin of another school cannot pay', r.status === 403);
+const far = new Date(Date.now() + 200 * 86400000).toISOString().slice(0, 10);
+r = await init(req({ school_id: SCHOOL, purpose: 'term' }), env, initFetch({ role: 'admin', school_id: SCHOOL }, { type: 'secondary', status: 'active', plan_end: far, name: 'S' })); j = await r.json();
+ok('pay: too early to renew is refused', r.status === 400 && /3 months/.test(j.error), JSON.stringify(j));
+r = await init(req({ school_id: SCHOOL, purpose: 'term' }), env, initFetch({ role: 'admin', school_id: SCHOOL }, { type: 'secondary', status: 'suspended', plan_end: null, name: 'S' })); ok('pay: suspended school refused', r.status === 403);
+r = await init(req({ school_id: SCHOOL, purpose: 'free' }), env, initFetch({ role: 'admin', school_id: SCHOOL }, {})); ok('pay: unknown purpose refused', r.status === 400);
+ok('pay: price table', PRICE.secondary.year === 9000000 && PRICE.primary.term === 2000000);
+
+// 5. webhook
+const body = JSON.stringify({ event: 'charge.success', data: { reference: 'DVR-ABC', amount: 3000000 } });
+const goodSig = crypto.createHmac('sha512', 'sk_test_abc').update(body).digest('hex');
+let seen = [];
+const hf = (verifyStatus = 'success', rpcOk = true) => async (url, o) => {
+  seen.push(url);
+  if (url.includes('transaction/verify')) return res({ status: true, data: { status: verifyStatus, amount: 3000000 } });
+  if (url.includes('rpc/apply_payment')) { seen.rpc = JSON.parse(o.body); return rpcOk ? res({ ok: true }) : res({}, 500); }
+  if (url.includes('/rest/v1/alerts')) { seen.alert = true; return new Response(null, { status: 201 }); }
+  return res({}, 404);
+};
+r = await hook(new Request('https://f.test/', { method: 'POST', body, headers: { 'x-paystack-signature': 'deadbeef' } }), env, hf()); ok('webhook: wrong signature refused', r.status === 401 && !seen.length);
+r = await hook(new Request('https://f.test/', { method: 'POST', body, headers: { 'x-paystack-signature': goodSig } }), env, hf());
+ok('webhook: good payment activates plan', r.status === 200 && seen.rpc.p_reference === 'DVR-ABC' && seen.rpc.p_amount_kobo === 3000000, JSON.stringify(seen.rpc));
+seen = [];
+r = await hook(new Request('https://f.test/', { method: 'POST', body, headers: { 'x-paystack-signature': goodSig } }), env, hf('failed')); ok('webhook: Paystack says not paid -> nothing activated', !seen.rpc);
+seen = [];
+r = await hook(new Request('https://f.test/', { method: 'POST', body, headers: { 'x-paystack-signature': goodSig } }), env, hf('success', false)); ok('webhook: database failure -> alert + retry', r.status === 500 && seen.alert);
+const other = JSON.stringify({ event: 'charge.failed', data: {} });
+r = await hook(new Request('https://f.test/', { method: 'POST', body: other, headers: { 'x-paystack-signature': crypto.createHmac('sha512', 'sk_test_abc').update(other).digest('hex') } }), env, hf()); ok('webhook: other events ignored', r.status === 200);
+
+console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
+process.exit(fails ? 1 : 0);

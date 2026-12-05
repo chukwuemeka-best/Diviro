@@ -1,0 +1,77 @@
+// Small helpers shared by every screen: safe HTML, icons, toasts, confirm boxes, click handling.
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const $ = (s, r = document) => r.querySelector(s);
+export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+export const fmtBytes = (b) => { b = Number(b) || 0; return b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(0) + ' KB' : b < 1073741824 ? (b / 1048576).toFixed(1) + ' MB' : (b / 1073741824).toFixed(2) + ' GB'; };
+export const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+export const naira = (n) => '₦' + Number(n || 0).toLocaleString('en-NG');
+export function ago(d) {
+  const s = (Date.now() - new Date(d).getTime()) / 1000;
+  if (s < 60) return 'just now'; if (s < 3600) return Math.floor(s / 60) + ' min ago'; if (s < 86400) return Math.floor(s / 3600) + ' h ago';
+  if (s < 86400 * 7) return Math.floor(s / 86400) + ' days ago'; return fmtDate(d);
+}
+export const daysLeft = (d) => (d ? Math.ceil((new Date(d).getTime() - Date.now()) / 86400000) : null);
+export const initials = (n) => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
+export const deviceId = () => { try { let d = localStorage.getItem('diviro.device'); if (!d) { d = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()); localStorage.setItem('diviro.device', d); } return d; } catch (_) { return 'device-' + Math.random().toString(36).slice(2, 12); } };
+export const lsGet = (k, d = null) => { try { const v = localStorage.getItem('diviro.' + k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } };
+export const lsSet = (k, v) => { try { localStorage.setItem('diviro.' + k, JSON.stringify(v)); } catch (_) { /* ignore */ } };
+
+const P = {
+  home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10', book: 'M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19a2 2 0 012-2h13', lib: 'M4 4h4v16H4zM10 4h4v16h-4zM16 6l4-1 3 14-4 1z',
+  grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0', up: 'M12 16V4M7 9l5-5 5 5M4 20h16', down: 'M12 4v12M7 11l5 5 5-5M4 20h16',
+  check: 'M5 13l4 4L19 7', x: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14', bell: 'M6 8a6 6 0 0112 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 004 0', cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+  chart: 'M4 20V10M10 20V4M16 20v-8M22 20H2', shield: 'M12 3l8 3v6c0 5-3 8-8 9-5-1-8-4-8-9V6z', cash: 'M3 7h18v10H3zM12 14a2 2 0 100-4 2 2 0 000 4z', users: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 20a6 6 0 0112 0M17 11a3 3 0 100-6M21 20a6 6 0 00-4-5.6',
+  link: 'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z',
+  star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z', heart: 'M12 20s-8-5-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 9c0 6-8 11-8 11z', flag: 'M5 21V4M5 4h11l-2 4 2 4H5', search: 'M11 18a7 7 0 100-14 7 7 0 000 14zM21 21l-5-5',
+  file: 'M6 3h8l5 5v13H6zM14 3v5h5', print: 'M7 9V3h10v6M6 17H4v-6h16v6h-2M7 14h10v7H7z', logout: 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9', lock: 'M6 11h12v9H6zM8 11V8a4 4 0 018 0v3', wifi: 'M2 9a15 15 0 0120 0M5 12.5a10 10 0 0114 0M8.5 16a5 5 0 017 0M12 19.5h.01',
+  tr: 'M4 5h8M8 3v2M5 5c1 4 3 6 6 7M11 5c-1 4-3 6-6 7M13 20l4-9 4 9M14.5 17h5', spk: 'M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11', qz: 'M12 17h.01M9.5 9a2.5 2.5 0 115 0c0 1.5-2.5 2-2.5 4M12 22a10 10 0 100-20 10 10 0 000 20z',
+  layers: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5', menu: 'M4 7h16M4 12h16M4 17h16', cam: 'M4 8h4l2-3h4l2 3h4v11H4zM12 17a3.5 3.5 0 100-7 3.5 3.5 0 000 7z', alert: 'M12 3l10 18H2zM12 10v5M12 18h.01', clock: 'M12 22a10 10 0 100-20 10 10 0 000 20zM12 6v6l4 2',
+};
+export const ic = (n, s = 20) => `<svg class="ic" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n] || P.file}"/></svg>`;
+export const logoMark = (s = 34) => `<span class="mark" style="width:${s}px;height:${s}px;border-radius:${Math.round(s * .3)}px"><svg viewBox="0 0 48 48" width="${Math.round(s * .64)}" height="${Math.round(s * .64)}" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 9h14a12 12 0 0 1 0 30H11z"/><path d="M19 17h6a4 4 0 0 1 0 14h-6" opacity=".7"/></svg></span>`;
+
+export function toast(msg, kind = '') {
+  let t = $('#toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); document.body.appendChild(t); }
+  const n = document.createElement('div'); n.className = 'tmsg ' + kind; n.textContent = msg; t.appendChild(n);
+  setTimeout(() => { n.classList.add('out'); setTimeout(() => n.remove(), 300); }, kind === 'err' ? 5000 : 2800);
+}
+export function sheet(html, { onClose } = {}) {
+  closeSheet();
+  const o = document.createElement('div'); o.className = 'ov'; o.id = 'sheet';
+  o.innerHTML = `<div class="sh" role="dialog" aria-modal="true"><button class="x" data-act="closeSheet" aria-label="Close">${ic('x', 18)}</button>${html}</div>`;
+  o.addEventListener('click', (e) => { if (e.target === o) closeSheet(); });
+  o._onClose = onClose; document.body.appendChild(o); document.body.classList.add('noscroll');
+  return o;
+}
+export function closeSheet() { const o = $('#sheet'); if (o) { o.remove(); if (o._onClose) o._onClose(); } document.body.classList.remove('noscroll'); }
+export function confirmBox({ title, msg, ok = 'Confirm', danger = false, typeWord = '' }) {
+  return new Promise((resolve) => {
+    const o = sheet(`<h3>${esc(title)}</h3><p class="muted">${esc(msg)}</p>${typeWord ? `<label class="fld">Type <b>${esc(typeWord)}</b> to confirm<input class="in" id="cfw" autocomplete="off" autocapitalize="characters"></label>` : ''}<div class="row2"><button class="btn ghost" data-cf="0">Cancel</button><button class="btn ${danger ? 'danger' : ''}" data-cf="1" ${typeWord ? 'disabled' : ''}>${esc(ok)}</button></div>`, { onClose: () => resolve(false) });
+    const okb = $('[data-cf="1"]', o);
+    const w = $('#cfw', o); if (w) w.addEventListener('input', () => { okb.disabled = w.value.trim().toUpperCase() !== typeWord.toUpperCase(); });
+    o.addEventListener('click', (e) => { const b = e.target.closest('[data-cf]'); if (!b) return; o._onClose = null; closeSheet(); resolve(b.dataset.cf === '1'); });
+  });
+}
+
+// click and form handling: screens register handlers here
+export const acts = {}; export const forms = {};
+export async function guard(fn, btn) {
+  const old = btn && btn.innerHTML;
+  if (btn) { btn.disabled = true; btn.classList.add('busy'); }
+  try { return await fn(); } catch (e) { toast(e.message || 'Something went wrong', 'err'); return undefined; }
+  finally { if (btn && btn.isConnected) { btn.disabled = false; btn.classList.remove('busy'); if (old !== undefined && !btn.dataset.keep) btn.innerHTML = old; } }
+}
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const h = acts[el.dataset.act]; if (!h) return;
+  if (el.tagName === 'A') e.preventDefault();
+  guard(() => h(el, e), el.tagName === 'BUTTON' && !el.dataset.free ? el : null);
+});
+document.addEventListener('submit', (e) => {
+  const f = e.target.closest('form[data-form]'); if (!f) return; e.preventDefault();
+  const h = forms[f.dataset.form]; if (!h) return;
+  const b = f.querySelector('button[type=submit]');
+  guard(() => h(f, Object.fromEntries(new FormData(f))), b);
+});
+export const debounce = (f, ms = 200) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
+export const copyText = async (t) => { try { await navigator.clipboard.writeText(t); toast('Copied'); } catch (_) { const i = document.createElement('input'); i.value = t; document.body.appendChild(i); i.select(); try { document.execCommand('copy'); toast('Copied'); } catch (__) { toast('Press and hold to copy: ' + t); } i.remove(); } };

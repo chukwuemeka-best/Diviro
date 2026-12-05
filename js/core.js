@@ -1,0 +1,109 @@
+// The app's spine: who is signed in, which school is chosen, the router, and the page frame.
+import * as api from './api.js';
+import { $, esc, ic, logoMark, lsGet, lsSet, toast, closeSheet, initials } from './ui.js';
+
+export const me = { user: null, profile: null, school: null, owner: false, loaded: false };
+export let sel = null; // the school a visitor is reading (a member's own school once signed in)
+export const setSel = (s) => { sel = s; if (s) { lsSet('school', s.code); lsSet('schoolRow', s); } };
+export const clearSel = () => { sel = null; lsSet('school', null); lsSet('schoolRow', null); };
+export const role = () => (me.profile ? me.profile.role : me.owner ? 'owner' : 'guest');
+export const isStaff = () => !!me.profile && (me.profile.role === 'teacher' || me.profile.role === 'admin');
+export const isAdmin = () => !!me.profile && me.profile.role === 'admin';
+export const go = (p) => { if (location.hash === '#' + p) route(); else location.hash = '#' + p; };
+
+export async function loadMe() {
+  const cached = lsGet('me');
+  me.user = null; me.profile = null; me.school = null; me.owner = false;
+  if (!api.session()) { me.loaded = true; lsSet('me', null); restoreSel(); return; }
+  try {
+    me.user = await api.loadUser();
+    if (!api.session()) { me.user = null; me.loaded = true; restoreSel(); return; }
+    me.profile = await api.from('profiles').select('*').eq('id', me.user.id).first();
+    if (me.profile && me.profile.school_id) me.school = await api.from('schools').select('*').eq('id', me.profile.school_id).first();
+    try { me.owner = (await api.rpc('am_owner')) === true; } catch (_) { me.owner = false; }
+    if (me.school) setSel(me.school); else restoreSel();
+    lsSet('me', { user: { id: me.user.id, email: me.user.email, user_metadata: me.user.user_metadata }, profile: me.profile, school: me.school, owner: me.owner });
+  } catch (e) {
+    if (e.offline && cached) { Object.assign(me, cached); if (me.school) sel = me.school; } // offline: use what we last knew
+    else { restoreSel(); }
+  }
+  me.loaded = true;
+}
+function restoreSel() {
+  const row = lsGet('schoolRow');
+  if (row && !sel) sel = row;
+}
+export async function refreshSel() {
+  if (!sel) return;
+  try { const s = await api.from('schools').select('*').eq('id', sel.id).first(); if (s) setSel(s); } catch (_) { /* offline */ }
+}
+export function homePath() {
+  if (me.owner && !me.profile) return '/owner';
+  if (me.profile) return me.profile.role === 'admin' ? '/admin' : me.profile.role === 'teacher' ? '/mine' : '/home';
+  return sel ? '/home' : '/';
+}
+export async function afterLogin() { await loadMe(); go(me.user && !me.profile && !me.owner ? '/onboard' : homePath()); }
+
+// ---------- router ----------
+export const routes = [];
+export function addRoute(pattern, handler, opts = {}) {
+  const keys = []; const re = new RegExp('^' + pattern.replace(/:(\w+)/g, (_, k) => { keys.push(k); return '([^/?]+)'; }) + '/?$');
+  routes.push({ re, keys, handler, opts });
+}
+let navId = 0;
+const NAV = {
+  student: [['/home', 'Home', 'home', ['/home']], ['/notes', 'Notes', 'book', ['/notes', '/note/']], ['/library', 'Library', 'lib', ['/library']], ['/showcase', 'Showcase', 'grid', ['/showcase']], ['/results', 'Results', 'chart', ['/results', '/result']]],
+  teacher: [['/mine', 'My notes', 'file', ['/mine']], ['/upload', 'Upload', 'up', ['/upload']], ['/notes', 'All notes', 'book', ['/notes', '/note/']], ['/library', 'Library', 'lib', ['/library']], ['/showcase', 'Showcase', 'grid', ['/showcase']]],
+  admin: [['/admin', 'Dashboard', 'home', ['/admin$']], ['/admin/results', 'Results', 'chart', ['/admin/results']], ['/admin/notices', 'Notices', 'bell', ['/admin/notices']], ['/admin/showcase', 'Showcase', 'grid', ['/admin/showcase']], ['/admin/plan', 'Plan', 'cash', ['/admin/plan']], ['/admin/team', 'Team', 'users', ['/admin/team']], ['/notes', 'Notes', 'book', ['/notes', '/note/']], ['/library', 'Library', 'lib', ['/library']]],
+  owner: [['/owner', 'Console', 'home', ['/owner$']], ['/owner/schools', 'Schools', 'layers', ['/owner/schools', '/owner/school/']], ['/owner/payments', 'Payments', 'cash', ['/owner/payments']], ['/owner/alerts', 'Alerts', 'alert', ['/owner/alerts']], ['/owner/library', 'Library', 'lib', ['/owner/library']]],
+};
+const navFor = (path) => (path.startsWith('/owner') ? NAV.owner : me.profile && me.profile.role === 'admin' ? NAV.admin : me.profile && me.profile.role === 'teacher' ? NAV.teacher : NAV.student);
+const onNav = (path, m) => m.some((x) => (x.endsWith('$') ? path === x.slice(0, -1) : path.startsWith(x)));
+
+export function shell(v, path) {
+  const nav = navFor(path);
+  const links = (cls) => nav.map(([h, l, i, m]) => `<a class="${cls}${onNav(path, m) ? ' on' : ''}" href="#${h}">${ic(i, 20)}<span>${esc(l)}</span></a>`).join('');
+  const bottom = nav.slice(0, 5).map(([h, l, i, m]) => `<a class="${onNav(path, m) ? 'on' : ''}" href="#${h}">${ic(i, 22)}<span>${esc(l)}</span></a>`).join('');
+  const name = me.profile ? me.profile.full_name : '';
+  const acct = me.user ? `<a class="iconbtn" href="#/account" aria-label="My account">${esc(initials(name || me.user.email))}</a>` : `<a class="iconbtn" href="#/signin" aria-label="Sign in">${ic('user', 20)}</a>`;
+  const extra = [];
+  if (me.owner && !path.startsWith('/owner')) extra.push(`<a class="nv" href="#/owner">${ic('shield', 20)}<span>DIVIRO console</span></a>`);
+  if (me.profile && me.profile.role === 'admin' && path.startsWith('/owner')) extra.push(`<a class="nv" href="#/admin">${ic('home', 20)}<span>My school</span></a>`);
+  return `<div class="app"><aside class="side"><a class="brand" href="#/">${logoMark(34)}DIVIRO</a>${links('nv')}${extra.join('')}<a class="nv${path === '/account' ? ' on' : ''}" href="#/account">${ic('user', 20)}<span>Account</span></a><div class="foot">${sel ? esc(sel.name) : 'No school chosen'}</div></aside>
+  <div class="main"><header class="top"><a class="brand" href="#/">${logoMark(32)}</a><div class="ttl">${esc(v.title || (sel ? sel.name : 'DIVIRO'))}</div>${acct}</header>
+  <main id="view" class="view${v.wide ? ' wide' : ''}">${v.html}</main></div><nav class="bottom" aria-label="Main">${bottom}</nav></div>`;
+}
+
+export async function route() {
+  const my = ++navId;
+  closeSheet();
+  const raw = (location.hash || '#/').slice(1) || '/';
+  const [path, qs] = raw.split('?');
+  const query = Object.fromEntries(new URLSearchParams(qs || ''));
+  let hit = null, params = {};
+  for (const r of routes) { const m = r.re.exec(path); if (m) { hit = r; r.keys.forEach((k, i) => { params[k] = decodeURIComponent(m[i + 1]); }); break; } }
+  const root = $('#root');
+  if (!hit) { root.innerHTML = shell({ html: `<div class="empty">${ic('search', 34)}<h3>Page not found</h3><p><a href="#/">Go to the start</a></p></div>` }, path); return; }
+  const o = hit.opts;
+  if (!me.loaded) await loadMe();
+  if (o.need) {
+    const ok = o.need === 'auth' ? !!me.user : o.need === 'staff' ? isStaff() : o.need === 'admin' ? isAdmin() : o.need === 'owner' ? me.owner : o.need === 'school' ? !!sel : true;
+    if (!ok) {
+      if (o.need === 'school') { go('/schools'); return; }
+      if (!me.user) { lsSet('next', raw); go('/signin'); return; }
+      toast('You do not have access to that page.', 'err'); go(homePath()); return;
+    }
+  }
+  if (!o.full && !sel && o.needSchool !== false && !['/account'].includes(path)) { /* pages that need a school handle it themselves */ }
+  root.innerHTML = o.full ? '' : shell({ html: '<div class="skel"></div><div class="skel"></div><div class="skel"></div>' }, path);
+  let v;
+  try { v = await hit.handler({ params, query, path }); }
+  catch (e) { if (my !== navId) return; v = { html: `<div class="empty">${ic('alert', 34)}<h3>Could not load this page</h3><p class="muted">${esc(e.message || 'Please try again')}</p><button class="btn" onclick="location.reload()">Try again</button></div>` }; }
+  if (my !== navId || !v) return;
+  if (v.redirect) { go(v.redirect); return; }
+  root.innerHTML = v.full ? v.html : shell(v, path);
+  window.scrollTo(0, 0);
+  if (v.after) { try { v.after(); } catch (e) { console.error(e); } }
+  document.title = (v.title ? v.title + ' · ' : '') + 'DIVIRO';
+}
+export const rerender = () => route();

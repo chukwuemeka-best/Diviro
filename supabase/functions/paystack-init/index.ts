@@ -1,0 +1,72 @@
+// Starts a Paystack payment for a school. Prices are decided HERE (never by the browser).
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+const j = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// prices in kobo
+export const PRICE: Record<string, Record<string, number>> = {
+  secondary: { term: 3000000, year: 9000000 },
+  primary: { term: 2000000, year: 6000000 },
+};
+export const ADDON_KOBO = 600000; // 6,000 naira per extra 1 GB per year
+
+export async function handle(req: Request, env: Record<string, string | undefined>, f: typeof fetch = fetch): Promise<Response> {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+  try {
+    const auth = req.headers.get('Authorization') || '';
+    if (!auth.startsWith('Bearer ')) return j(401, { error: 'Please sign in first' });
+    if (!env.PAYSTACK_SECRET_KEY) return j(503, { error: 'Online payment is not set up yet' });
+    const b = await req.json();
+    const school = String(b.school_id || '');
+    const purpose = String(b.purpose || '');
+    const qty = Math.min(20, Math.max(1, Math.floor(Number(b.qty) || 1)));
+    if (!UUID.test(school) || !['term', 'year', 'addon'].includes(purpose)) return j(400, { error: 'Bad request' });
+
+    const svc = { apikey: env.SUPABASE_SERVICE_ROLE_KEY || '', Authorization: 'Bearer ' + env.SUPABASE_SERVICE_ROLE_KEY, 'Content-Type': 'application/json' };
+    const u = await f(`${env.SUPABASE_URL}/auth/v1/user`, { headers: { apikey: env.SUPABASE_ANON_KEY || '', Authorization: auth } });
+    if (!u.ok) return j(401, { error: 'Please sign in again' });
+    const user = await u.json();
+    const pr = await f(`${env.SUPABASE_URL}/rest/v1/profiles?id=eq.${user.id}&select=role,school_id`, { headers: svc });
+    const prof = (await pr.json())[0];
+    if (!prof || prof.role !== 'admin' || prof.school_id !== school) return j(403, { error: 'Only the school admin can pay' });
+
+    const sr = await f(`${env.SUPABASE_URL}/rest/v1/schools?id=eq.${school}&select=type,status,plan_end,name`, { headers: svc });
+    const s = (await sr.json())[0];
+    if (!s) return j(404, { error: 'School not found' });
+    if (s.status === 'suspended' || s.status === 'archived') return j(403, { error: 'This school is closed. Please contact DIVIRO.' });
+    let amount: number;
+    if (purpose === 'addon') {
+      if (s.status !== 'active') return j(400, { error: 'Activate your plan first' });
+      amount = ADDON_KOBO * qty;
+    } else {
+      amount = PRICE[s.type]?.[purpose];
+      if (!amount) return j(400, { error: 'No price for this school' });
+      if (s.plan_end) {
+        const left = (new Date(s.plan_end).getTime() - Date.now()) / 86400000;
+        if (left > 92) return j(400, { error: 'You can renew when 3 months or less remain on your plan' });
+      }
+    }
+    const reference = 'DVR-' + crypto.randomUUID().replace(/-/g, '').slice(0, 20).toUpperCase();
+    const ins = await f(`${env.SUPABASE_URL}/rest/v1/payments`, {
+      method: 'POST', headers: { ...svc, Prefer: 'return=minimal' },
+      body: JSON.stringify({ school_id: school, amount_kobo: amount, reference, purpose, status: 'pending' }),
+    });
+    if (!ins.ok) return j(500, { error: 'Could not start the payment' });
+    const site = (env.SITE_URL || '').replace(/\/$/, '');
+    const pay = await f('https://api.paystack.co/transaction/initialize', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + env.PAYSTACK_SECRET_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: user.email, amount, reference, currency: 'NGN', callback_url: site + '/?paid=1', metadata: { school_id: school, purpose, school: s.name } }),
+    });
+    const pj = await pay.json();
+    if (!pay.ok || !pj.status) return j(502, { error: 'Paystack could not start the payment' });
+    return j(200, { url: pj.data.authorization_url, reference });
+  } catch (_e) {
+    return j(500, { error: 'Payment could not start. Try again.' });
+  }
+}
+// deno-lint-ignore no-explicit-any
+if (typeof (globalThis as any).Deno !== 'undefined') (globalThis as any).Deno.serve((req: Request) => handle(req, (globalThis as any).Deno.env.toObject()));
