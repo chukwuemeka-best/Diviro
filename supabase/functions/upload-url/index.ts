@@ -9,7 +9,7 @@ const cors = {
 };
 const j = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const KINDS = ['note', 'library', 'notice', 'logo', 'project', 'general'];
+const KINDS = ['note', 'library', 'notice', 'logo', 'gallery', 'project', 'general'];
 const BUCKET = 'diviro-files';
 const absolute = (origin: string, u: string) => (/^https?:/i.test(u) ? u : origin + (u.startsWith('/storage/v1') ? '' : '/storage/v1') + u);
 const clean = (m?: string) => String(m || 'Upload not allowed').replace(/^[a-z_]+: /, '');

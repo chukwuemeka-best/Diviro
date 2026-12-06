@@ -29,6 +29,7 @@ ok('upload: path returned', j.path.startsWith('s/' + SCHOOL + '/') && j.path.end
 r = await upload(req({ school_id: SCHOOL, kind: 'note', filename: 'a.pdf', size: 10 }), env, async () => res({ message: 'storage_full: this school has no storage left' }, 400));
 j = await r.json(); ok('upload: database refusal shown plainly', r.status === 403 && j.error === 'this school has no storage left', JSON.stringify(j));
 r = await upload(req({ school_id: SCHOOL, kind: 'note', filename: 'a', size: 10 }, null), env, dbOk); ok('upload: needs sign-in', r.status === 401);
+r = await upload(req({ school_id: SCHOOL, kind: 'gallery', filename: 'a.jpg', size: 10 }), env, dbOk); ok('upload: gallery kind accepted', r.status === 200);
 r = await upload(req({ school_id: SCHOOL, kind: 'virus', filename: 'a', size: 10 }), env, dbOk); ok('upload: unknown kind rejected', r.status === 400);
 r = await upload(req({ school_id: 'not-a-uuid', kind: 'note', filename: 'a', size: 10 }), env, dbOk); ok('upload: bad school id rejected', r.status === 400);
 r = await upload(req({ school_id: SCHOOL, kind: 'note', filename: 'a', size: 0 }), env, dbOk); ok('upload: empty file rejected', r.status === 400);
@@ -88,6 +89,23 @@ const far = new Date(Date.now() + 200 * 86400000).toISOString().slice(0, 10);
 r = await init(req({ school_id: SCHOOL, purpose: 'term' }), env, initFetch({ role: 'admin', school_id: SCHOOL }, { type: 'secondary', status: 'active', plan_end: far, name: 'S' })); j = await r.json();
 ok('pay: too early to renew is refused', r.status === 400 && /3 months/.test(j.error), JSON.stringify(j));
 r = await init(req({ school_id: SCHOOL, purpose: 'term' }), env, initFetch({ role: 'admin', school_id: SCHOOL }, { type: 'secondary', status: 'suspended', plan_end: null, name: 'S' })); ok('pay: suspended school refused', r.status === 403);
+// store products and group discounts
+const GID = '77777777-2222-3333-4444-555555555555', PID = '88888888-2222-3333-4444-555555555555';
+const initFetch2 = (calls, pct, product) => async (url, o) => {
+  if (url.includes('/rest/v1/school_groups')) return res(pct == null ? [] : [{ discount_pct: pct }]);
+  if (url.includes('/rest/v1/products')) return res(product ? [product] : []);
+  return initFetch({ role: 'admin', school_id: SCHOOL }, { type: 'secondary', status: 'active', plan_end: '2020-01-01', name: 'S', group_id: GID }, calls)(url, o);
+};
+c = []; r = await init(req({ school_id: SCHOOL, purpose: 'year' }), env, initFetch2(c, 10, null)); j = await r.json();
+ok('pay: group 10% off a secondary year = 81,000 naira', r.status === 200 && c.body.amount_kobo === 8100000 && c.pay.amount === 8100000, JSON.stringify(c.body));
+c = []; await init(req({ school_id: SCHOOL, purpose: 'term', discount: 99 }), env, initFetch2(c, 25, null)); ok('pay: group 25% off a term = 22,500 and browser discount ignored', c.body.amount_kobo === 2250000);
+c = []; await init(req({ school_id: SCHOOL, purpose: 'term' }), env, initFetch2(c, null, null)); ok('pay: group without a row means no discount', c.body.amount_kobo === 3000000);
+c = []; await init(req({ school_id: SCHOOL, purpose: 'term' }), env, initFetch2(c, 500, null)); ok('pay: discount above 100 is capped (never negative)', c.body.amount_kobo >= 100 && c.body.amount_kobo <= 3000000);
+c = []; r = await init(req({ school_id: SCHOOL, purpose: 'product', product_id: PID, amount: 1 }), env, initFetch2(c, 10, { id: PID, name: 'Verified tick', price_kobo: 500000 })); j = await r.json();
+ok('pay: product uses the database price (no group discount), saves product_id', r.status === 200 && c.body.amount_kobo === 500000 && c.body.product_id === PID && c.body.purpose === 'product' && c.pay.metadata.product_id === PID, JSON.stringify(c.body));
+c = []; r = await init(req({ school_id: SCHOOL, purpose: 'product', product_id: PID }), env, initFetch2(c, null, null)); ok('pay: hidden or unknown product refused', r.status === 404);
+r = await init(req({ school_id: SCHOOL, purpose: 'product' }), env, initFetch2([], null, null)); ok('pay: product without id refused', r.status === 400);
+r = await init(req({ school_id: SCHOOL, purpose: 'product', product_id: PID }), env, initFetch({ role: 'admin', school_id: SCHOOL }, { type: 'secondary', status: 'pending', plan_end: null, name: 'S' })); ok('pay: product needs an active school', r.status === 400);
 r = await init(req({ school_id: SCHOOL, purpose: 'free' }), env, initFetch({ role: 'admin', school_id: SCHOOL }, {})); ok('pay: unknown purpose refused', r.status === 400);
 ok('pay: price table', PRICE.secondary.year === 9000000 && PRICE.primary.term === 2000000);
 

@@ -23,7 +23,9 @@ export async function handle(req: Request, env: Record<string, string | undefine
     const school = String(b.school_id || '');
     const purpose = String(b.purpose || '');
     const qty = Math.min(20, Math.max(1, Math.floor(Number(b.qty) || 1)));
-    if (!UUID.test(school) || !['term', 'year', 'addon'].includes(purpose)) return j(400, { error: 'Bad request' });
+    const productId = b.product_id ? String(b.product_id) : null;
+    if (!UUID.test(school) || !['term', 'year', 'addon', 'product'].includes(purpose)) return j(400, { error: 'Bad request' });
+    if (purpose === 'product' && (!productId || !UUID.test(productId))) return j(400, { error: 'Bad request' });
 
     const svc = { apikey: env.SUPABASE_SERVICE_ROLE_KEY || '', Authorization: 'Bearer ' + env.SUPABASE_SERVICE_ROLE_KEY, 'Content-Type': 'application/json' };
     const u = await f(`${env.SUPABASE_URL}/auth/v1/user`, { headers: { apikey: env.SUPABASE_ANON_KEY || '', Authorization: auth } });
@@ -33,12 +35,21 @@ export async function handle(req: Request, env: Record<string, string | undefine
     const prof = (await pr.json())[0];
     if (!prof || prof.role !== 'admin' || prof.school_id !== school) return j(403, { error: 'Only the school admin can pay' });
 
-    const sr = await f(`${env.SUPABASE_URL}/rest/v1/schools?id=eq.${school}&select=type,status,plan_end,name`, { headers: svc });
+    const sr = await f(`${env.SUPABASE_URL}/rest/v1/schools?id=eq.${school}&select=type,status,plan_end,name,group_id`, { headers: svc });
     const s = (await sr.json())[0];
     if (!s) return j(404, { error: 'School not found' });
     if (s.status === 'suspended' || s.status === 'archived') return j(403, { error: 'This school is closed. Please contact DIVIRO.' });
     let amount: number;
-    if (purpose === 'addon') {
+    let productName = '';
+    if (purpose === 'product') {
+      // store products: the owner's price, read here from the database (never from the browser)
+      if (s.status !== 'active') return j(400, { error: 'Activate your plan first' });
+      const rp = await f(`${env.SUPABASE_URL}/rest/v1/products?id=eq.${productId}&active=eq.true&select=id,name,price_kobo`, { headers: svc });
+      const prod = rp.ok ? (await rp.json())[0] : null;
+      if (!prod || !(Number(prod.price_kobo) > 0)) return j(404, { error: 'This product is not available' });
+      amount = Number(prod.price_kobo);
+      productName = String(prod.name || '');
+    } else if (purpose === 'addon') {
       if (s.status !== 'active') return j(400, { error: 'Activate your plan first' });
       amount = ADDON_KOBO * qty;
     } else {
@@ -48,18 +59,25 @@ export async function handle(req: Request, env: Record<string, string | undefine
         const left = (new Date(s.plan_end).getTime() - Date.now()) / 86400000;
         if (left > 92) return j(400, { error: 'You can renew when 3 months or less remain on your plan' });
       }
+      // group discount (set by DIVIRO) applies to term and year plans only
+      if (s.group_id && UUID.test(String(s.group_id))) {
+        const rg = await f(`${env.SUPABASE_URL}/rest/v1/school_groups?id=eq.${s.group_id}&select=discount_pct`, { headers: svc });
+        const g = rg.ok ? (await rg.json())[0] : null;
+        const pct = Math.min(100, Math.max(0, Math.floor(Number(g && g.discount_pct) || 0)));
+        if (pct > 0) amount = Math.max(100, Math.round(amount * (100 - pct) / 100));
+      }
     }
     const reference = 'DVR-' + crypto.randomUUID().replace(/-/g, '').slice(0, 20).toUpperCase();
     const ins = await f(`${env.SUPABASE_URL}/rest/v1/payments`, {
       method: 'POST', headers: { ...svc, Prefer: 'return=minimal' },
-      body: JSON.stringify({ school_id: school, amount_kobo: amount, reference, purpose, status: 'pending' }),
+      body: JSON.stringify({ school_id: school, amount_kobo: amount, reference, purpose, status: 'pending', ...(purpose === 'product' ? { product_id: productId } : {}) }),
     });
     if (!ins.ok) return j(500, { error: 'Could not start the payment' });
     const site = (env.SITE_URL || '').replace(/\/$/, '');
     const pay = await f('https://api.paystack.co/transaction/initialize', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + env.PAYSTACK_SECRET_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: user.email, amount, reference, currency: 'NGN', callback_url: site + '/?paid=1', metadata: { school_id: school, purpose, school: s.name } }),
+      body: JSON.stringify({ email: user.email, amount, reference, currency: 'NGN', callback_url: site + '/?paid=1', metadata: { school_id: school, purpose, school: s.name, ...(purpose === 'product' ? { product_id: productId, product: productName } : {}) } }),
     });
     const pj = await pay.json();
     if (!pay.ok || !pj.status) return j(502, { error: 'Paystack could not start the payment' });
