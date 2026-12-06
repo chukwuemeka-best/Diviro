@@ -8,7 +8,9 @@ Do these steps in order. Nothing here needs coding.
 3. After a minute GitHub shows your address, for example `https://chukwuemeka-best.github.io/Diviro/`. Write it down. This is your **site address**.
 4. Later you can attach your own domain in the same Pages screen.
 
-## 2. Backblaze B2 (file storage)
+## 2. Backblaze B2 (file storage, optional for now)
+Files are kept in Supabase Storage (free 1 GB in total) until you add the Backblaze keys below. New uploads move to Backblaze as soon as all five `B2_` secrets exist. Files uploaded before that stay where they are and keep working.
+
 1. Sign up at backblaze.com, open **B2 Cloud Storage**, then **Buckets**, then **Create a Bucket**.
    - Name: for example `diviro-files`. Files in bucket: **Private**. Encryption: on.
 2. Open **Application Keys**, then **Add a New Application Key**.

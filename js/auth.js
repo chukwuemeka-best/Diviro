@@ -158,7 +158,7 @@ async function runDiag() {
   await T('Database', async () => { await api.rpc('ping'); });
   await T('Schools readable', async () => (await api.from('schools').select('id').eq('status', 'active').count()) + ' open schools');
   await T('Signed in', async () => { if (!me.user) throw new Error('Not signed in (fine for guests)'); return me.user.email; });
-  await T('File storage', async () => { try { await api.fn('file-url', { path: 's/00000000-0000-0000-0000-000000000000/00000000-0000-0000-0000-000000000000/x.txt' }); } catch (e) { if (/not set up/i.test(e.message)) throw new Error('Not set up yet (Backblaze keys missing)'); if (/not available/i.test(e.message)) return 'Working'; throw e; } return 'Working'; });
+  await T('File storage', async () => { try { await api.fn('file-url', { path: 'sb/s/00000000-0000-0000-0000-000000000000/00000000-0000-0000-0000-000000000000/x.txt' }); } catch (e) { if (/not set up/i.test(e.message)) throw new Error('Not set up yet'); if (/not available/i.test(e.message)) return 'Working'; throw e; } return 'Working'; });
   await T('Online payment', async () => { try { await api.fn('paystack-init', { school_id: '00000000-0000-0000-0000-000000000000', purpose: 'term' }); } catch (e) { if (/not set up/i.test(e.message)) throw new Error('Not set up yet (Paystack key missing)'); if (/sign in/i.test(e.message)) return 'Reachable'; return 'Reachable'; } return 'Reachable'; });
   const el = $('#dg'); if (el) el.innerHTML = out.map(([n, ok, m]) => `<div class="li"><span class="pill ${ok ? 'ok' : 'bad'}">${ok ? 'OK' : 'Problem'}</span><span class="grow"><b>${esc(n)}</b>${m ? `<br><small class="muted">${esc(m)}</small>` : ''}</span></div>`).join('');
 }

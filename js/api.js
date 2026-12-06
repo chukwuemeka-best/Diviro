@@ -165,7 +165,7 @@ export async function uploadFile(file, { school_id = null, kind, onProgress }) {
   await new Promise((resolve, reject) => {
     const x = new XMLHttpRequest();
     x.open('PUT', url);
-    if (file.type) x.setRequestHeader('Content-Type', file.type);
+    x.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
     x.upload.onprogress = (e) => { if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total); };
     x.onload = () => (x.status >= 200 && x.status < 300 ? resolve() : reject(new Error('The upload failed (' + x.status + '). Please try again.')));
     x.onerror = () => reject(new Error('The upload failed. Check your internet and try again.'));

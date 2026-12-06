@@ -33,7 +33,15 @@ r = await upload(req({ school_id: SCHOOL, kind: 'virus', filename: 'a', size: 10
 r = await upload(req({ school_id: 'not-a-uuid', kind: 'note', filename: 'a', size: 10 }), env, dbOk); ok('upload: bad school id rejected', r.status === 400);
 r = await upload(req({ school_id: SCHOOL, kind: 'note', filename: 'a', size: 0 }), env, dbOk); ok('upload: empty file rejected', r.status === 400);
 r = await upload(req({ school_id: null, kind: 'general', filename: 'x.pdf', size: 5 }), env, dbOk); j = await r.json(); ok('upload: general library path', r.status === 200 && j.path.startsWith('g/'));
-r = await upload(req({ school_id: SCHOOL, kind: 'note', filename: 'a', size: 5 }), { ...env, B2_APP_KEY: undefined }, dbOk); ok('upload: friendly message when storage not set up', r.status === 503);
+r = await upload(req({ school_id: SCHOOL, kind: 'note', filename: 'a', size: 5 }), { ...env, B2_APP_KEY: undefined, SUPABASE_SERVICE_ROLE_KEY: undefined }, dbOk); ok('upload: friendly message when storage not set up', r.status === 503);
+// Supabase Storage is used until Backblaze keys exist
+const sbEnv = { SUPABASE_URL: env.SUPABASE_URL, SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'svc' };
+let sbCalls = [];
+const sbOk = async (url, o) => { sbCalls.push([String(url), o && o.method]); if (String(url).includes('check_upload')) return new Response(null, { status: 204 }); return res({ url: '/object/upload/sign/diviro-files/x?token=T' }); };
+r = await upload(req({ school_id: SCHOOL, kind: 'note', filename: 'a.pdf', size: 10 }), sbEnv, sbOk); j = await r.json();
+ok('upload (Supabase Storage): returns signed upload link with sb/ path', r.status === 200 && j.url === 'https://x.supabase.co/storage/v1/object/upload/sign/diviro-files/x?token=T' && j.path.startsWith('sb/s/' + SCHOOL + '/'), JSON.stringify(j));
+ok('upload (Supabase Storage): permission checked first', sbCalls[0][0].includes('check_upload') && sbCalls[1][0].includes('/storage/v1/object/upload/sign/diviro-files/sb/s/' + SCHOOL));
+sbCalls = []; r = await upload(req({ school_id: SCHOOL, kind: 'note', filename: 'a.pdf', size: 10 }), sbEnv, async () => res({ message: 'plan_inactive: this school plan has ended' }, 400)); ok('upload (Supabase Storage): refused when plan ended, no link made', r.status === 403);
 r = await upload(req('{bad json'), env, dbOk); ok('upload: bad body does not crash', r.status === 500 || r.status === 400);
 
 // 3. file-url
@@ -43,6 +51,13 @@ ok('file-url: readable file gets link', r.status === 200 && j.url.includes('/div
 r = await fileUrl(req({ path: P, download: true }, 'Bearer anon'), env, async () => res(true)); j = await r.json();
 ok('file-url: download flag adds attachment', decodeURIComponent(j.url).includes('attachment'));
 r = await fileUrl(req({ path: P }, 'Bearer anon'), env, async () => res(false)); ok('file-url: not allowed -> 404', r.status === 404);
+const SB = 'sb/' + P;
+r = await fileUrl(req({ path: SB }, 'Bearer anon'), sbEnv, async (u) => (String(u).includes('file_access') ? res(true) : res({ signedURL: '/object/sign/diviro-files/' + SB + '?token=Z' }))); j = await r.json();
+ok('file-url (Supabase Storage): link built', r.status === 200 && j.url.startsWith('https://x.supabase.co/storage/v1/object/sign/diviro-files/sb/s/') && j.url.endsWith('token=Z'), JSON.stringify(j));
+r = await fileUrl(req({ path: SB, download: true }, 'Bearer anon'), sbEnv, async (u) => (String(u).includes('file_access') ? res(true) : res({ signedURL: '/object/sign/diviro-files/x?token=Z' }))); j = await r.json();
+ok('file-url (Supabase Storage): download adds name', j.url.includes('&download=notes.pdf'), j.url);
+r = await fileUrl(req({ path: SB }, 'Bearer anon'), sbEnv, async () => res(false)); ok('file-url (Supabase Storage): not allowed -> 404', r.status === 404);
+r = await fileUrl(req({ path: P }, 'Bearer anon'), sbEnv, async () => res(true)); ok('file-url: old-style path without Backblaze says not set up', r.status === 503);
 r = await fileUrl(req({ path: 's/' + SCHOOL + '/../../secret' }, 'Bearer anon'), env, async () => res(true)); ok('file-url: path tricks rejected', r.status === 400);
 
 // 4. paystack-init
