@@ -7,6 +7,7 @@ import './school.js';
 import './staff.js';
 import './results-admin.js';
 import './owner.js';
+import './owner-ai.js';
 import { toast, $ } from './ui.js';
 
 applyPrefs();

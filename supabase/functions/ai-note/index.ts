@@ -18,7 +18,7 @@ type F = typeof fetch;
 type Note = { id: string; school_id: string; title: string; subject: string; class_level: string; term: string; description: string; file_path: string | null; file_name: string | null };
 type Provider = { id: string; kind: string; model: string; api_key: string };
 type Material = { bytes?: Uint8Array; mime?: string; text?: string };
-class Fail extends Error { constructor(public status: number, msg: string) { super(msg); } }
+class Fail extends Error { status: number; constructor(status: number, msg: string) { super(msg); this.status = status; } }
 
 const recent = new Map<string, number>(); // light throttle: one generation per item every 10 seconds
 

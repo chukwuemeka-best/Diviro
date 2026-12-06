@@ -1,6 +1,7 @@
 // Reader and student screens: home, notes, library, Showcase, results.
 import * as api from './api.js';
 import { addRoute, go, me, sel, isStaff, isAdmin, rerender, refreshSel } from './core.js';
+import { aiPanel, aiAfter } from './ai.js';
 import { esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtBytes, fmtDate, ago, daysLeft, lsGet, lsSet, deviceId, debounce, $, $$, initials } from './ui.js';
 
 export const TERMS = ['First term', 'Second term', 'Third term'];
@@ -92,8 +93,8 @@ addRoute('/note/:id', async ({ params }) => {
     <div class="stats" style="margin-top:12px"><div class="stat"><b style="font-size:1rem">${esc(n.term || '-')}</b><small>Term</small></div><div class="stat"><b style="font-size:1rem">${esc(n.session || '-')}</b><small>Session</small></div><div class="stat"><b style="font-size:1rem">${n.file_bytes ? fmtBytes(n.file_bytes) : '-'}</b><small>Size</small></div></div>
     <p class="muted small">${n.author_name ? 'By ' + esc(n.author_name) + ' · ' : ''}${n.created_at ? fmtDate(n.created_at) : ''}</p>
     <div class="row">${n.file_path ? `<button class="btn" data-act="opennote" data-id="${esc(n.id)}" data-path="${esc(n.file_path)}">${ic('eye', 18)} Open</button><button class="btn ghost" data-act="dlnote" data-path="${esc(n.file_path)}">${ic('down', 18)} Download</button>` : ''}
-    ${sv ? `<button class="btn ghost" data-act="opensaved" data-id="${esc(n.id)}">Open saved copy</button><button class="btn ghost" data-act="unsave" data-id="${esc(n.id)}">Remove from this device</button>` : n.file_path ? `<button class="btn soft" data-act="savenote" data-id="${esc(n.id)}">${ic('wifi', 18)} Save for offline</button>` : ''}</div></div>`,
-    after() { window._note = n; },
+    ${sv ? `<button class="btn ghost" data-act="opensaved" data-id="${esc(n.id)}">Open saved copy</button><button class="btn ghost" data-act="unsave" data-id="${esc(n.id)}">Remove from this device</button>` : n.file_path ? `<button class="btn soft" data-act="savenote" data-id="${esc(n.id)}">${ic('wifi', 18)} Save for offline</button>` : ''}</div></div>${offlineOnly ? '' : aiPanel(n)}`,
+    after() { window._note = n; if (!offlineOnly) aiAfter(n); },
   };
 });
 acts.opennote = async (el) => { const w = window.open('', '_blank'); try { const u = await api.fileUrl(el.dataset.path); if (w) w.location = u; else location.href = u; } catch (e) { if (w) w.close(); throw e; } };

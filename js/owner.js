@@ -22,7 +22,7 @@ addRoute('/owner', async () => {
     html: `<div class="hero"><small>DIVIRO owner</small><h2>Console</h2><p>Everything across all schools.</p></div>
     <div class="stats"><div class="stat"><b>${by('active')}</b><small>Active schools</small></div><div class="stat"><b>${by('pending')}</b><small>Waiting to pay</small></div><div class="stat"><b>${soon}</b><small>Ending in 30 days</small></div><div class="stat"><b>${naira(month)}</b><small>This month</small></div><div class="stat"><b>${naira(total)}</b><small>All time</small></div></div>
     ${alerts.length ? `<div class="banner warn">${ic('alert')}<div><b>${alerts.length} thing${alerts.length === 1 ? '' : 's'} need your attention.</b> <a href="#/owner/alerts">Open alerts</a></div></div>` : `<div class="banner ok">${ic('check')}<div>All good. Nothing needs your attention.</div></div>`}
-    <div class="tiles"><a class="tile" href="#/owner/schools">${ic('layers', 22)}Schools</a><a class="tile" href="#/owner/payments">${ic('cash', 22)}Payments</a><a class="tile" href="#/owner/alerts">${ic('alert', 22)}Alerts</a><a class="tile" href="#/owner/library">${ic('lib', 22)}Library</a></div>`,
+    <div class="tiles"><a class="tile" href="#/owner/schools">${ic('layers', 22)}Schools</a><a class="tile" href="#/owner/payments">${ic('cash', 22)}Payments</a><a class="tile" href="#/owner/alerts">${ic('alert', 22)}Alerts</a><a class="tile" href="#/owner/library">${ic('lib', 22)}Library</a><a class="tile" href="#/owner/ai">${ic('spk', 22)}AI</a></div>`,
   };
 }, { need: 'owner' });
 
