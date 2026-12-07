@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DIVIRO check page</title>
+<style>body{font-family:system-ui,sans-serif;margin:0;padding:20px;color:#0F172A;background:#F4F7FF}h1{font-size:1.2rem;margin:0 0 4px}p{color:#64748B;margin:0 0 14px}.r{background:#fff;border-radius:12px;padding:10px 14px;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px;font-size:.92rem;word-break:break-word}.ok{color:#15803D;font-weight:700}.no{color:#B91C1C;font-weight:700}</style></head>
+<body><h1>DIVIRO check page</h1><p>Take a screenshot of this page and send it to DIVIRO support.</p><div id="out"></div>
+<script>
+(function () {
+  var out = document.getElementById('out');
+  function row(k, v, good) { var d = document.createElement('div'); d.className = 'r'; d.innerHTML = '<span></span><span class="' + (good === true ? 'ok' : good === false ? 'no' : '') + '"></span>'; d.children[0].textContent = k; d.children[1].textContent = v; out.appendChild(d); }
+  row('Address', location.protocol + '//' + location.host, location.protocol === 'https:');
+  row('Browser', navigator.userAgent);
+  row('Online', navigator.onLine ? 'yes' : 'no', navigator.onLine);
+  row('Service worker supported', 'serviceWorker' in navigator ? 'yes' : 'no', 'serviceWorker' in navigator);
+  row('Install supported', ('BeforeInstallPromptEvent' in window) ? 'yes' : 'not in this browser', ('BeforeInstallPromptEvent' in window) ? true : undefined);
+  row('Notifications supported', ('PushManager' in window && 'Notification' in window) ? 'yes' : 'no');
+  row('Already installed', (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone ? 'yes' : 'no');
+  var mod = 'noModule' in HTMLScriptElement.prototype; row('Modern scripts (modules)', mod ? 'yes' : 'NO: browser too old', mod);
+  var syn = true; try { new Function('var a={b:1};return a?.b ?? 2;')(); } catch (e) { syn = false; } row('Modern code (needs Chrome 80+)', syn ? 'yes' : 'NO: browser too old', syn);
+  window.addEventListener('beforeinstallprompt', function () { row('Install box offered', 'yes', true); });
+  function get(path, label) {
+    var x = new XMLHttpRequest(); x.open('GET', path + '?c=' + Date.now()); x.onload = function () { row(label, x.status + ' ' + (x.getResponseHeader('content-type') || '').split(';')[0], x.status === 200); }; x.onerror = function () { row(label, 'blocked or no connection', false); }; x.send();
+  }
+  get('manifest.webmanifest', 'App settings file'); get('js/main.js', 'App code file'); get('sw.js', 'Offline helper file'); get('icons/icon-192.png', 'Icon file');
+})();
+</script></body></html>

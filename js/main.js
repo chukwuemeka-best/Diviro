@@ -10,6 +10,7 @@ import './owner.js';
 import './owner-ai.js';
 import { loadSettings } from './extras.js';
 import { startLive } from './live.js';
+window.__diviroBooted = true;
 import { maybeAsk, syncPush } from './push.js';
 import { toast, $ } from './ui.js';
 

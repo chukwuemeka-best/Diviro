@@ -18,6 +18,20 @@
 <div id="root"><div style="display:grid;place-items:center;height:100vh;font-family:system-ui;color:#64748B">Loading DIVIRO…</div></div>
 <div id="toast" aria-live="polite"></div>
 <noscript><p style="padding:24px;font-family:system-ui">DIVIRO needs JavaScript. Please turn it on in your browser.</p></noscript>
+<script>
+(function () {
+  if (location.protocol === 'http:' && !/^(localhost|127\.|192\.168\.)/.test(location.hostname)) { location.replace('https:' + location.href.substring(5)); return; }
+  function show() {
+    if (window.__diviroBooted) return;
+    var r = document.getElementById('root'); if (!r) return;
+    r.innerHTML = '<div style="max-width:420px;margin:0 auto;padding:28px 20px;font-family:system-ui,sans-serif;color:#0F172A;line-height:1.5"><h2 style="margin:0 0 8px">DIVIRO is taking long to start</h2><p>Please try this:</p><ol style="padding-left:20px"><li>Open this link in <b>Google Chrome</b>. If you came from WhatsApp, Facebook or Instagram, tap the three dots and choose <b>Open in Chrome</b> (or Open in browser).</li><li>Check that your internet is on.</li><li>If it still does not open, update Chrome in the Play Store.</li></ol><button id="cpl" style="width:100%;padding:14px;border:0;border-radius:12px;background:#1D4ED8;color:#fff;font-size:1rem;font-weight:700">Copy the link</button><p style="font-size:.85rem;color:#64748B;margin-top:14px">Still stuck? Open <a href="diag.html">this check page</a> and send a screenshot to DIVIRO support.</p></div>';
+    var b = document.getElementById('cpl');
+    if (b) b.onclick = function () { try { navigator.clipboard.writeText(location.href.split('#')[0]).then(function () { b.textContent = 'Copied. Paste it in Chrome.'; }); } catch (e) { b.textContent = location.href.split('#')[0]; } };
+  }
+  window.addEventListener('error', function (e) { if (!window.__diviroBooted && e && /SyntaxError|Unexpected|import|module|export/i.test(String(e.message))) show(); });
+  setTimeout(show, 9000);
+})();
+</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
