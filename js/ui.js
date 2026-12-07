@@ -28,7 +28,7 @@ const P = {
   layers: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5', menu: 'M4 7h16M4 12h16M4 17h16', cam: 'M4 8h4l2-3h4l2 3h4v11H4zM12 17a3.5 3.5 0 100-7 3.5 3.5 0 000 7z', alert: 'M12 3l10 18H2zM12 10v5M12 18h.01', clock: 'M12 22a10 10 0 100-20 10 10 0 000 20zM12 6v6l4 2',
 };
 export const ic = (n, s = 20) => `<svg class="ic" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n] || P.file}"/></svg>`;
-export const logoMark = (s = 34) => `<span class="mark" style="width:${s}px;height:${s}px;border-radius:${Math.round(s * .3)}px"><svg viewBox="0 0 48 48" width="${Math.round(s * .64)}" height="${Math.round(s * .64)}" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 9h14a12 12 0 0 1 0 30H11z"/><path d="M19 17h6a4 4 0 0 1 0 14h-6" opacity=".7"/></svg></span>`;
+export const logoMark = (s = 34) => `<img class="mark" src="icons/icon-192.png" width="${s}" height="${s}" alt="DIVIRO" style="width:${s}px;height:${s}px;border-radius:${Math.round(s * .24)}px;background:none;box-shadow:none">`;
 
 export function toast(msg, kind = '') {
   let t = $('#toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); document.body.appendChild(t); }
