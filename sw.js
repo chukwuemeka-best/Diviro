@@ -1,11 +1,21 @@
 // DIVIRO service worker: keeps the app shell available offline. Data and files are never cached here
 // (saved notes live in the separate "diviro-files" cache, which this file never deletes).
-const V = 'diviro-shell-v4';
-const SHELL = ['./', 'index.html', 'css/app.css', 'js/main.js', 'js/api.js', 'js/ui.js', 'js/core.js', 'js/config.js', 'js/landing.js', 'js/auth.js', 'js/school.js', 'js/staff.js', 'js/results-admin.js', 'js/owner.js', 'js/owner-ai.js', 'js/extras.js', 'js/live.js', 'js/ai.js', 'css/ai.css', 'manifest.webmanifest', 'icons/icon-192.png'];
+const V = 'diviro-shell-v5';
+const SHELL = ['./', 'index.html', 'css/app.css', 'js/main.js', 'js/api.js', 'js/ui.js', 'js/core.js', 'js/config.js', 'js/landing.js', 'js/auth.js', 'js/school.js', 'js/staff.js', 'js/results-admin.js', 'js/owner.js', 'js/owner-ai.js', 'js/extras.js', 'js/live.js', 'js/push.js', 'js/ai.js', 'css/ai.css', 'manifest.webmanifest', 'icons/icon-192.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => Promise.all(SHELL.map((u) => c.add(u).catch(() => {})))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('diviro-shell-') && k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
   const r = e.request; const u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== location.origin) return; // never touch the database, payments or file storage
   e.respondWith(fetch(r).then((res) => { if (res.ok) { const copy = res.clone(); caches.open(V).then((c) => c.put(r, copy)); } return res; }).catch(() => caches.match(r).then((m) => m || (r.mode === 'navigate' ? caches.match('index.html') : Response.error()))));
+});
+
+// ----- notifications -----
+self.addEventListener('push', (e) => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title: 'DIVIRO', body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'DIVIRO', { body: d.body || '', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: d.tag || 'diviro', renotify: true, vibrate: [120, 60, 120], data: { url: d.url || '#/home' } }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close(); const url = new URL((e.notification.data && e.notification.data.url) || '#/home', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => { for (const c of list) { if ('focus' in c) { c.navigate(url).catch(() => {}); return c.focus(); } } return self.clients.openWindow(url); }));
 });

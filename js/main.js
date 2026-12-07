@@ -10,6 +10,7 @@ import './owner.js';
 import './owner-ai.js';
 import { loadSettings } from './extras.js';
 import { startLive } from './live.js';
+import { maybeAsk, syncPush } from './push.js';
 import { toast, $ } from './ui.js';
 
 applyPrefs();
@@ -25,6 +26,8 @@ async function start() {
   window.addEventListener('hashchange', route);
   await route();
   startLive();
+  setTimeout(() => { syncPush(); maybeAsk(); }, 2500);
+  window.addEventListener('hashchange', () => setTimeout(maybeAsk, 2500));
   window.addEventListener('offline', () => toast('You are offline. Saved notes still open.'));
   window.addEventListener('online', () => toast('Back online'));
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});

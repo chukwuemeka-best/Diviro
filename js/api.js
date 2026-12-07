@@ -90,6 +90,8 @@ export function googleSignIn() {
   const back = location.origin + location.pathname;
   location.href = CFG.URL + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(back);
 }
+export const resendSignup = (email) => http('/auth/v1/resend', { method: 'POST', auth: false, body: { type: 'signup', email, options: { email_redirect_to: location.origin + location.pathname } } });
+export const magicLink = (email) => http('/auth/v1/otp', { method: 'POST', auth: false, body: { email, create_user: false, email_redirect_to: location.origin + location.pathname } });
 export const sendReset = (email) => http('/auth/v1/recover', { method: 'POST', auth: false, body: { email, redirect_to: location.origin + location.pathname } });
 export const setPassword = (password) => http('/auth/v1/user', { method: 'PUT', body: { password } });
 export const updateUserData = (data) => http('/auth/v1/user', { method: 'PUT', body: { data } });

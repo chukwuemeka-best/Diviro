@@ -52,7 +52,7 @@ addRoute('/owner/school/:id', async ({ params }) => {
     ${s.status === 'active' ? `<button class="btn ghost" data-act="extend" data-id="${esc(s.id)}">Extend plan…</button>` : ''}
     <button class="btn ghost" data-act="addgb" data-id="${esc(s.id)}">Add storage…</button>
     ${s.status === 'suspended' ? `<button class="btn" data-act="setstatus" data-id="${esc(s.id)}" data-s="active">Reopen school</button>` : s.status !== 'archived' ? `<button class="btn danger" data-act="setstatus" data-id="${esc(s.id)}" data-s="suspended">Suspend</button>` : `<button class="btn" data-act="setstatus" data-id="${esc(s.id)}" data-s="active">Restore from archive</button>`}
-    ${s.status !== 'archived' ? `<button class="btn ghost" data-act="setstatus" data-id="${esc(s.id)}" data-s="archived">Archive</button>` : ''}</div></div>` : ''}
+    ${s.status !== 'archived' ? `<button class="btn ghost" data-act="setstatus" data-id="${esc(s.id)}" data-s="archived">Archive</button>` : ''}<button class="btn danger" data-act="delschool" data-id="${esc(s.id)}" data-n="${esc(s.name)}">Delete school</button></div></div>` : ''}
     ${pays.length ? `<div class="sec">Payments</div><div class="card" style="overflow-x:auto"><table class="t"><tr><th>Date</th><th>For</th><th>Amount</th><th>Status</th></tr>${pays.map((p) => `<tr><td>${fmtDate(p.created_at)}</td><td>${esc(p.purpose)}</td><td>${naira(p.amount_kobo / 100)}</td><td><span class="pill ${p.status === 'success' ? 'ok' : p.status === 'pending' ? 'warn' : 'bad'}">${esc(p.status)}</span></td></tr>`).join('')}</table></div>` : ''}`,
   };
 }, { need: 'console' });

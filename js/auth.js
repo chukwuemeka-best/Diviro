@@ -1,6 +1,7 @@
 // Sign in, sign up, joining a school, school registration, account and legal pages.
 import * as api from './api.js';
 import { rateBox } from './extras.js';
+import { fillPushBox } from './push.js';
 import { addRoute, go, me, sel, setSel, clearSel, loadMe, afterLogin, homePath, rerender } from './core.js';
 import { esc, ic, logoMark, acts, forms, toast, confirmBox, lsGet, lsSet, debounce, $, $$, sheet, closeSheet } from './ui.js';
 import { CFG } from './config.js';
@@ -12,7 +13,7 @@ const GOOGLE = `<button type="button" class="btn gbtn block" data-act="google"><
 acts.google = () => api.googleSignIn();
 
 // ----- sign in -----
-addRoute('/signin', async () => authPage(`<h2>Welcome back</h2><p class="muted">Sign in to your DIVIRO account.</p>${GOOGLE}<form data-form="signin">${fld('Email', 'email', { type: 'email', auto: 'email' })}${fld('Password', 'password', { type: 'password', auto: 'current-password' })}<button class="btn block" type="submit">Sign in</button></form><p class="center small" style="margin-top:14px"><a href="#/reset">Forgot your password?</a></p><p class="center small">New here? <a href="#/signup">Create an account</a> · <a href="#/schools">Just read notes</a></p>`), { full: true });
+addRoute('/signin', async () => authPage(`<h2>Welcome back</h2><p class="muted">Sign in to your DIVIRO account.</p>${GOOGLE}<form data-form="signin">${fld('Email', 'email', { type: 'email', auto: 'email' })}${fld('Password', 'password', { type: 'password', auto: 'current-password' })}<button class="btn block" type="submit">Sign in</button></form><p class="center small" style="margin-top:14px"><a href="#/reset">Forgot your password?</a> · <a href="#/linkin">Email me a sign-in link</a></p><p class="center small">New here? <a href="#/signup">Create an account</a> · <a href="#/schools">Just read notes</a></p>`), { full: true });
 forms.signin = async (f, d) => {
   await api.signIn(d.email.trim(), d.password);
   await loadMe();
@@ -30,8 +31,11 @@ forms.signup = async (f, d) => {
   if (!phoneOk(d.phone)) throw new Error('Please enter a valid phone number (at least 10 digits).');
   const r = await api.signUp(d.email.trim(), d.password, { full_name: d.name.trim(), phone: d.phone.trim() });
   if (r.signedIn) { await afterLogin(); return; }
-  $('.authbox').innerHTML = `<div class="center" style="padding:10px 0">${logoMark(48)}<h2>Check your email</h2><p class="muted">We sent a link to <b>${esc(d.email)}</b>. Tap it to confirm your account, then come back and sign in.</p><a class="btn block" href="#/signin" style="margin-top:14px">I confirmed, sign in</a><p class="small muted" style="margin-top:12px">Nothing in your inbox? Look in Spam, or wait a few minutes.</p></div>`;
+  $('.authbox').innerHTML = `<div class="center" style="padding:10px 0">${logoMark(48)}<h2>Check your email</h2><p class="muted">We sent a link to <b>${esc(d.email)}</b>.</p><ol class="small" style="text-align:left;margin:12px auto;max-width:300px;line-height:1.7"><li>Open your email app (Gmail, Yahoo, Outlook or any other).</li><li>Find the message from DIVIRO.</li><li>Tap the link inside. Your account starts working.</li></ol><a class="btn block" href="#/signin" style="margin-top:10px">I tapped the link, sign in</a><button class="btn ghost block" style="margin-top:8px" data-act="resendconfirm" data-e="${esc(d.email)}">Send the email again</button><p class="small muted" style="margin-top:12px">Nothing there? Check Spam or Promotions, and wait a minute or two.</p></div>`;
 };
+acts.resendconfirm = async (el) => { await api.resendSignup(el.dataset.e); toast('Sent again. Check your email.'); };
+addRoute('/linkin', async () => authPage(`<h2>Sign in with a link</h2><p class="muted">Type your email. We send you a link. Open your email app (Gmail, Yahoo or any other), tap the link and you are signed in. No password needed.</p><form data-form="linkin">${fld('Email', 'email', { type: 'email', auto: 'email' })}<button class="btn block" type="submit">Send me the link</button></form><p class="center small" style="margin-top:14px"><a href="#/signin">Back to sign in</a></p>`), { full: true });
+forms.linkin = async (f, d) => { await api.magicLink(d.email.trim()); $('.authbox').innerHTML = `<div class="center" style="padding:10px 0">${logoMark(48)}<h2>Check your email</h2><p class="muted">We sent a sign-in link to <b>${esc(d.email)}</b>. Open your email app (Gmail, Yahoo or any other) and tap the link there.</p><p class="small muted">Nothing there? Check Spam. If you have no account yet, <a href="#/signup">create one</a>.</p></div>`; };
 // ----- password reset -----
 addRoute('/reset', async () => authPage(`<h2>Reset password</h2><p class="muted">We will email you a link.</p><form data-form="reset">${fld('Email', 'email', { type: 'email' })}<button class="btn block" type="submit">Send link</button></form><p class="center small" style="margin-top:14px"><a href="#/signin">Back to sign in</a></p>`), { full: true });
 forms.reset = async (f, d) => { await api.sendReset(d.email.trim()); toast('If this email has an account, a link is on its way.'); };
@@ -120,9 +124,9 @@ export function applyPrefs() {
 }
 addRoute('/account', async () => {
   const ts = lsGet('ts', 'm'), eye = !!lsGet('eye', false);
-  const prefs = `<div class="sec">Comfort</div><div class="card"><b>Text size</b><div class="chips" style="margin-top:8px">${TS.map(([k, l]) => `<button class="chip${ts === k ? ' on' : ''}" data-act="ts" data-v="${k}">${l}</button>`).join('')}</div><label class="sw"><span><b>Eye comfort</b><br><small class="muted">A warm tint that is gentler on the eyes.</small></span><input type="checkbox" id="eye" ${eye ? 'checked' : ''}></label></div>`;
+  const prefs = `<div class="sec">Notifications</div><div class="card" id="pushbox"></div><div class="sec">Comfort</div><div class="card"><b>Text size</b><div class="chips" style="margin-top:8px">${TS.map(([k, l]) => `<button class="chip${ts === k ? ' on' : ''}" data-act="ts" data-v="${k}">${l}</button>`).join('')}</div><label class="sw"><span><b>Eye comfort</b><br><small class="muted">A warm tint that is gentler on the eyes.</small></span><input type="checkbox" id="eye" ${eye ? 'checked' : ''}></label></div>`;
   const tail = `${rateBox()}<div class="sec">Help</div><div class="card"><button class="btn ghost s" data-act="reqopen" data-k="report" data-t="Report a problem" data-h="Tell us what went wrong. We read every message.">Report a problem or send feedback</button></div><div class="sec">Offline</div><div class="card"><p class="muted small">Notes you saved are kept on this device so they open without internet.</p><button class="btn ghost s" data-act="clearoffline">Clear saved notes on this device</button></div><p class="center small muted" style="margin-top:20px">${CFG.SUPPORT_EMAIL || CFG.SUPPORT_PHONE ? 'Help: ' + esc([CFG.SUPPORT_EMAIL, CFG.SUPPORT_PHONE, CFG.SUPPORT_WHATSAPP ? 'WhatsApp ' + CFG.SUPPORT_WHATSAPP : ''].filter(Boolean).join(' · ')) + '<br>' : ''}<a href="#/legal/privacy">Privacy</a> · <a href="#/legal/terms">Terms</a> · <a href="#/diagnose">Check connection</a></p>`;
-  const after = () => { const e = $('#eye'); if (e) e.addEventListener('change', () => { lsSet('eye', e.checked); applyPrefs(); }); };
+  const after = () => { fillPushBox(); const e = $('#eye'); if (e) e.addEventListener('change', () => { lsSet('eye', e.checked); applyPrefs(); }); };
   if (!me.user) return { title: 'Account', html: `<div class="card"><h3>You are reading as a guest</h3><p class="muted">${sel ? 'School: <b>' + esc(sel.name) + '</b>. ' : ''}Reading needs no account. An account lets you post projects and comment.</p><div class="row"><a class="btn" href="#/signin">Sign in</a><a class="btn ghost" href="#/signup">Create account</a><a class="btn ghost" href="#/schools">Change school</a></div></div>${prefs}${tail}`, after };
   const p = me.profile;
   return {

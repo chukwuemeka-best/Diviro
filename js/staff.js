@@ -1,6 +1,7 @@
 // Teacher and school-admin screens (everything except results, which live in results-admin.js).
 import * as api from './api.js';
 import { referralBox } from './extras.js';
+import { sendPush } from './push.js';
 import { addRoute, go, me, sel, isAdmin, rerender, refreshSel, loadMe } from './core.js';
 import { esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtBytes, fmtDate, ago, daysLeft, naira, copyText, $, $$ } from './ui.js';
 import { TERMS, sessions, classesFor, SUBJECTS, noteRow, planBanner, loadPostImages } from './school.js';
@@ -36,7 +37,7 @@ addRoute('/upload', async () => {
     <div class="row2" style="margin:0"><label class="fld">Term<select class="in" name="term">${TERMS.map((t) => `<option>${t}</option>`).join('')}</select></label><label class="fld">Session<select class="in" name="session">${sessions().map((s) => `<option>${s}</option>`).join('')}</select></label></div>
     <label class="fld">Short description (optional)<input class="in" name="desc" maxlength="200"></label>
     <label class="fld">File<span class="hint">PDF, Word, PowerPoint or a photo</span><input class="in" name="file" type="file" required accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,image/*"></label>
-    <div class="bar" id="upbar" hidden><i></i></div><button class="btn block" type="submit" ${ro ? 'disabled' : ''}>Upload note</button></form>`,
+    <label class="row" style="gap:8px;margin:8px 0"><input type="checkbox" name="tell" checked> Tell students on their phones</label><div class="bar" id="upbar" hidden><i></i></div><button class="btn block" type="submit" ${ro ? 'disabled' : ''}>Upload note</button></form>`,
   };
 }, { need: 'staff' });
 forms.upnote = async (f, d) => {
@@ -46,7 +47,9 @@ forms.upnote = async (f, d) => {
   const bar = $('#upbar'); bar.hidden = false;
   const up = await api.uploadFile(file, { school_id: sel.id, kind: 'note', onProgress: (p) => { bar.firstElementChild.style.width = Math.round(p * 100) + '%'; } });
   await api.from('notes').insert({ school_id: sel.id, author_id: me.user.id, author_name: me.profile.full_name, title: d.title.trim(), class_level: d.cls, subject: d.subject.trim(), term: d.term, session: d.session, description: d.desc.trim(), file_path: up.path, file_name: up.name, file_bytes: up.bytes });
-  toast('Note uploaded'); go(isAdmin() ? '/notes' : '/mine');
+  let msg = 'Note uploaded';
+  if (f.elements.tell && f.elements.tell.checked) { try { await sendPush('New note: ' + d.title.trim().slice(0, 60), d.cls + ' · ' + d.subject.trim(), '#/notes'); } catch (_) { /* notification is optional */ } }
+  toast(msg); go(isAdmin() ? '/notes' : '/mine');
 };
 
 // ----- admin dashboard -----
@@ -74,7 +77,8 @@ addRoute('/admin/notices', async () => {
   const list = await api.from('notices').select('*').eq('school_id', sel.id).order('created_at', false).limit(100);
   return {
     title: 'Notices', wide: true,
-    html: `${planBanner(sel)}<form class="card" data-form="addnotice"><h3>Post a notice</h3><label class="fld">Title<input class="in" name="title" required minlength="3" maxlength="120"></label><label class="fld">Message<textarea class="in" name="body" rows="4" maxlength="2000"></textarea></label><label class="fld">Picture (optional)<input class="in" name="img" type="file" accept="image/*"></label><button class="btn" type="submit">Post notice</button></form>
+    html: `${planBanner(sel)}<form class="card" data-form="addnotice"><h3>Post a notice</h3><label class="fld">Title<input class="in" name="title" required minlength="3" maxlength="120"></label><label class="fld">Message<textarea class="in" name="body" rows="4" maxlength="2000"></textarea></label><label class="fld">Picture (optional)<input class="in" name="img" type="file" accept="image/*"></label><label class="row" style="gap:8px;margin:6px 0 12px"><input type="checkbox" name="notify" checked> Also send it to everyone's phone</label><button class="btn" type="submit">Post notice</button></form>
+    <div class="card"><h4 style="margin:0 0 6px">Send a notification only</h4><p class="muted small">A short message that appears on phones at once, for example "Exams start Monday".</p><form data-form="sendnote"><label class="fld">Title<input class="in" name="title" required minlength="2" maxlength="80"></label><label class="fld">Message (optional)<input class="in" name="body" maxlength="200"></label><button class="btn" type="submit">Send now</button></form></div>
     ${list.length ? `<div class="card">${list.map((n) => `<div class="li" style="align-items:flex-start"><span class="ava">${ic('bell', 18)}</span><div class="grow"><b>${esc(n.title)}</b><br><small class="muted">${ago(n.created_at)}</small>${n.body ? `<p class="small" style="margin:6px 0 0;white-space:pre-wrap">${esc(n.body)}</p>` : ''}</div><button class="btn s ghost" data-act="delnotice" data-id="${esc(n.id)}" aria-label="Delete">${ic('trash', 16)}</button></div>`).join('')}</div>` : ''}`,
   };
 }, { need: 'admin' });
@@ -82,8 +86,11 @@ forms.addnotice = async (f, d) => {
   let up = null; const file = f.img.files[0];
   if (file) up = await api.uploadFile(await api.compressImage(file), { school_id: sel.id, kind: 'notice' });
   await api.from('notices').insert({ school_id: sel.id, title: d.title.trim(), body: d.body.trim(), image_path: up ? up.path : null, image_bytes: up ? up.bytes : 0, created_by: me.user.id });
-  toast('Notice posted'); rerender();
+  let msg = 'Notice posted';
+  if (f.elements.notify && f.elements.notify.checked) { try { const r = await sendPush(d.title.trim(), d.body.trim().slice(0, 120), '#/home'); msg = 'Notice posted and sent to ' + r.sent + ' phone' + (r.sent === 1 ? '' : 's'); } catch (e) { msg = 'Notice posted. ' + e.message; } }
+  toast(msg); rerender();
 };
+forms.sendnote = async (f, d) => { const r = await sendPush(d.title.trim(), d.body.trim(), '#/home'); toast('Sent to ' + r.sent + ' phone' + (r.sent === 1 ? '' : 's')); f.reset(); };
 acts.delnotice = async (el) => { if (!(await confirmBox({ title: 'Delete this notice?', ok: 'Delete', danger: true }))) return; await api.from('notices').del().eq('id', el.dataset.id); toast('Deleted'); rerender(); };
 
 // ----- Showcase moderation -----
@@ -101,19 +108,20 @@ acts.hidepost = async (el) => { await api.from('projects').update({ hidden: el.d
 
 // ----- team -----
 addRoute('/admin/team', async () => {
-  const [team, inv] = await Promise.all([api.from('profiles').select('*').eq('school_id', sel.id).in('role', ['teacher', 'admin']).order('created_at').limit(200), api.from('invites').select('*').eq('school_id', sel.id).is('used_by', null).gt('expires_at', new Date().toISOString()).order('created_at', false).limit(50)]);
+  const [team, studs, inv] = await Promise.all([api.from('profiles').select('*').eq('school_id', sel.id).in('role', ['teacher', 'admin']).order('created_at').limit(200), api.from('profiles').select('*').eq('school_id', sel.id).eq('role', 'student').order('created_at', false).limit(300), api.from('invites').select('*').eq('school_id', sel.id).is('used_by', null).gt('expires_at', new Date().toISOString()).order('created_at', false).limit(50)]);
   const link = (t) => `${location.origin}${location.pathname}#/onboard?m=teacher&code=${sel.code}&invite=${t}`;
   return {
     title: 'Team', wide: true,
     html: `<div class="hero"><small>Team</small><h2>Teachers</h2><p>Invite a teacher with a link. Each link works once and lasts 7 days.</p><button class="btn s soft" data-act="newinvite">${ic('plus', 16)} Create invite link</button></div>
     ${inv.length ? `<div class="sec">Open invites</div><div class="card">${inv.map((i) => `<div class="li"><span class="ava">${ic('link', 18)}</span><div class="grow" style="min-width:0"><b>${esc(i.token)}</b><br><small class="muted">Expires ${fmtDate(i.expires_at)}</small></div><button class="btn s" data-act="copytxt" data-t="${esc(link(i.token))}">Copy link</button><button class="btn s ghost" data-act="delinvite" data-id="${esc(i.token)}" aria-label="Cancel">${ic('x', 16)}</button></div>`).join('')}</div>` : ''}
-    <div class="sec">Members</div><div class="card">${team.map((t) => `<div class="li"><span class="ava">${esc(t.full_name.slice(0, 2).toUpperCase())}</span><div class="grow"><b>${esc(t.full_name)}</b><br><small class="muted">${esc(t.role)} · ${esc(t.phone)}</small></div>${t.role === 'teacher' ? `<button class="btn s ghost" data-act="rmteacher" data-id="${esc(t.id)}" data-n="${esc(t.full_name)}">Remove</button>` : ''}</div>`).join('')}</div>`,
+    <div class="sec">Members</div><div class="card">${team.map((t) => `<div class="li"><span class="ava">${esc(t.full_name.slice(0, 2).toUpperCase())}</span><div class="grow"><b>${esc(t.full_name)}</b><br><small class="muted">${esc(t.role)} · ${esc(t.phone)}</small></div>${t.role === 'teacher' ? `<button class="btn s ghost" data-act="rmteacher" data-id="${esc(t.id)}" data-n="${esc(t.full_name)}">Remove</button>` : ''}</div>`).join('')}</div>
+    <div class="sec">Students with accounts (${studs.length})</div><div class="card">${studs.length ? studs.map((t) => `<div class="li"><span class="ava">${esc(t.full_name.slice(0, 2).toUpperCase())}</span><div class="grow" style="min-width:0"><b>${esc(t.full_name)}</b><br><small class="muted">${esc(t.phone)}</small></div><button class="btn s ghost" data-act="rmteacher" data-id="${esc(t.id)}" data-n="${esc(t.full_name)}" data-m="1">Remove</button></div>`).join('') : '<p class="muted small">No student has created an account yet. Students can read notes without one. An account is only for posting in Showcase.</p>'}</div>`,
   };
 }, { need: 'admin' });
 acts.copytxt = (el) => copyText(el.dataset.t);
 acts.newinvite = async () => { await api.from('invites').insert({ school_id: sel.id, created_by: me.user.id }); toast('Invite created'); rerender(); };
 acts.delinvite = async (el) => { await api.from('invites').del().eq('token', el.dataset.id); rerender(); };
-acts.rmteacher = async (el) => { if (!(await confirmBox({ title: 'Remove ' + el.dataset.n + '?', msg: 'They lose access. Their notes stay.', ok: 'Remove', danger: true }))) return; await api.rpc('remove_teacher', { p_user: el.dataset.id }); toast('Teacher removed'); rerender(); };
+acts.rmteacher = async (el) => { if (!(await confirmBox({ title: 'Remove ' + el.dataset.n + '?', msg: 'They lose access to this school. Their account stays, and their notes stay.', ok: 'Remove', danger: true }))) return; await api.rpc('remove_member', { p_user: el.dataset.id }); toast('Removed'); rerender(); };
 
 // ----- plan, payments, export -----
 const PRICE = { secondary: { term: 30000, year: 90000 }, primary: { term: 20000, year: 60000 } };
@@ -134,7 +142,8 @@ addRoute('/admin/plan', async ({ query }) => {
     <div class="card"><h4>${active ? 'Renew' : 'Activate your school'}</h4>${!active || canRenew ? `<p class="muted small">Pay online by card, bank transfer or USSD. Your plan updates by itself when the payment is confirmed. No hidden fees.</p><div class="row">${payBtn('year', 'Pay for a year', pr.year)}${payBtn('term', 'Pay for a term', pr.term)}</div>` : `<p class="muted small">You can renew when 3 months or less remain on your plan.</p>`}</div>
     ${active ? `<div class="card"><h4>More storage</h4><p class="muted small">${naira(6000)} per 1 GB for a year. It is added right after payment.</p><form class="row" data-form="addon"><select class="in" name="qty" style="max-width:140px">${[1, 2, 3, 5, 10].map((n) => `<option value="${n}">${n} GB</option>`).join('')}</select><button class="btn" type="submit">Buy storage</button></form></div>` : ''}`}
     ${referralBox(sel)}
-    <div class="card"><h4>Export your school's data</h4><p class="muted small">Download everything your school has on DIVIRO: notes list, notices, library, Showcase posts, students, results and payments. You can do this at any time, including after your plan ends.</p><div class="row"><button class="btn ghost" data-act="exportjson">${ic('down', 18)} Download all data</button><button class="btn ghost" data-act="exportcsv">${ic('down', 18)} Students and results (Excel)</button></div></div>
+    <div class="card"><h4>Export your school's data</h4><p class="muted small">Download everything your school has on DIVIRO: notes list, notices, library, Showcase posts, students, results and payments. You can do this at any time, including after your plan ends.</p><div class="row"><button class="btn ghost" data-act="exportjson">${ic('down', 18)} Download all data</button><button class="btn ghost" data-act="exportcsv">${ic('down', 18)} Students and results (Excel)</button></div>
+    <div class="card"><h4>Close this school</h4><p class="muted small">This deletes the school, all its notes, files and results, and every account that belongs to it. It cannot be undone. Export your data first.</p><button class="btn danger s" data-act="delschool" data-id="${esc(sel.id)}" data-n="${esc(sel.name)}">Delete this school</button></div></div>
     <div class="sec">Payments</div>${pays.length ? `<div class="card" style="overflow-x:auto"><table class="t"><tr><th>Date</th><th>For</th><th>Amount</th><th>Status</th></tr>${pays.map((p) => `<tr><td>${fmtDate(p.created_at)}</td><td>${esc({ term: 'A term', year: 'A year', addon: 'Storage' }[p.purpose] || p.purpose)}</td><td>${naira(p.amount_kobo / 100)}</td><td><span class="pill ${p.status === 'success' ? 'ok' : p.status === 'pending' ? 'warn' : 'bad'}">${esc(p.status)}</span></td></tr>`).join('')}</table></div>` : '<p class="muted small">No payments yet.</p>'}`,
   };
 }, { need: 'admin' });
@@ -152,3 +161,6 @@ acts.exportcsv = async () => {
   x.results.forEach((r) => { lines.push(''); lines.push(csvCell('Results: ' + r.term)); lines.push(['Student number', 'Name', 'Class', ...r.subjects].map(csvCell).join(',')); (r.rows || []).forEach((w) => lines.push([w.student_no, w.name, w.class, ...(w.scores || [])].map(csvCell).join(','))); });
   download(`${sel.code}-students-results.csv`, '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8'); toast('Download started');
 };
+
+acts.delschool = (el) => sheet(`<h3>Delete ${esc(el.dataset.n)}?</h3><p class="muted">Everything of this school is removed for good, together with all its accounts. To confirm, type the school name exactly.</p><form data-form="delschool"><input type="hidden" name="id" value="${esc(el.dataset.id)}"><label class="fld">School name<input class="in" name="name" required autocomplete="off" placeholder="${esc(el.dataset.n)}"></label><button class="btn danger block" type="submit">Delete the school for ever</button></form>`);
+forms.delschool = async (f, d) => { await api.rpc('delete_school', { p_school: d.id, p_name: d.name }); closeSheet(); toast('School deleted'); if (!me.owner) { await api.signOut(); location.hash = '#/'; location.reload(); } else go('/owner/schools'); };
