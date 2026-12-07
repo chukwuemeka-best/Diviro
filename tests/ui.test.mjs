@@ -31,7 +31,7 @@ const errors = []; let fails = 0;
 const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('PASS', m); };
 const b = await chromium.launch();
 async function mk(w, h) {
-  const ctx = await b.newContext({ viewport: { width: w, height: h } }); const p = await ctx.newPage();
+  const ctx = await b.newContext({ viewport: { width: w, height: h } }); await ctx.addInitScript(() => { window.WebSocket = class { constructor() { setTimeout(() => { if (this.onclose) this.onclose(); }, 20); } send() {} close() {} }; }); const p = await ctx.newPage();
   p.on('pageerror', (e) => errors.push(w + ': ' + e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(w + ' console: ' + m.text()); });
   await ctx.route('**/*supabase.co/**', async (route) => {
     const req = route.request(); const u = new URL(req.url()); const j = (s, body, h = {}) => route.fulfill({ status: s, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', ...h }, body: JSON.stringify(body) });
@@ -58,6 +58,7 @@ async function seeAll(p, label, paths) {
     await p.goto('http://localhost:8099/#' + h); await p.waitForTimeout(500);
     const bad = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
     const txt = await p.evaluate(() => document.body.innerText.length);
+    if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/' + label.replace(/ /g, '_') + h.replace(/[^a-z0-9]/gi, '_') + '.png' });
     ok(!bad && txt > 40, `${label} ${h} renders, no sideways scroll`);
   }
 }
@@ -89,6 +90,13 @@ for (const { p, w } of [{ p: phone.p, w: 'phone' }, { p: desk.p, w: 'laptop' }])
   ok((await p.textContent('#prev')).includes('Publish 20'), 'preview shows publish button');
   await p.click('[data-act=dopublish]'); await p.waitForTimeout(300); await p.click('[data-cf="1"]'); await p.waitForTimeout(500);
   ok((await p.textContent('#view')).includes('PINs for 2 new students'), 'PIN cards shown after publish'); }
+// live update: a new note appears by itself, the page stays put
+{ const p = phone.p; await p.goto('http://localhost:8099/#/notes'); await p.waitForTimeout(700);
+  await p.evaluate(() => { document.body.style.minHeight = '4000px'; window.scrollTo(0, 300); });
+  const before = await p.evaluate(() => window.scrollY); T.notes.push({ ...note(3), title: 'Brand new live note' });
+  await p.evaluate(() => window.dispatchEvent(new Event('focus'))); await p.waitForTimeout(1500);
+  ok((await p.textContent('#view')).includes('Brand new live note'), 'new note appears without refreshing');
+  const after = await p.evaluate(() => window.scrollY); ok(Math.abs(after - before) < 5, 'live update keeps scroll place (' + before + ' to ' + after + ')'); }
 role = 'owner'; { const p = desk.p; await p.goto('http://localhost:8099/'); await p.reload(); await p.waitForTimeout(600); await seeAll(p, 'laptop owner', ['/owner', '/owner/schools', '/owner/school/' + S1.id, '/owner/payments', '/owner/alerts', '/owner/library', '/owner/ai', '/owner/settings', '/owner/team', '/owner/referrals', '/owner/requests', '/owner/audit', '/owner/sources']); }
 console.log(errors.length ? 'SCRIPT ERRORS:\n' + [...new Set(errors)].join('\n') : 'no script errors'); if (errors.length) fails++;
 await b.close(); srv.close(); console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);

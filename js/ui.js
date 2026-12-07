@@ -75,3 +75,5 @@ document.addEventListener('submit', (e) => {
 });
 export const debounce = (f, ms = 200) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
 export const copyText = async (t) => { try { await navigator.clipboard.writeText(t); toast('Copied'); } catch (_) { const i = document.createElement('input'); i.value = t; document.body.appendChild(i); i.select(); try { document.execCommand('copy'); toast('Copied'); } catch (__) { toast('Press and hold to copy: ' + t); } i.remove(); } };
+
+export const shortName = (n) => { const w = String(n || '').trim().split(/\s+/).filter(Boolean); return w.length ? (w.length > 1 ? w[0] + ' ' + w[w.length - 1][0].toUpperCase() + '.' : w[0]) : 'Student'; };

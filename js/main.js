@@ -9,6 +9,7 @@ import './results-admin.js';
 import './owner.js';
 import './owner-ai.js';
 import { loadSettings } from './extras.js';
+import { startLive } from './live.js';
 import { toast, $ } from './ui.js';
 
 applyPrefs();
@@ -23,6 +24,7 @@ async function start() {
   else if (hashRes && !hashRes.error && me.user) { location.hash = me.profile || me.owner ? '#' + homePath() : '#/onboard'; }
   window.addEventListener('hashchange', route);
   await route();
+  startLive();
   window.addEventListener('offline', () => toast('You are offline. Saved notes still open.'));
   window.addEventListener('online', () => toast('Back online'));
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});

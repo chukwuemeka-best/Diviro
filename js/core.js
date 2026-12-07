@@ -77,16 +77,27 @@ export function shell(v, path) {
   <main id="view" class="view${v.wide ? ' wide' : ''}">${v.html}</main></div><nav class="bottom" aria-label="Main">${bottom}</nav></div>`;
 }
 
-export async function route() {
+const LIVE = /^\/(home|notes|library|showcase|mine|admin|admin\/notices|admin\/showcase|admin\/results|owner|owner\/schools|owner\/alerts|owner\/requests)$/;
+let busy = 0; let lastSig = '';
+export async function route(arg) {
+  const soft = arg === 'soft';
+  if (soft) {
+    const here = ((location.hash || '#/').slice(1) || '/').split('?')[0];
+    const a = document.activeElement;
+    if (busy || !LIVE.test(here) || document.getElementById('sheet') || document.hidden || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('#view'))) return;
+  } else busy++;
+  try { await doRoute(soft); } finally { if (!soft) busy--; }
+}
+async function doRoute(soft) {
   const my = ++navId;
-  closeSheet();
+  if (!soft) closeSheet();
   const raw = (location.hash || '#/').slice(1) || '/';
   const [path, qs] = raw.split('?');
   const query = Object.fromEntries(new URLSearchParams(qs || ''));
   let hit = null, params = {};
   for (const r of routes) { const m = r.re.exec(path); if (m) { hit = r; r.keys.forEach((k, i) => { params[k] = decodeURIComponent(m[i + 1]); }); break; } }
   const root = $('#root');
-  if (!hit) { root.innerHTML = shell({ html: `<div class="empty">${ic('search', 34)}<h3>Page not found</h3><p><a href="#/">Go to the start</a></p></div>` }, path); return; }
+  if (!hit) { if (soft) return; root.innerHTML = shell({ html: `<div class="empty">${ic('search', 34)}<h3>Page not found</h3><p><a href="#/">Go to the start</a></p></div>` }, path); return; }
   const o = hit.opts;
   if (!me.loaded) await loadMe();
   if (o.need) {
@@ -99,13 +110,17 @@ export async function route() {
   }
   if (!o.full && !sel && o.needSchool !== false && !['/account'].includes(path)) { /* pages that need a school handle it themselves */ }
   const keep = !o.full && !!root.querySelector('.app') && root.dataset.shell === '1';
+  if (soft && !keep) return;
   if (!keep) root.innerHTML = o.full ? '' : shell({ html: '<div class="skel"></div><div class="skel"></div><div class="skel"></div>' }, path);
-  const y = window.scrollY, same = lastPath === path;
+  let y = window.scrollY; const same = lastPath === path;
   let v;
   try { v = await hit.handler({ params, query, path }); }
-  catch (e) { if (my !== navId) return; v = { html: `<div class="empty">${ic('alert', 34)}<h3>Could not load this page</h3><p class="muted">${esc(e.message || 'Please try again')}</p><button class="btn" onclick="location.reload()">Try again</button></div>` }; }
+  catch (e) { if (soft || my !== navId) return; v = { html: `<div class="empty">${ic('alert', 34)}<h3>Could not load this page</h3><p class="muted">${esc(e.message || 'Please try again')}</p><button class="btn" onclick="location.reload()">Try again</button></div>` }; }
   if (my !== navId || !v) return;
+  if (soft && (v.redirect || v.full || (v.sig ?? v.html) === lastSig)) return;
   if (v.redirect) { go(v.redirect); return; }
+  lastSig = v.sig ?? v.html;
+  if (soft) y = window.scrollY;
   root.innerHTML = v.full ? v.html : shell(v, path);
   root.dataset.shell = v.full ? '0' : '1';
   lastPath = path;

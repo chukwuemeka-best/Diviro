@@ -2,7 +2,7 @@
 import * as api from './api.js';
 import { CFG } from './config.js';
 import { addRoute, me, sel, rerender, isAdmin } from './core.js';
-import { esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtDate, ago, naira, deviceId, $ } from './ui.js';
+import { shortName, esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtDate, ago, naira, deviceId, $ } from './ui.js';
 
 // ---------- settings used everywhere ----------
 export async function loadSettings() {
@@ -116,7 +116,7 @@ acts.comments = async (el) => {
 async function drawComments(id) {
   const out = $('#cmlist'); if (!out) return;
   const rows = await api.from('project_comments').select('*').eq('project_id', id).order('created_at').limit(200);
-  out.innerHTML = rows.length ? rows.map((c) => `<div class="li" style="align-items:flex-start"><span class="grow" style="min-width:0"><b>${esc(c.author_name || 'Student')}</b> <small class="muted">${ago(c.created_at)}</small><br><span class="small" style="overflow-wrap:anywhere">${esc(c.body)}</span></span>${me.user && (c.author_id === me.user.id || isAdmin()) ? `<button class="btn s ghost" data-act="cmdel" data-id="${esc(c.id)}" data-p="${esc(id)}">${ic('trash', 14)}</button>` : ''}</div>`).join('') : '<p class="muted">No comments yet.</p>';
+  out.innerHTML = rows.length ? rows.map((c) => `<div class="li" style="align-items:flex-start"><span class="grow" style="min-width:0"><b>${esc(shortName(c.author_name))}</b> <small class="muted">${ago(c.created_at)}</small><br><span class="small" style="overflow-wrap:anywhere">${esc(c.body)}</span></span>${me.user && (c.author_id === me.user.id || isAdmin()) ? `<button class="btn s ghost" data-act="cmdel" data-id="${esc(c.id)}" data-p="${esc(id)}">${ic('trash', 14)}</button>` : ''}</div>`).join('') : '<p class="muted">No comments yet.</p>';
 }
 forms.cmadd = async (f, d) => { await api.from('project_comments').insert({ project_id: d.pid, school_id: sel.id, author_name: me.profile.full_name, body: d.body.trim() }); f.reset(); await drawComments(d.pid); };
 acts.cmdel = async (el) => { await api.from('project_comments').del().eq('id', el.dataset.id); await drawComments(el.dataset.p); };
