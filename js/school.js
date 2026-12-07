@@ -2,6 +2,7 @@
 import * as api from './api.js';
 import { addRoute, go, me, sel, isStaff, isAdmin, rerender, refreshSel } from './core.js';
 import { aiPanel, aiAfter } from './ai.js';
+import { sourcesBox } from './extras.js';
 import { esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtBytes, fmtDate, ago, daysLeft, lsGet, lsSet, deviceId, debounce, $, $$, initials } from './ui.js';
 
 export const TERMS = ['First term', 'Second term', 'Third term'];
@@ -115,11 +116,12 @@ addRoute('/library', async () => {
   const item = (i, canDel) => `<div class="li"><span class="ava">${ic(kindIcon[i.kind] || 'file', 18)}</span><div class="grow" style="min-width:0"><b>${esc(i.title)}</b><br><small class="muted">${esc((i.kind || '').replace('_', ' '))}${i.file_bytes ? ' · ' + fmtBytes(i.file_bytes) : ''} · ${ago(i.created_at)}</small></div>${i.source_url ? `<a class="btn s" href="${esc(i.source_url)}" target="_blank" rel="noopener">Open</a>` : `<button class="btn s" data-act="openlib" data-path="${esc(i.file_path)}">Open</button>`}${canDel ? `<button class="btn s ghost" data-act="dellib" data-id="${esc(i.id)}" aria-label="Delete">${ic('trash', 16)}</button>` : ''}</div>`;
   const body = (arr, canDel, emptyMsg) => (arr.length ? `<div class="card">${arr.map((i) => item(i, canDel(i))).join('')}</div>` : `<div class="empty">${ic('lib', 34)}<h3>Nothing here yet</h3><p class="muted">${emptyMsg}</p></div>`);
   const can = (i) => !!me.profile && (i.created_by === me.profile.id || isAdmin());
+  const srcs = await sourcesBox(isAdmin() && isMember()).catch(() => '');
   return {
     title: 'Library', wide: true,
     html: `${planBanner(sel)}<div class="chips"><button class="chip${libTab === 'school' ? ' on' : ''}" data-act="libtab" data-v="school">${esc(sel.name)}</button><button class="chip${libTab === 'general' ? ' on' : ''}" data-act="libtab" data-v="general">DIVIRO library</button></div>
     ${isStaff() && libTab === 'school' && isMember() ? `<div class="row" style="margin-bottom:10px"><button class="btn s" data-act="addlib">${ic('plus', 16)} Add to library</button></div>` : ''}
-    ${libTab === 'school' ? body(mine, can, 'Teachers can add textbooks, past questions and links here.') : body(gen, () => false, 'DIVIRO will add free learning material here.')}`,
+    ${libTab === 'school' ? body(mine, can, 'Teachers can add textbooks, past questions and links here.') : body(gen, () => false, 'DIVIRO will add free learning material here.')}${srcs}`,
   };
 });
 acts.libtab = (el) => { libTab = el.dataset.v; rerender(); };
@@ -138,7 +140,7 @@ forms.addlib = async (f, d) => {
 // ----- Showcase -----
 const TYPES = ['Story', 'Poem', 'Art', 'Science', 'Project', 'Sports', 'Other'];
 const liked = () => lsGet('liked', {});
-const postCard = (p, canDel) => `<div class="card post" data-id="${esc(p.id)}">${p.image_path ? `<img class="pimg" data-path="${esc(p.image_path)}" alt="" loading="lazy">` : ''}<div class="row" style="margin-top:${p.image_path ? 10 : 0}px"><span class="ava">${esc(initials(p.author_name))}</span><div class="grow"><b>${esc(p.author_name || 'Student')}</b><br><small class="muted">${esc(p.type)} · ${ago(p.created_at)}</small></div></div><h4 style="margin:10px 0 4px">${esc(p.title)}</h4><p class="small" style="white-space:pre-wrap;margin:0">${esc(p.body)}</p><div class="row" style="margin-top:12px"><button class="btn s ${liked()[p.id] ? 'soft' : 'ghost'}" data-act="like" data-id="${esc(p.id)}">${ic('heart', 16)} <span>${p.likes || 0}</span></button><button class="btn s ghost" data-act="report" data-id="${esc(p.id)}">${ic('flag', 16)} Report</button>${canDel ? `<button class="btn s ghost" data-act="delpost" data-id="${esc(p.id)}">${ic('trash', 16)}</button>` : ''}</div></div>`;
+const postCard = (p, canDel) => `<div class="card post" data-id="${esc(p.id)}">${p.image_path ? `<img class="pimg" data-path="${esc(p.image_path)}" alt="" loading="lazy">` : ''}<div class="row" style="margin-top:${p.image_path ? 10 : 0}px"><span class="ava">${esc(initials(p.author_name))}</span><div class="grow"><b>${esc(p.author_name || 'Student')}</b><br><small class="muted">${esc(p.type)} · ${ago(p.created_at)}</small></div></div><h4 style="margin:10px 0 4px">${esc(p.title)}</h4><p class="small" style="white-space:pre-wrap;margin:0">${esc(p.body)}</p><div class="row" style="margin-top:12px"><button class="btn s ${liked()[p.id] ? 'soft' : 'ghost'}" data-act="like" data-id="${esc(p.id)}">${ic('heart', 16)} <span>${p.likes || 0}</span></button><button class="btn s ghost" data-act="comments" data-id="${esc(p.id)}">${ic('users', 16)} Comments</button><button class="btn s ghost" data-act="report" data-id="${esc(p.id)}">${ic('flag', 16)} Report</button>${canDel ? `<button class="btn s ghost" data-act="delpost" data-id="${esc(p.id)}">${ic('trash', 16)}</button>` : ''}</div></div>`;
 addRoute('/showcase', async () => {
   if (!sel) return needSchool();
   const posts = await api.from('projects').select('*').eq('school_id', sel.id).eq('hidden', false).order('created_at', false).limit(100);

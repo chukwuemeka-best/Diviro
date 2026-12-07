@@ -89,6 +89,6 @@ for (const { p, w } of [{ p: phone.p, w: 'phone' }, { p: desk.p, w: 'laptop' }])
   ok((await p.textContent('#prev')).includes('Publish 20'), 'preview shows publish button');
   await p.click('[data-act=dopublish]'); await p.waitForTimeout(300); await p.click('[data-cf="1"]'); await p.waitForTimeout(500);
   ok((await p.textContent('#view')).includes('PINs for 2 new students'), 'PIN cards shown after publish'); }
-role = 'owner'; { const p = desk.p; await p.goto('http://localhost:8099/'); await p.reload(); await p.waitForTimeout(600); await seeAll(p, 'laptop owner', ['/owner', '/owner/schools', '/owner/school/' + S1.id, '/owner/payments', '/owner/alerts', '/owner/library']); }
+role = 'owner'; { const p = desk.p; await p.goto('http://localhost:8099/'); await p.reload(); await p.waitForTimeout(600); await seeAll(p, 'laptop owner', ['/owner', '/owner/schools', '/owner/school/' + S1.id, '/owner/payments', '/owner/alerts', '/owner/library', '/owner/ai', '/owner/settings', '/owner/team', '/owner/referrals', '/owner/requests', '/owner/audit', '/owner/sources']); }
 console.log(errors.length ? 'SCRIPT ERRORS:\n' + [...new Set(errors)].join('\n') : 'no script errors'); if (errors.length) fails++;
 await b.close(); srv.close(); console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);

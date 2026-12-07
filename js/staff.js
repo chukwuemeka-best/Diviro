@@ -1,5 +1,6 @@
 // Teacher and school-admin screens (everything except results, which live in results-admin.js).
 import * as api from './api.js';
+import { referralBox } from './extras.js';
 import { addRoute, go, me, sel, isAdmin, rerender, refreshSel, loadMe } from './core.js';
 import { esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtBytes, fmtDate, ago, daysLeft, naira, copyText, $, $$ } from './ui.js';
 import { TERMS, sessions, classesFor, SUBJECTS, noteRow, planBanner, loadPostImages } from './school.js';
@@ -132,6 +133,7 @@ addRoute('/admin/plan', async ({ query }) => {
     ${sel.status === 'suspended' || sel.status === 'archived' ? `<div class="banner bad">${ic('lock')}<div>This school is closed. Please contact DIVIRO to restore it.</div></div>` : `
     <div class="card"><h4>${active ? 'Renew' : 'Activate your school'}</h4>${!active || canRenew ? `<p class="muted small">Pay online by card, bank transfer or USSD. Your plan updates by itself when the payment is confirmed. No hidden fees.</p><div class="row">${payBtn('year', 'Pay for a year', pr.year)}${payBtn('term', 'Pay for a term', pr.term)}</div>` : `<p class="muted small">You can renew when 3 months or less remain on your plan.</p>`}</div>
     ${active ? `<div class="card"><h4>More storage</h4><p class="muted small">${naira(6000)} per 1 GB for a year. It is added right after payment.</p><form class="row" data-form="addon"><select class="in" name="qty" style="max-width:140px">${[1, 2, 3, 5, 10].map((n) => `<option value="${n}">${n} GB</option>`).join('')}</select><button class="btn" type="submit">Buy storage</button></form></div>` : ''}`}
+    ${referralBox(sel)}
     <div class="card"><h4>Export your school's data</h4><p class="muted small">Download everything your school has on DIVIRO: notes list, notices, library, Showcase posts, students, results and payments. You can do this at any time, including after your plan ends.</p><div class="row"><button class="btn ghost" data-act="exportjson">${ic('down', 18)} Download all data</button><button class="btn ghost" data-act="exportcsv">${ic('down', 18)} Students and results (Excel)</button></div></div>
     <div class="sec">Payments</div>${pays.length ? `<div class="card" style="overflow-x:auto"><table class="t"><tr><th>Date</th><th>For</th><th>Amount</th><th>Status</th></tr>${pays.map((p) => `<tr><td>${fmtDate(p.created_at)}</td><td>${esc({ term: 'A term', year: 'A year', addon: 'Storage' }[p.purpose] || p.purpose)}</td><td>${naira(p.amount_kobo / 100)}</td><td><span class="pill ${p.status === 'success' ? 'ok' : p.status === 'pending' ? 'warn' : 'bad'}">${esc(p.status)}</span></td></tr>`).join('')}</table></div>` : '<p class="muted small">No payments yet.</p>'}`,
   };

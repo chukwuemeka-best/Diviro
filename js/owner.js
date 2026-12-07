@@ -20,11 +20,11 @@ addRoute('/owner', async () => {
   return {
     title: 'Console', wide: true,
     html: `<div class="hero"><small>DIVIRO owner</small><h2>Console</h2><p>Everything across all schools.</p></div>
-    <div class="stats"><div class="stat"><b>${by('active')}</b><small>Active schools</small></div><div class="stat"><b>${by('pending')}</b><small>Waiting to pay</small></div><div class="stat"><b>${soon}</b><small>Ending in 30 days</small></div><div class="stat"><b>${naira(month)}</b><small>This month</small></div><div class="stat"><b>${naira(total)}</b><small>All time</small></div></div>
+    <div class="stats"><div class="stat"><b>${by('active')}</b><small>Active schools</small></div><div class="stat"><b>${by('pending')}</b><small>Waiting to pay</small></div><div class="stat"><b>${soon}</b><small>Ending in 30 days</small></div>${me.owner ? `<div class="stat"><b>${naira(month)}</b><small>This month</small></div><div class="stat"><b>${naira(total)}</b><small>All time</small></div>` : ''}</div>
     ${alerts.length ? `<div class="banner warn">${ic('alert')}<div><b>${alerts.length} thing${alerts.length === 1 ? '' : 's'} need your attention.</b> <a href="#/owner/alerts">Open alerts</a></div></div>` : `<div class="banner ok">${ic('check')}<div>All good. Nothing needs your attention.</div></div>`}
-    <div class="tiles"><a class="tile" href="#/owner/schools">${ic('layers', 22)}Schools</a><a class="tile" href="#/owner/payments">${ic('cash', 22)}Payments</a><a class="tile" href="#/owner/alerts">${ic('alert', 22)}Alerts</a><a class="tile" href="#/owner/library">${ic('lib', 22)}Library</a><a class="tile" href="#/owner/ai">${ic('spk', 22)}AI</a></div>`,
+    <div class="tiles"><a class="tile" href="#/owner/schools">${ic('layers', 22)}Schools</a><a class="tile" href="#/owner/payments">${ic('cash', 22)}Payments</a><a class="tile" href="#/owner/alerts">${ic('alert', 22)}Alerts</a><a class="tile" href="#/owner/library">${ic('lib', 22)}Library</a><a class="tile" href="#/owner/requests">${ic('bell', 22)}Requests</a><a class="tile" href="#/owner/audit">${ic('clock', 22)}Activity</a>${me.owner ? `<a class="tile" href="#/owner/referrals">${ic('users', 22)}Referrals</a><a class="tile" href="#/owner/team">${ic('user', 22)}Team</a><a class="tile" href="#/owner/ai">${ic('spk', 22)}AI</a><a class="tile" href="#/owner/settings">${ic('shield', 22)}Settings</a>` : ''}</div>`,
   };
-}, { need: 'owner' });
+}, { need: 'console' });
 
 addRoute('/owner/schools', async () => {
   const list = await api.from('schools').select('*').order('created_at', false).limit(2000);
@@ -34,12 +34,12 @@ addRoute('/owner/schools', async () => {
     html: `<input class="in" id="oq" placeholder="Search schools" style="margin-bottom:12px" autocomplete="off"><div class="card" id="ol"></div>`,
     after() { const d = () => { const q = $('#oq').value.toLowerCase(); const r = list.filter((s) => !q || (s.name + s.code + (s.town || '') + s.status).toLowerCase().includes(q)); $('#ol').innerHTML = r.length ? r.map(row).join('') : '<div class="empty">No schools yet.</div>'; }; d(); $('#oq').addEventListener('input', debounce(d, 120)); },
   };
-}, { need: 'owner' });
+}, { need: 'console' });
 
 addRoute('/owner/school/:id', async ({ params }) => {
   const s = await api.from('schools').select('*').eq('id', params.id).first();
   if (!s) return { title: 'School', html: '<div class="empty"><h3>School not found</h3></div>' };
-  const [u, admins, pays] = await Promise.all([api.rpc('school_usage', { p_school: s.id }), api.from('profiles').select('full_name,phone,role').eq('school_id', s.id).eq('role', 'admin').limit(10), api.from('payments').select('*').eq('school_id', s.id).order('created_at', false).limit(20)]);
+  const [u, admins, pays] = await Promise.all([api.rpc('school_usage', { p_school: s.id }).catch(() => ({ used_bytes: 0, limit_bytes: 0 })), api.from('profiles').select('full_name,phone,role').eq('school_id', s.id).eq('role', 'admin').limit(10), api.from('payments').select('*').eq('school_id', s.id).order('created_at', false).limit(20)]);
   const d = daysLeft(s.plan_end);
   return {
     title: s.name, wide: true,
@@ -47,15 +47,15 @@ addRoute('/owner/school/:id', async ({ params }) => {
     <p class="muted">${esc(s.code)} · ${s.type} · ${esc([s.town, s.state].filter(Boolean).join(', '))}<br>${esc(s.phone)}${s.email ? ' · ' + esc(s.email) : ''}</p>
     <div class="stats"><div class="stat"><b style="font-size:1rem">${s.plan_end ? fmtDate(s.plan_end) : '-'}</b><small>Plan ends${d !== null && d >= 0 ? ' (' + d + 'd)' : ''}</small></div><div class="stat"><b style="font-size:1rem">${fmtBytes(u.used_bytes)}</b><small>of ${fmtBytes(u.limit_bytes)}</small></div><div class="stat"><b style="font-size:1rem">${s.free_first_year ? 'Yes' : 'No'}</b><small>Free first year</small></div></div>
     ${admins.length ? `<p class="small"><b>Admin${admins.length > 1 ? 's' : ''}:</b> ${admins.map((a) => esc(a.full_name) + ' (' + esc(a.phone) + ')').join(', ')}</p>` : ''}</div>
-    <div class="card"><h4>Actions</h4><div class="row">
+    ${me.owner ? `<div class="card"><h4>Actions</h4><div class="row">
     ${s.status !== 'active' ? `<button class="btn" data-act="grantfree" data-id="${esc(s.id)}">Give free first year</button>` : ''}
     ${s.status === 'active' ? `<button class="btn ghost" data-act="extend" data-id="${esc(s.id)}">Extend plan…</button>` : ''}
     <button class="btn ghost" data-act="addgb" data-id="${esc(s.id)}">Add storage…</button>
     ${s.status === 'suspended' ? `<button class="btn" data-act="setstatus" data-id="${esc(s.id)}" data-s="active">Reopen school</button>` : s.status !== 'archived' ? `<button class="btn danger" data-act="setstatus" data-id="${esc(s.id)}" data-s="suspended">Suspend</button>` : `<button class="btn" data-act="setstatus" data-id="${esc(s.id)}" data-s="active">Restore from archive</button>`}
-    ${s.status !== 'archived' ? `<button class="btn ghost" data-act="setstatus" data-id="${esc(s.id)}" data-s="archived">Archive</button>` : ''}</div></div>
+    ${s.status !== 'archived' ? `<button class="btn ghost" data-act="setstatus" data-id="${esc(s.id)}" data-s="archived">Archive</button>` : ''}</div></div>` : ''}
     ${pays.length ? `<div class="sec">Payments</div><div class="card" style="overflow-x:auto"><table class="t"><tr><th>Date</th><th>For</th><th>Amount</th><th>Status</th></tr>${pays.map((p) => `<tr><td>${fmtDate(p.created_at)}</td><td>${esc(p.purpose)}</td><td>${naira(p.amount_kobo / 100)}</td><td><span class="pill ${p.status === 'success' ? 'ok' : p.status === 'pending' ? 'warn' : 'bad'}">${esc(p.status)}</span></td></tr>`).join('')}</table></div>` : ''}`,
   };
-}, { need: 'owner' });
+}, { need: 'console' });
 acts.grantfree = async (el) => {
   if (!(await confirmBox({ title: 'Give this school a free first year?', msg: 'The school becomes active for one year from today.', ok: 'Activate' }))) return;
   const t = new Date(); await api.from('schools').update({ status: 'active', free_first_year: true, plan_start: iso(t), plan_end: iso(addYear(t)) }).eq('id', el.dataset.id); toast('School activated'); rerender();
@@ -81,13 +81,13 @@ addRoute('/owner/payments', async () => {
 addRoute('/owner/alerts', async () => {
   const list = await api.from('alerts').select('*').order('resolved').order('created_at', false).limit(100);
   return { title: 'Alerts', wide: true, html: list.length ? `<div class="card">${list.map((a) => `<div class="li" style="align-items:flex-start"><span class="ava">${ic(a.resolved ? 'check' : 'alert', 18)}</span><div class="grow"><b>${esc(a.kind.replace(/_/g, ' '))}</b><br><small class="muted">${ago(a.created_at)}</small><p class="small" style="margin:4px 0 0;overflow-wrap:anywhere">${esc(a.detail || '')}</p></div>${a.resolved ? '' : `<button class="btn s" data-act="resolve" data-id="${esc(a.id)}">Done</button>`}</div>`).join('')}</div>` : `<div class="empty">${ic('check', 34)}<h3>No alerts</h3><p class="muted">You are only told when something goes wrong.</p></div>` };
-}, { need: 'owner' });
+}, { need: 'console' });
 acts.resolve = async (el) => { await api.from('alerts').update({ resolved: true }).eq('id', el.dataset.id); rerender(); };
 
 addRoute('/owner/library', async () => {
   const gen = await api.from('library_items').select('*').is('school_id', null).order('created_at', false).limit(500);
   return { title: 'DIVIRO library', wide: true, html: `<div class="hero"><small>Free for every school</small><h2>DIVIRO library</h2><p>Textbooks, past questions and links shown to all schools.</p><button class="btn s soft" data-act="addgen">${ic('plus', 16)} Add item</button></div>${gen.length ? `<div class="card">${gen.map((i) => `<div class="li"><span class="ava">${ic('file', 18)}</span><div class="grow"><b>${esc(i.title)}</b><br><small class="muted">${esc(i.kind)} · ${ago(i.created_at)}</small></div><button class="btn s ghost" data-act="dellib" data-id="${esc(i.id)}" aria-label="Delete">${ic('trash', 16)}</button></div>`).join('')}</div>` : ''}` };
-}, { need: 'owner' });
+}, { need: 'console' });
 acts.addgen = () => sheet(`<h3>Add to the DIVIRO library</h3><form data-form="addgen"><label class="fld">Title<input class="in" name="title" required maxlength="120"></label><label class="fld">Type<select class="in" name="kind"><option>Document</option><option>Textbook</option><option>Past_questions</option><option>Video</option><option>Link</option></select></label><label class="fld">Web link<input class="in" name="url" type="url" placeholder="https://"></label><label class="fld">Or a file<input class="in" name="file" type="file"></label><button class="btn block" type="submit">Add</button></form>`);
 forms.addgen = async (f, d) => {
   const file = f.file.files[0]; const url = (d.url || '').trim(); if (!file && !url) throw new Error('Add a link or choose a file.');

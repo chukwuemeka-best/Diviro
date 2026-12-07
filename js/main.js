@@ -8,6 +8,7 @@ import './staff.js';
 import './results-admin.js';
 import './owner.js';
 import './owner-ai.js';
+import { loadSettings } from './extras.js';
 import { toast, $ } from './ui.js';
 
 applyPrefs();
@@ -17,7 +18,7 @@ window.addEventListener('unhandledrejection', (e) => { console.error(e.reason); 
 async function start() {
   const hashRes = api.readAuthHash();
   if (hashRes && hashRes.error) toast(hashRes.error, 'err');
-  await loadMe();
+  await Promise.all([loadMe(), loadSettings()]);
   if (hashRes && hashRes.type === 'recovery') { location.hash = '#/newpass'; }
   else if (hashRes && !hashRes.error && me.user) { location.hash = me.profile || me.owner ? '#' + homePath() : '#/onboard'; }
   window.addEventListener('hashchange', route);

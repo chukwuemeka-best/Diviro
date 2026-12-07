@@ -2,7 +2,7 @@
 import * as api from './api.js';
 import { $, esc, ic, logoMark, lsGet, lsSet, toast, closeSheet, initials } from './ui.js';
 
-export const me = { user: null, profile: null, school: null, owner: false, loaded: false };
+export const me = { user: null, profile: null, school: null, owner: false, worker: false, loaded: false };
 export let sel = null; // the school a visitor is reading (a member's own school once signed in)
 export const setSel = (s) => { sel = s; if (s) { lsSet('school', s.code); lsSet('schoolRow', s); } };
 export const clearSel = () => { sel = null; lsSet('school', null); lsSet('schoolRow', null); };
@@ -13,7 +13,7 @@ export const go = (p) => { if (location.hash === '#' + p) route(); else location
 
 export async function loadMe() {
   const cached = lsGet('me');
-  me.user = null; me.profile = null; me.school = null; me.owner = false;
+  me.user = null; me.profile = null; me.school = null; me.owner = false; me.worker = false;
   if (!api.session()) { me.loaded = true; lsSet('me', null); restoreSel(); return; }
   try {
     me.user = await api.loadUser();
@@ -21,8 +21,9 @@ export async function loadMe() {
     me.profile = await api.from('profiles').select('*').eq('id', me.user.id).first();
     if (me.profile && me.profile.school_id) me.school = await api.from('schools').select('*').eq('id', me.profile.school_id).first();
     try { me.owner = (await api.rpc('am_owner')) === true; } catch (_) { me.owner = false; }
+    try { me.worker = !me.owner && (await api.rpc('am_worker')) === true; } catch (_) { me.worker = false; }
     if (me.school) setSel(me.school); else restoreSel();
-    lsSet('me', { user: { id: me.user.id, email: me.user.email, user_metadata: me.user.user_metadata }, profile: me.profile, school: me.school, owner: me.owner });
+    lsSet('me', { user: { id: me.user.id, email: me.user.email, user_metadata: me.user.user_metadata }, profile: me.profile, school: me.school, owner: me.owner, worker: me.worker });
   } catch (e) {
     if (e.offline && cached) { Object.assign(me, cached); if (me.school) sel = me.school; } // offline: use what we last knew
     else { restoreSel(); }
@@ -38,11 +39,11 @@ export async function refreshSel() {
   try { const s = await api.from('schools').select('*').eq('id', sel.id).first(); if (s) setSel(s); } catch (_) { /* offline */ }
 }
 export function homePath() {
-  if (me.owner && !me.profile) return '/owner';
+  if ((me.owner || me.worker) && !me.profile) return '/owner';
   if (me.profile) return me.profile.role === 'admin' ? '/admin' : me.profile.role === 'teacher' ? '/mine' : '/home';
   return sel ? '/home' : '/';
 }
-export async function afterLogin() { await loadMe(); go(me.user && !me.profile && !me.owner ? '/onboard' : homePath()); }
+export async function afterLogin() { await loadMe(); go(me.user && !me.profile && !me.owner && !me.worker ? '/onboard' : homePath()); }
 
 // ---------- router ----------
 export const routes = [];
@@ -56,9 +57,10 @@ const NAV = {
   student: [['/home', 'Home', 'home', ['/home', '/notes', '/note/', '/results', '/result']], ['/library', 'Library', 'lib', ['/library']], ['/showcase', 'Showcase', 'grid', ['/showcase']], ['/account', 'Account', 'user', ['/account']]],
   teacher: [['/mine', 'My notes', 'file', ['/mine']], ['/upload', 'Upload', 'up', ['/upload']], ['/notes', 'All notes', 'book', ['/notes', '/note/']], ['/library', 'Library', 'lib', ['/library']], ['/showcase', 'Showcase', 'grid', ['/showcase']]],
   admin: [['/admin', 'Dashboard', 'home', ['/admin$']], ['/admin/results', 'Results', 'chart', ['/admin/results']], ['/admin/notices', 'Notices', 'bell', ['/admin/notices']], ['/admin/showcase', 'Showcase', 'grid', ['/admin/showcase']], ['/admin/plan', 'Plan', 'cash', ['/admin/plan']], ['/admin/team', 'Team', 'users', ['/admin/team']], ['/notes', 'Notes', 'book', ['/notes', '/note/']], ['/library', 'Library', 'lib', ['/library']]],
-  owner: [['/owner', 'Console', 'home', ['/owner$']], ['/owner/schools', 'Schools', 'layers', ['/owner/schools', '/owner/school/']], ['/owner/payments', 'Payments', 'cash', ['/owner/payments']], ['/owner/alerts', 'Alerts', 'alert', ['/owner/alerts']], ['/owner/library', 'Library', 'lib', ['/owner/library']], ['/owner/ai', 'AI', 'spk', ['/owner/ai']]],
+  owner: [['/owner', 'Console', 'home', ['/owner$']], ['/owner/schools', 'Schools', 'layers', ['/owner/schools', '/owner/school/']], ['/owner/requests', 'Requests', 'bell', ['/owner/requests']], ['/owner/alerts', 'Alerts', 'alert', ['/owner/alerts']], ['/owner/payments', 'Payments', 'cash', ['/owner/payments']], ['/owner/library', 'Library', 'lib', ['/owner/library', '/owner/sources']], ['/owner/referrals', 'Referrals', 'users', ['/owner/referrals']], ['/owner/ai', 'AI', 'spk', ['/owner/ai']], ['/owner/team', 'Team', 'user', ['/owner/team']], ['/owner/audit', 'Activity', 'clock', ['/owner/audit']], ['/owner/settings', 'Settings', 'shield', ['/owner/settings']]],
 };
-const navFor = (path) => (path.startsWith('/owner') ? NAV.owner : me.profile && me.profile.role === 'admin' ? NAV.admin : me.profile && me.profile.role === 'teacher' ? NAV.teacher : NAV.student);
+const WORKER_OK = ['/owner', '/owner/schools', '/owner/requests', '/owner/alerts', '/owner/library', '/owner/audit'];
+const navFor = (path) => (path.startsWith('/owner') ? (me.owner ? NAV.owner : NAV.owner.filter((n) => WORKER_OK.includes(n[0]))) : me.profile && me.profile.role === 'admin' ? NAV.admin : me.profile && me.profile.role === 'teacher' ? NAV.teacher : NAV.student);
 const onNav = (path, m) => m.some((x) => (x.endsWith('$') ? path === x.slice(0, -1) : path.startsWith(x)));
 
 export function shell(v, path) {
@@ -68,7 +70,7 @@ export function shell(v, path) {
   const name = me.profile ? me.profile.full_name : '';
   const acct = me.user ? `<a class="iconbtn" href="#/account" aria-label="My account">${esc(initials(name || me.user.email))}</a>` : `<a class="iconbtn" href="#/signin" aria-label="Sign in">${ic('user', 20)}</a>`;
   const extra = [];
-  if (me.owner && !path.startsWith('/owner')) extra.push(`<a class="nv" href="#/owner">${ic('shield', 20)}<span>DIVIRO console</span></a>`);
+  if ((me.owner || me.worker) && !path.startsWith('/owner')) extra.push(`<a class="nv" href="#/owner">${ic('shield', 20)}<span>DIVIRO console</span></a>`);
   if (me.profile && me.profile.role === 'admin' && path.startsWith('/owner')) extra.push(`<a class="nv" href="#/admin">${ic('home', 20)}<span>My school</span></a>`);
   return `<div class="app"><aside class="side"><a class="brand" href="#/">${logoMark(34)}DIVIRO</a>${links('nv')}${extra.join('')}<a class="nv${path === '/account' ? ' on' : ''}" href="#/account">${ic('user', 20)}<span>Account</span></a><div class="foot">${sel ? esc(sel.name) : 'No school chosen'}</div></aside>
   <div class="main"><header class="top"><a class="brand" href="#/">${logoMark(32)}</a><div class="ttl">${esc(v.title || (sel ? sel.name : 'DIVIRO'))}</div>${acct}</header>
@@ -88,7 +90,7 @@ export async function route() {
   const o = hit.opts;
   if (!me.loaded) await loadMe();
   if (o.need) {
-    const ok = o.need === 'auth' ? !!me.user : o.need === 'staff' ? isStaff() : o.need === 'admin' ? isAdmin() : o.need === 'owner' ? me.owner : o.need === 'school' ? !!sel : true;
+    const ok = o.need === 'auth' ? !!me.user : o.need === 'staff' ? isStaff() : o.need === 'admin' ? isAdmin() : o.need === 'owner' ? me.owner : o.need === 'console' ? (me.owner || me.worker) : o.need === 'school' ? !!sel : true;
     if (!ok) {
       if (o.need === 'school') { go('/schools'); return; }
       if (!me.user) { lsSet('next', raw); go('/signin'); return; }

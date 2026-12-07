@@ -122,6 +122,7 @@ class Q {
   order(c, asc = true) { this.p.push(['order', c + (asc ? '.asc' : '.desc')]); return this; }
   limit(n) { this.p.push(['limit', String(n)]); return this; }
   insert(rows) { this.m = 'POST'; this.b = rows; this.h.Prefer = 'return=representation'; return this; }
+  upsert(rows, on) { this.m = 'POST'; this.b = rows; this.h.Prefer = 'resolution=merge-duplicates,return=representation'; if (on) this.p.push(['on_conflict', on]); return this; }
   update(patch) { this.m = 'PATCH'; this.b = patch; this.h.Prefer = 'return=representation'; return this; }
   del() { this.m = 'DELETE'; this.h.Prefer = 'return=representation'; return this; }
   first() { this.mode = 'first'; this.p.push(['limit', '1']); return this; }

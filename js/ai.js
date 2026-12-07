@@ -1,6 +1,7 @@
 // Study helpers on a note: questions, summary, translation and read aloud. Everything is made once by the server and reused.
 import * as api from './api.js';
 import { esc, ic, acts, $, $$, toast } from './ui.js';
+import { reqSheet } from './extras.js';
 
 if (!document.getElementById('ai-css')) { const l = document.createElement('link'); l.id = 'ai-css'; l.rel = 'stylesheet'; l.href = 'css/ai.css'; document.head.appendChild(l); }
 export const AI_LANGS = [['Yoruba', 'yo-NG'], ['Igbo', 'ig-NG'], ['Hausa', 'ha-NG'], ['French', 'fr-FR'], ['English', 'en-NG']];
@@ -57,9 +58,10 @@ acts.aisum = () => summary();
 
 // ----- translate -----
 function translateHome() {
-  box().innerHTML = `<p class="muted small">Choose a language. Each translation is made once and saved for everyone.</p><div class="chips">${AI_LANGS.map(([l]) => `<button class="chip${S.trLang === l ? ' on' : ''}" data-act="aitr" data-l="${l}">${l}</button>`).join('')}</div><div id="aitrout">${S.tr ? trHtml() : ''}</div>`;
+  box().innerHTML = `<p class="muted small">Choose a language. Each translation is made once and saved for everyone.</p><div class="chips">${AI_LANGS.map(([l]) => `<button class="chip${S.trLang === l ? ' on' : ''}" data-act="aitr" data-l="${l}">${l}</button>`).join('')}</div><button class="btn s ghost" data-act="aireqlang" style="margin-top:8px">Request a language</button><div id="aitrout">${S.tr ? trHtml() : ''}</div>`;
 }
 const trHtml = () => `<div class="txt">${esc(S.tr.text)}</div>${S.tr.partial ? '<p class="muted small">Only the first part of a long note was translated.</p>' : ''}<div class="row" style="margin-top:10px"><button class="btn s" data-act="aispeaktr">${ic('spk', 16)} Read this aloud</button></div>`;
+acts.aireqlang = () => reqSheet('language', 'Request a language', 'Which language should DIVIRO add?');
 acts.aitr = async (el) => {
   const l = el.dataset.l; S.trLang = l; S.tr = null; translateHome(); $('#aitrout').innerHTML = loading('Translating to ' + l + '… this can take a little while the first time.');
   try { const r = await call('translate', { lang: l }); if (S.trLang === l) { S.tr = r.content; $('#aitrout').innerHTML = trHtml(); } }

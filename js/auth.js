@@ -1,5 +1,6 @@
 // Sign in, sign up, joining a school, school registration, account and legal pages.
 import * as api from './api.js';
+import { rateBox } from './extras.js';
 import { addRoute, go, me, sel, setSel, clearSel, loadMe, afterLogin, homePath, rerender } from './core.js';
 import { esc, ic, logoMark, acts, forms, toast, confirmBox, lsGet, lsSet, debounce, $, $$, sheet, closeSheet } from './ui.js';
 import { CFG } from './config.js';
@@ -46,7 +47,7 @@ addRoute('/schools', async () => {
   return {
     title: 'Find your school', html: `<div class="hero"><small>Welcome</small><h2>Find your school</h2><p>Pick your school to read its notes. No account needed.</p></div>
     <input class="in" id="sq" placeholder="Search by school name, town or code" autocomplete="off" style="margin-bottom:12px"><div class="card" id="slist">${list.length ? list.map(schoolRow).join('') : `<div class="empty">${ic('search', 32)}<p>No school is open yet.</p></div>`}</div>
-    <div class="card"><h4>Is your school not here?</h4><p class="muted small">Ask your principal to register it. It takes two minutes.</p><a class="btn soft s" href="#/signup?as=school">Register a school</a> <a class="btn ghost s" href="#/results">Check my result</a></div>`,
+    <div class="card"><h4>Is your school not here?</h4><p class="muted small">Ask your principal to register it. It takes two minutes.</p><a class="btn soft s" href="#/signup?as=school">Register a school</a> <button class="btn ghost s" data-act="reqopen" data-k="register" data-t="Ask us to add your school" data-h="Tell us the school name, town and a phone number. We will contact the principal.">Ask us to contact my school</button> <a class="btn ghost s" href="#/results">Check my result</a></div>`,
     after() { const q = $('#sq'); q.addEventListener('input', debounce(() => { const v = q.value.trim().toLowerCase(); const r = list.filter((s) => !v || (s.name + ' ' + (s.town || '') + ' ' + (s.state || '') + ' ' + s.code).toLowerCase().includes(v)); $('#slist').innerHTML = r.length ? r.map(schoolRow).join('') : '<div class="empty">No school found.</div>'; }, 120)); },
   };
 });
@@ -120,7 +121,7 @@ export function applyPrefs() {
 addRoute('/account', async () => {
   const ts = lsGet('ts', 'm'), eye = !!lsGet('eye', false);
   const prefs = `<div class="sec">Comfort</div><div class="card"><b>Text size</b><div class="chips" style="margin-top:8px">${TS.map(([k, l]) => `<button class="chip${ts === k ? ' on' : ''}" data-act="ts" data-v="${k}">${l}</button>`).join('')}</div><label class="sw"><span><b>Eye comfort</b><br><small class="muted">A warm tint that is gentler on the eyes.</small></span><input type="checkbox" id="eye" ${eye ? 'checked' : ''}></label></div>`;
-  const tail = `<div class="sec">Offline</div><div class="card"><p class="muted small">Notes you saved are kept on this device so they open without internet.</p><button class="btn ghost s" data-act="clearoffline">Clear saved notes on this device</button></div><p class="center small muted" style="margin-top:20px">${CFG.SUPPORT_EMAIL || CFG.SUPPORT_PHONE ? 'Help: ' + esc([CFG.SUPPORT_EMAIL, CFG.SUPPORT_PHONE].filter(Boolean).join(' · ')) + '<br>' : ''}<a href="#/legal/privacy">Privacy</a> · <a href="#/legal/terms">Terms</a> · <a href="#/diagnose">Check connection</a></p>`;
+  const tail = `${rateBox()}<div class="sec">Help</div><div class="card"><button class="btn ghost s" data-act="reqopen" data-k="report" data-t="Report a problem" data-h="Tell us what went wrong. We read every message.">Report a problem or send feedback</button></div><div class="sec">Offline</div><div class="card"><p class="muted small">Notes you saved are kept on this device so they open without internet.</p><button class="btn ghost s" data-act="clearoffline">Clear saved notes on this device</button></div><p class="center small muted" style="margin-top:20px">${CFG.SUPPORT_EMAIL || CFG.SUPPORT_PHONE ? 'Help: ' + esc([CFG.SUPPORT_EMAIL, CFG.SUPPORT_PHONE, CFG.SUPPORT_WHATSAPP ? 'WhatsApp ' + CFG.SUPPORT_WHATSAPP : ''].filter(Boolean).join(' · ')) + '<br>' : ''}<a href="#/legal/privacy">Privacy</a> · <a href="#/legal/terms">Terms</a> · <a href="#/diagnose">Check connection</a></p>`;
   const after = () => { const e = $('#eye'); if (e) e.addEventListener('change', () => { lsSet('eye', e.checked); applyPrefs(); }); };
   if (!me.user) return { title: 'Account', html: `<div class="card"><h3>You are reading as a guest</h3><p class="muted">${sel ? 'School: <b>' + esc(sel.name) + '</b>. ' : ''}Reading needs no account. An account lets you post projects and comment.</p><div class="row"><a class="btn" href="#/signin">Sign in</a><a class="btn ghost" href="#/signup">Create account</a><a class="btn ghost" href="#/schools">Change school</a></div></div>${prefs}${tail}`, after };
   const p = me.profile;
