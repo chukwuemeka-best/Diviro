@@ -94,17 +94,29 @@ forms.srcsearch = async (f, d) => {
   const s = SRC.find((x) => x.id === d.id); const out = $('#srcres'); out.innerHTML = '<p class="muted">Searching…</p>';
   try {
     const u = s.url.includes('{q}') ? s.url.replace('{q}', encodeURIComponent(d.q)) : s.url + (s.url.includes('?') ? '&' : '?') + 'q=' + encodeURIComponent(d.q);
-    const r = await fetch(u); if (!r.ok) throw new Error('bad'); const j = await r.json(); const arr = Array.isArray(j) ? j : j.results || j.items || j.docs || [];
-    const rows = arr.slice(0, 30).map((x) => ({ t: x.title || x.name || '', l: x.url || x.link || (x.key ? 'https://openlibrary.org' + x.key : '') })).filter((x) => x.t && /^https?:\/\//.test(x.l));
-    out.innerHTML = rows.length ? rows.map((x) => `<div class="li"><span class="grow" style="min-width:0;overflow-wrap:anywhere">${esc(x.t)}</span><a class="btn s" href="${esc(x.l)}" target="_blank" rel="noopener">Open</a></div>`).join('') : '<p class="muted">Nothing found.</p>';
+    const r = await fetch(u); if (!r.ok) throw new Error('bad'); const j = await r.json();
+    const rows = parseBooks(j);
+    out.innerHTML = rows.length ? rows.map((x) => `<div class="li"><span class="grow" style="min-width:0;overflow-wrap:anywhere"><b>${esc(x.t)}</b>${x.a ? `<br><small class="muted">${esc(x.a)}</small>` : ''}</span><a class="btn s" href="${esc(x.l)}" target="_blank" rel="noopener">Open</a></div>`).join('') : '<p class="muted">Nothing found.</p>';
   } catch (_) { out.innerHTML = '<p class="muted">This library could not be reached. Check the address in its settings.</p>'; }
 };
-acts.srcadd = () => sheet(`<h3>Connect a library</h3><form data-form="srcadd"><label class="fld">Name<input class="in" name="name" required maxlength="60"></label><label class="fld">Search address (https). Use {q} where the search words go<input class="in" name="url" type="url" required placeholder="https://example.com/search?q={q}"></label><p class="muted small">The address must return a list with a title and a link for each item.</p><button class="btn block" type="submit">Save</button></form>`);
+export function parseBooks(j) {
+  const arr = Array.isArray(j) ? j : j.docs || j.results || j.items || [];
+  return arr.slice(0, 30).map((x) => {
+    if (x.volumeInfo) return { t: x.volumeInfo.title, a: (x.volumeInfo.authors || [])[0], l: x.volumeInfo.infoLink || x.volumeInfo.canonicalVolumeLink };
+    if (x.key && String(x.key).startsWith('/works/')) return { t: x.title, a: (x.author_name || [])[0], l: 'https://openlibrary.org' + x.key };
+    if (x.formats && x.id) return { t: x.title, a: x.authors && x.authors[0] ? x.authors[0].name : '', l: 'https://www.gutenberg.org/ebooks/' + x.id };
+    return { t: x.title || x.name || '', a: '', l: x.url || x.link || '' };
+  }).filter((x) => x.t && /^https:\/\//.test(x.l || ''));
+}
+const PRESETS = [['Open Library (millions of books)', 'https://openlibrary.org/search.json?q={q}&limit=20&fields=key,title,author_name'], ['Project Gutenberg (free classic books)', 'https://gutendex.com/books?search={q}'], ['Google Books (book search)', 'https://www.googleapis.com/books/v1/volumes?q={q}&maxResults=20']];
+acts.srcpreset = async (el) => { const p = PRESETS[Number(el.dataset.i)]; await api.from('library_sources').insert({ school_id: me.owner ? null : sel.id, name: p[0], url: p[1] }); toast('Connected'); rerender(); };
+const presetsBox = () => `<div class="card"><h4 style="margin:0 0 6px">One-tap free libraries</h4><p class="muted small">These need no key. Tap to connect.</p>${PRESETS.map((p, i) => `<div class="li"><span class="grow">${esc(p[0])}</span><button class="btn s" data-act="srcpreset" data-i="${i}">Connect</button></div>`).join('')}</div>`;
+acts.srcadd = () => sheet(`<h3>Connect a library</h3>${presetsBox()}<p class="muted small">Or add your own address:</p><form data-form="srcadd"><label class="fld">Name<input class="in" name="name" required maxlength="60"></label><label class="fld">Search address (https). Use {q} where the search words go<input class="in" name="url" type="url" required placeholder="https://example.com/search?q={q}"></label><p class="muted small">The address must return a list with a title and a link for each item.</p><button class="btn block" type="submit">Save</button></form>`);
 forms.srcadd = async (f, d) => { const admin = !me.owner; await api.from('library_sources').insert({ school_id: admin ? sel.id : null, name: d.name.trim(), url: d.url.trim() }); closeSheet(); toast('Connected'); rerender(); };
 acts.srcdel = async (el) => { if (!(await confirmBox({ title: 'Remove this library?', ok: 'Remove', danger: true }))) return; await api.from('library_sources').del().eq('id', el.dataset.id); rerender(); };
 addRoute('/owner/sources', async () => {
   const list = await api.from('library_sources').select('*').is('school_id', null).limit(100);
-  return { title: 'Library sources', wide: true, html: `<div class="hero"><small>DIVIRO owner</small><h2>Library sources</h2><p>Online libraries every student can search from the Library tab.</p></div><div class="card">${list.map((s) => `<div class="li"><span class="grow" style="min-width:0;overflow-wrap:anywhere"><b>${esc(s.name)}</b><br><small class="muted">${esc(s.url)}</small></span><button class="btn s ghost" data-act="srcdel" data-id="${esc(s.id)}">${ic('trash', 16)}</button></div>`).join('') || '<div class="empty">None yet.</div>'}<button class="btn block" data-act="srcadd">${ic('plus', 18)} Connect a library</button></div>` };
+  return { title: 'Library sources', wide: true, html: `<div class="hero"><small>DIVIRO owner</small><h2>Library sources</h2><p>Online libraries every student can search from the Library tab.</p></div>${presetsBox()}<div class="card">${list.map((s) => `<div class="li"><span class="grow" style="min-width:0;overflow-wrap:anywhere"><b>${esc(s.name)}</b><br><small class="muted">${esc(s.url)}</small></span><button class="btn s ghost" data-act="srcdel" data-id="${esc(s.id)}">${ic('trash', 16)}</button></div>`).join('') || '<div class="empty">None yet.</div>'}<button class="btn block" data-act="srcadd">${ic('plus', 18)} Connect a library</button></div>` };
 }, { need: 'owner' });
 
 // ---------- showcase comments ----------
