@@ -15,7 +15,7 @@ async function defaultSender(env: Record<string, string | undefined>): Promise<S
   // deno-lint-ignore no-explicit-any
   const mod: any = await import('npm:web-push@3.6.7');
   const wp = mod.default || mod;
-  wp.setVapidDetails(env.VAPID_SUBJECT || 'https://github.com/chukwuemeka-best/Diviro', env.VAPID_PUBLIC as string, env.VAPID_PRIVATE as string);
+  wp.setVapidDetails(env.VAPID_SUBJECT || 'mailto:support@diviro.com.ng', env.VAPID_PUBLIC as string, env.VAPID_PRIVATE as string);
   return (sub, payload) => wp.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, payload, { TTL: 86400, urgency: 'high' });
 }
 
