@@ -172,11 +172,22 @@ async function callProvider(p: Provider, prompt: string, mat: Material, f: F): P
   if (!t) throw new Error(`${p.kind}: empty answer`);
   return t;
 }
+// Keys can also be placed straight into the Supabase secrets (any name). They are recognised by how they start.
+function envProviders(env: Env): Provider[] {
+  const out: Provider[] = []; const seen = new Set<string>();
+  for (const [k, v] of Object.entries(env as Record<string, string | undefined>)) {
+    const val = (v || '').trim(); if (!val || seen.has(val) || /^SUPABASE_|^VAPID_|^PAYSTACK_|^B2_/.test(k)) continue;
+    if (/^AIza[0-9A-Za-z_\-]{20,}$/.test(val)) { seen.add(val); out.push({ id: 'env-gemini', kind: 'gemini', model: env.GEMINI_MODEL || 'gemini-2.0-flash', api_key: val } as Provider); }
+    else if (/^gsk_[0-9A-Za-z]{20,}$/.test(val)) { seen.add(val); out.push({ id: 'env-groq', kind: 'groq', model: env.GROQ_MODEL || 'llama-3.3-70b-versatile', api_key: val } as Provider); }
+  }
+  return out.sort((a, b) => (a.kind === 'gemini' ? 0 : 1) - (b.kind === 'gemini' ? 0 : 1));
+}
 async function loadProviders(env: Env, f: F, id?: string): Promise<Provider[]> {
+  if (id && id.startsWith('env-')) return envProviders(env).filter((p) => p.id === id);
   const q = id ? `ai_providers?id=eq.${id}&select=id,kind,model,api_key` : 'ai_providers?enabled=eq.true&select=id,kind,model,api_key&order=priority.asc,created_at.asc';
   const r = await rest(env, f, q);
-  if (!r.ok) return [];
-  return ((await r.json()) as Provider[]).filter((p) => p.api_key);
+  const rows = r.ok ? ((await r.json()) as Provider[]).filter((p) => p.api_key) : [];
+  return rows.length || id ? rows : envProviders(env);
 }
 async function generate(env: Env, f: F, providers: Provider[], kind: string, note: Note, lang: string, text: string, mat: Material): Promise<Record<string, unknown>> {
   const keys = providers.map((p) => p.api_key);
@@ -219,8 +230,9 @@ export async function handle(req: Request, env: Env, f: F = fetch): Promise<Resp
     if (action === 'ping') { // owner only: try one provider with a tiny request
       const own = await f(`${env.SUPABASE_URL}/rest/v1/rpc/am_owner`, { method: 'POST', headers: { apikey: env.SUPABASE_ANON_KEY || '', Authorization: auth, 'Content-Type': 'application/json' }, body: '{}' });
       if (!own.ok || (await own.json()) !== true) return j(403, { error: 'Only DIVIRO can test this' });
+      if (action === 'ping' && b.status === true) return j(200, { env: envProviders(env).map((p) => ({ id: p.id, kind: p.kind, model: p.model })) });
       const id = String(b.provider_id || '');
-      if (!UUID.test(id)) return j(400, { error: 'Bad request' });
+      if (!UUID.test(id) && !/^env-(gemini|groq)$/.test(id)) return j(400, { error: 'Bad request' });
       const ps = await loadProviders(env, f, id);
       if (!ps.length) return j(404, { error: 'Provider not found or has no key' });
       try { await callProvider(ps[0], 'Reply with this JSON only: {"ok":true}', {}, f); return j(200, { ok: true, model: ps[0].model }); }

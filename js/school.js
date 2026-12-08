@@ -93,12 +93,21 @@ addRoute('/note/:id', async ({ params }) => {
     ${n.description ? `<p style="margin-top:12px">${esc(n.description)}</p>` : ''}
     <div class="stats s3" style="margin-top:12px"><div class="stat"><b style="font-size:1rem">${esc(n.term || '-')}</b><small>Term</small></div><div class="stat"><b style="font-size:1rem">${esc(n.session || '-')}</b><small>Session</small></div><div class="stat"><b style="font-size:1rem">${n.file_bytes ? fmtBytes(n.file_bytes) : '-'}</b><small>Size</small></div></div>
     <p class="muted small">${n.author_name ? 'By ' + esc(n.author_name) + ' · ' : ''}${n.created_at ? fmtDate(n.created_at) : ''}</p>
-    <div class="row">${n.file_path ? `<button class="btn" data-act="opennote" data-id="${esc(n.id)}" data-path="${esc(n.file_path)}">${ic('eye', 18)} Open</button><button class="btn ghost" data-act="dlnote" data-path="${esc(n.file_path)}">${ic('down', 18)} Download</button>` : ''}
+    <div class="row">${n.file_path ? `<button class="btn" data-act="opennote" data-id="${esc(n.id)}" data-path="${esc(n.file_path)}">${ic('eye', 18)} Open</button><button class="btn ghost" data-act="dlnote" data-path="${esc(n.file_path)}">${ic('down', 18)} Download</button><button class="btn ghost" data-act="printnote" data-path="${esc(n.file_path)}" data-name="${esc(n.file_name || '')}">${ic('file', 18)} Print</button>` : ''}
     ${sv ? `<button class="btn ghost" data-act="opensaved" data-id="${esc(n.id)}">Open saved copy</button><button class="btn ghost" data-act="unsave" data-id="${esc(n.id)}">Remove from this device</button>` : n.file_path ? `<button class="btn soft" data-act="savenote" data-id="${esc(n.id)}">${ic('wifi', 18)} Save for offline</button>` : ''}</div></div>${offlineOnly ? '' : aiPanel(n)}`,
     after() { window._note = n; if (!offlineOnly) aiAfter(n); },
   };
 });
 acts.opennote = async (el) => { const w = window.open('', '_blank'); try { const u = await api.fileUrl(el.dataset.path); if (w) w.location = u; else location.href = u; } catch (e) { if (w) w.close(); throw e; } };
+acts.printnote = async (el) => {
+  const w = window.open('', '_blank'); const isImg = /\.(png|jpe?g|webp|gif)$/i.test(el.dataset.name || el.dataset.path || '');
+  try {
+    const u = await api.fileUrl(el.dataset.path);
+    if (isImg && w) { w.document.write('<title>Print</title><style>body{margin:0}img{max-width:100%}</style><img src="' + u.replace(/"/g, '&quot;') + '" onload="setTimeout(function(){print()},300)">'); w.document.close(); }
+    else if (w) { w.location = u; toast('Opened. Press the Print button in the viewer.'); }
+    else location.href = u;
+  } catch (e) { if (w) w.close(); throw e; }
+};
 acts.dlnote = async (el) => { const u = await api.fileUrl(el.dataset.path, true); location.href = u; };
 acts.savenote = async (el) => { const n = window._note; if (!n || n.id !== el.dataset.id) return; toast('Saving…'); await saveOffline(n); toast('Saved. It opens without internet now.'); rerender(); };
 acts.unsave = async (el) => { await removeOffline(el.dataset.id); toast('Removed from this device'); rerender(); };

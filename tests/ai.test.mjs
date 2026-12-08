@@ -38,4 +38,7 @@ ok('bad model output is handled', r.status === 502 && !JSON.stringify(await r.js
 r = await handle(req({ action: 'translate', note_id: NOTE, lang: 'Klingon' }), env, mk().f); ok('unknown language rejected', r.status === 400);
 r = await handle(req({ action: 'questions', note_id: NOTE }, ''), env, mk().f); ok('needs bearer', r.status === 401);
 ok('validate drops broken questions', validate('questions', { questions: [{ q: 'x', options: ['a'], answer: 0 }] }) === null && parseJson('```json\n{"a":1}\n```').a === 1);
+// keys placed straight in Supabase secrets are found by their shape
+m = mk({ providers: [], gemini: null, groq: () => res({ choices: [{ message: { content: JSON.stringify(Q) } }] }) }); r = await handle(req({ action: 'questions', note_id: NOTE.replace('1', '3') }), { ...env, MY_SECRET_NAME: 'gsk_' + 'a'.repeat(30) }, m.f); j = await r.json();
+ok('uses a Groq key found in secrets when no provider is saved', r.status === 200 && m.calls.some((c) => c.includes('api.groq.com')), JSON.stringify(j));
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);
