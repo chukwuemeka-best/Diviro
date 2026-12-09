@@ -82,7 +82,7 @@ export const shortName = (n) => { const w = String(n || '').trim().split(/\s+/).
 export const myAvatar = (name, size = 40) => {
   const a = lsGet('avatar', null);
   const base = `width:${size}px;height:${size}px;border-radius:50%;flex:none;`;
-  if (typeof a === 'string' && a.startsWith('data:image/')) return `<img class="ava" src="${a}" alt="" style="${base}object-fit:cover">`;
+  if (typeof a === 'string' && /^data:image\/(jpeg|png|webp);base64,/i.test(a)) return `<img class="ava" src="${esc(a)}" alt="" style="${base}object-fit:cover">`;
   return `<span class="ava" style="${base}font-size:${Math.round(size * 0.38)}px">${esc(String(name || '?').slice(0, 2).toUpperCase())}</span>`;
 };
 export function setAvatarFile(file) {
