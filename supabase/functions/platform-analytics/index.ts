@@ -13,11 +13,11 @@ Deno.serve(async (req: Request) => {
   if (!url || !anon || !service) return json(503, { error: "Analytics service unavailable" });
   const auth = req.headers.get("Authorization") || "";
   if (!auth.startsWith("Bearer ")) return json(401, { error: "Authentication required" });
-  let body: any;
+  let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return json(400, { error: "Invalid request" }); }
-  const device = String(body.device_id || "");
-  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   if (body.action === "track") {
+    const device = String(body.device_id || "");
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     if (!uuid.test(device)) return json(400, { error: "Invalid device identifier" });
     let userId: string | null = null;
     const who = await fetch(url + "/auth/v1/user", { headers: { apikey: anon, Authorization: auth } });
@@ -26,20 +26,19 @@ Deno.serve(async (req: Request) => {
       userId = typeof user.id === "string" ? user.id : null;
     }
     const tracked = await fetch(url + "/rest/v1/rpc/platform_track_device", {
-      method: "POST",
-      headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json" },
+      method: "POST", headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json" },
       body: JSON.stringify({ p_device_id: device, p_user_id: userId }),
     });
     if (!tracked.ok) return json(502, { error: "Could not record app usage" });
     return json(200, { ok: true });
   }
   if (body.action === "summary") {
-    const owner = await fetch(url + "/rest/v1/rpc/am_owner", { method: "POST", headers: { apikey: anon, Authorization: auth, "Content-Type": "application/json" }, body: "{}" });
+    const owner = await fetch(url + "/rest/v1/rpc/am_owner", {
+      method: "POST", headers: { apikey: anon, Authorization: auth, "Content-Type": "application/json" }, body: "{}",
+    });
     if (!owner.ok || await owner.json() !== true) return json(403, { error: "Owner access required" });
     const result = await fetch(url + "/rest/v1/rpc/platform_analytics_summary", {
-      method: "POST",
-      headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json" },
-      body: "{}",
+      method: "POST", headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json" }, body: "{}",
     });
     if (!result.ok) return json(502, { error: "Could not load analytics" });
     return json(200, await result.json());
