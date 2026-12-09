@@ -8,6 +8,7 @@ import './library.js';
 import './staff.js';
 import './results-admin.js';
 import './owner.js';
+import './owner-analytics.js';
 import './owner-ai.js';
 import { loadSettings } from './extras.js';
 import './store.js';
@@ -17,7 +18,7 @@ import './prefs.js';
 import { startLive } from './live.js';
 window.__diviroBooted = true;
 import { maybeAsk, syncPush } from './push.js';
-import { toast, $ } from './ui.js';
+import { toast, $, deviceId } from './ui.js';
 
 applyPrefs();
 window.addEventListener('error', (e) => { console.error(e.error || e.message); });
@@ -27,6 +28,8 @@ async function start() {
   const hashRes = api.readAuthHash();
   if (hashRes && hashRes.error) toast(hashRes.error, 'err');
   await Promise.all([loadMe(), loadSettings()]);
+  // Record one app-open per launch; failure must never block app startup.
+  api.fn('platform-analytics', { action: 'track', device_id: deviceId() }).catch(() => {});
   if (hashRes && hashRes.type === 'recovery') { location.hash = '#/newpass'; }
   else if (hashRes && !hashRes.error && me.user) { location.hash = me.profile || me.owner ? '#' + homePath() : '#/onboard'; }
   window.addEventListener('hashchange', route);
