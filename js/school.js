@@ -120,8 +120,8 @@ const kindIcon = { Video: 'spk', Link: 'link', Document: 'file', Textbook: 'book
 addRoute('/library', async () => {
   const activeTab = sel ? libTab : 'general';
   const [mine, gen] = await Promise.all([
-    sel ? api.from('library_items').select('*').eq('school_id', sel.id).order('created_at', false).limit(500) : Promise.resolve([]),
-    api.from('library_items').select('*').is('school_id', null).order('created_at', false).limit(500),
+    sel ? api.from('library_items').public().select('*').eq('school_id', sel.id).order('created_at', false).limit(500) : Promise.resolve([]),
+    api.from('library_items').public().select('*').is('school_id', null).order('created_at', false).limit(500),
   ]);
   const item = (i, canDel) => `<div class="li"><span class="ava">${ic(kindIcon[i.kind] || 'file', 18)}</span><div class="grow" style="min-width:0"><b>${esc(i.title)}</b><br><small class="muted">${esc((i.kind || '').replace('_', ' '))}${i.file_bytes ? ' · ' + fmtBytes(i.file_bytes) : ''} · ${ago(i.created_at)}</small></div>${i.source_url ? `<a class="btn s" href="${esc(i.source_url)}" target="_blank" rel="noopener">Open</a>` : `<button class="btn s" data-act="openlib" data-path="${esc(i.file_path)}">Open</button>`}${canDel ? `<button class="btn s ghost" data-act="dellib" data-id="${esc(i.id)}" aria-label="Delete">${ic('trash', 16)}</button>` : ''}</div>`;
   const body = (arr, canDel, emptyMsg) => (arr.length ? `<div class="card">${arr.map((i) => item(i, canDel(i))).join('')}</div>` : `<div class="empty">${ic('lib', 34)}<h3>Nothing here yet</h3><p class="muted">${emptyMsg}</p></div>`);
