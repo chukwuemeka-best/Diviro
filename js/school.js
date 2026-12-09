@@ -114,7 +114,7 @@ acts.opensaved = async (el) => { await openOffline(el.dataset.id); };
 
 // ----- public books library -----
 // Search is stateless: no library_items/library_sources reads, no search history, no book files in Supabase.
-const publicBookRows = (rows) => rows.map((x) => `<div class="li"><span class="ava">${ic('book', 18)}</span><span class="grow" style="min-width:0;overflow-wrap:anywhere"><b>${esc(x.title)}</b><br><small class="muted">${esc(x.author || 'Author not listed')}${x.language ? ' · ' + esc(x.language.toUpperCase()) : ''}</small><br><small class="muted">Public-domain candidate · ${Number(x.downloads || 0).toLocaleString()} downloads</small></span><a class="btn s" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Open book</a></div>`).join('');
+const publicBookRows = (rows) => rows.map((x) => `<div class="li"><span class="ava">${ic('book', 18)}</span><span class="grow" style="min-width:0;overflow-wrap:anywhere"><b>${esc(x.title)}</b><br><small class="muted">${esc(x.author || 'Author not listed')}${x.language ? ' · ' + esc(x.language.toUpperCase()) : ''}</small><br><small class="muted">Public-domain candidate · ${Number(x.downloads || 0).toLocaleString()} downloads</small></span><a class="btn s" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">View on Gutenberg</a></div>`).join('');
 async function runPublicBookSearch(query, out) {
   if (!out || !query) return;
   out.innerHTML = '<div class="card"><p class="muted">Searching public books…</p></div>';
@@ -231,7 +231,7 @@ addRoute('/home', async () => {
     ${notices.length ? `<div class="sec">Notices</div><div class="card">${notices.map((n) => `<div class="li" style="align-items:flex-start"><span class="ava">${ic('bell', 18)}</span><div class="grow"><b>${esc(n.title)}</b><br><small class="muted">${ago(n.created_at)}</small>${n.body ? `<p class="small" style="margin:6px 0 0;white-space:pre-wrap">${esc(n.body)}</p>` : ''}${n.image_path ? `<img class="pimg" data-path="${esc(n.image_path)}" alt="" style="margin-top:8px;border-radius:12px">` : ''}</div></div>`).join('')}</div>` : ''}
     ${notes.length ? `<div class="sec">Latest notes</div><div class="grid">${notes.map((n) => noteRow(n)).join('')}</div><p><a href="#/notes">See all notes →</a></p>` : ''}
     ${posts.length ? `<div class="sec">From the Showcase</div><div class="grid">${posts.map((p) => postCard(p, false)).join('')}</div>` : ''}
-    ${Object.keys(saved()).length ? `<div class="sec">Saved on this device</div><div class="card">${Object.values(saved()).map((s) => `<div class="li"><span class="ava">${ic('wifi', 18)}</span><div class="grow"><b>${esc(s.title)}</b><br><small class="muted">${esc(s.subject || '')}</small></div><a class="btn s" href="#/note/${esc(s.id)}">Open</a></div>`).join('')}</div>` : ''}`,
+    ${Object.keys(saved()).length ? `<div class="sec">Saved on this device</div><div class="card">${Object.values(saved()).map((s) => `<div class="li"><span class="ava">${ic('wifi', 18)}</span><div class="grow"><b>${esc(s.title)}</b><br><small class="muted">${esc(s.subject || '')}</small></div><a class="btn s" href="#/note/${esc(s.id)}">View on Gutenberg</a></div>`).join('')}</div>` : ''}`,
     after: loadPostImages,
   };
 });
