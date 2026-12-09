@@ -68,8 +68,8 @@ Deno.serve(async (req: Request) => {
         author: (book.authors || []).map((a: any) => a.name).filter(Boolean).join(", "),
         language: (book.languages || []).join(", "),
         downloads: Number(book.download_count || 0),
-        // Project Gutenberg asks linking applications to use the stable landing page, not deep links to files.
-        url: "https://www.gutenberg.org/ebooks/" + book.id,
+        // Return the direct HTML reading file so readers can open the text without an account or extra catalogue step.
+        url: String(formats["text/html; charset=utf-8"] || formats["text/html"]),
         source: "Project Gutenberg",
       }));
 
