@@ -165,8 +165,10 @@ async function runDiag() {
 }
 
 async function loadMyAvatar() {
+  const userId = me.user && me.user.id;
   const path = me.profile && me.profile.avatar_path;
-  if (!path) return;
+  if (!userId) return;
+  if (!path) { lsSet('avatar:' + userId, null); const slot = $('#account-avatar'); if (slot && me.profile) slot.innerHTML = myAvatar(me.profile.full_name, 64, userId); return; }
   try {
     const url = await api.fileUrl(path);
     const response = await fetch(url);
