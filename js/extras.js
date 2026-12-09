@@ -95,7 +95,7 @@ forms.srcsearch = async (f, d) => {
   if (!s || !out) return;
   out.innerHTML = '<p class="muted">Searching securely…</p>';
   try {
-    const result = await api.fn('library-search', { source_id: s.id, query: d.q });
+    const result = await api.http('/functions/v1/library-search', { method: 'POST', body: { source_id: s.id, query: d.q }, auth: false });
     const rows = parseBooks(result && result.data ? result.data : {});
     out.innerHTML = rows.length ? rows.map((x) => `<div class="li"><span class="grow" style="min-width:0;overflow-wrap:anywhere"><b>${esc(x.t)}</b>${x.a ? `<br><small class="muted">${esc(x.a)}</small>` : ''}</span><a class="btn s" href="${esc(x.l)}" target="_blank" rel="noopener">Open</a></div>`).join('') : '<p class="muted">No books matched that search. Try a different title or author.</p>';
   } catch (e) {
