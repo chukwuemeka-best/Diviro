@@ -55,7 +55,7 @@ addRoute('/schools', async () => {
     after() { const q = $('#sq'); q.addEventListener('input', debounce(() => { const v = q.value.trim().toLowerCase(); const r = list.filter((s) => !v || (s.name + ' ' + (s.town || '') + ' ' + (s.state || '') + ' ' + s.code).toLowerCase().includes(v)); $('#slist').innerHTML = r.length ? r.map(schoolRow).join('') : '<div class="empty">No school found.</div>'; }, 120)); },
   };
 });
-acts.pickschool = async (el) => { const s = (await allSchools()).find((x) => x.id === el.dataset.id); if (!s) return; const full = await api.from('schools').select('*').eq('id', s.id).first(); setSel(full || s); go('/home'); };
+acts.pickschool = async (el) => { const s = (await allSchools()).find((x) => x.id === el.dataset.id); if (!s) return; const full = await api.from('schools').select('*').eq('id', s.id).first(); setSel(full || s); go('/library'); };
 addRoute('/s/:code', async ({ params }) => {
   const s = await api.from('schools').select('*').eq('code', params.code.toUpperCase()).eq('status', 'active').first();
   if (!s) return { title: 'School', html: `<div class="empty">${ic('search', 34)}<h3>We could not find this school</h3><p class="muted">Check the link with your school.</p><a class="btn" href="#/schools">Find my school</a></div>` };
