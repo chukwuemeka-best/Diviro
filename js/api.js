@@ -68,7 +68,7 @@ export async function http(path, { method = 'GET', body, headers = {}, auth = tr
   if (raw) return r;
   const t = await r.text();
   let j = null; try { j = t ? JSON.parse(t) : null; } catch (_) { /* not json */ }
-  if (!r.ok) { const e = new Error(friendly(j, r.status)); e.status = r.status; e.code = j && (j.code || j.error_code); throw e; }
+  if (!r.ok) { const e = new Error(status === 401 && !auth ? 'The public library service rejected this request. No sign-in is required; please try again shortly.' : friendly(j, r.status)); e.status = r.status; e.code = j && (j.code || j.error_code); throw e; }
   return j;
 }
 
