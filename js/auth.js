@@ -183,7 +183,7 @@ document.addEventListener('change', async (e) => {
   const file = i.files[0];
   try {
     if (!me.user) throw new Error('Sign in to save a profile photo.');
-    if (!/^image\\/(jpe?g|png|webp)$/i.test(file.type)) throw new Error('Choose a JPG, PNG or WebP image.');
+    if (!/^image\/(jpe?g|png|webp)$/i.test(file.type)) throw new Error('Choose a JPG, PNG or WebP image.');
     if (file.size > 8 * 1024 * 1024) throw new Error('Choose an image smaller than 8 MB.');
     const avatarData = await setAvatarFile(file);
     const compressed = await api.compressImage(file, 512, 0.78);
