@@ -118,7 +118,13 @@ acts.opensaved = async (el) => { await openOffline(el.dataset.id); };
 // ----- Showcase -----
 const TYPES = ['Story', 'Poem', 'Art', 'Science', 'Project', 'Sports', 'Other'];
 const liked = () => lsGet('liked', {});
-const postCard = (p, canDel) => `<div class="card post" data-id="${esc(p.id)}">${p.image_path ? `<img class="pimg" data-path="${esc(p.image_path)}" alt="" loading="lazy">` : ''}<div class="row" style="margin-top:${p.image_path ? 10 : 0}px">${p.author_avatar_path ? `<img class="ava aimg" data-path="${esc(p.author_avatar_path)}" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:50%">` : `<span class="ava">${esc(initials(p.author_name))}</span>`}<div class="grow"><b>${esc(shortName(p.author_name))}</b><br><small class="muted">${esc(p.type)} · ${ago(p.created_at)}</small></div></div><h4 style="margin:10px 0 4px">${esc(p.title)}</h4><p class="small" style="white-space:pre-wrap;margin:0">${esc(p.body)}</p><div class="row" style="margin-top:12px"><button class="btn s ${liked()[p.id] ? 'soft' : 'ghost'}" data-act="like" data-id="${esc(p.id)}">${ic('heart', 16)} <span>${p.likes || 0}</span></button><button class="btn s ghost" data-act="comments" data-id="${esc(p.id)}">${ic('users', 16)} Comments</button><button class="btn s ghost" data-act="report" data-id="${esc(p.id)}">${ic('flag', 16)} Report</button>${canDel ? `<button class="btn s ghost" data-act="delpost" data-id="${esc(p.id)}">${ic('trash', 16)}</button>` : ''}</div></div>`;
+const postCard = (p, canDel) => {
+  const authorName = String(p.author_name || '').trim();
+  const author = authorName
+    ? `<div class="row" style="margin-top:${p.image_path ? 10 : 0}px">${p.author_avatar_path ? `<img class="ava aimg" data-path="${esc(p.author_avatar_path)}" data-fallback="${esc(initials(authorName))}" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:50%">` : `<span class="ava">${esc(initials(authorName))}</span>`}<div class="grow"><b>${esc(shortName(authorName))}</b><br><small class="muted">${esc(p.type)} · ${ago(p.created_at)}</small></div></div>`
+    : `<div class="row" style="margin-top:${p.image_path ? 10 : 0}px"><small class="muted">${esc(p.type)} · ${ago(p.created_at)}</small></div>`;
+  return `<div class="card post" data-id="${esc(p.id)}">${p.image_path ? `<img class="pimg" data-path="${esc(p.image_path)}" alt="" loading="lazy">` : ''}${author}<h4 style="margin:10px 0 4px">${esc(p.title)}</h4><p class="small" style="white-space:pre-wrap;margin:0">${esc(p.body)}</p><div class="row" style="margin-top:12px"><button class="btn s ${liked()[p.id] ? 'soft' : 'ghost'}" data-act="like" data-id="${esc(p.id)}">${ic('heart', 16)} <span>${p.likes || 0}</span></button><button class="btn s ghost" data-act="comments" data-id="${esc(p.id)}">${ic('users', 16)} Comments</button><button class="btn s ghost" data-act="report" data-id="${esc(p.id)}">${ic('flag', 16)} Report</button>${canDel ? `<button class="btn s ghost" data-act="delpost" data-id="${esc(p.id)}">${ic('trash', 16)}</button>` : ''}</div></div>`;
+};
 addRoute('/showcase', async () => {
   if (!sel) return needSchool();
   const posts = await api.from('projects').select('*').eq('school_id', sel.id).eq('hidden', false).order('created_at', false).limit(100);
@@ -140,16 +146,16 @@ export async function loadPostImages() {
     try {
       const cache = 'caches' in window ? await caches.open('diviro-media-v1') : null;
       const saved = cache ? await cache.match(key) : null;
-      if (saved) { im.src = URL.createObjectURL(await saved.blob()); return; }
+      if (saved) { const objectUrl = URL.createObjectURL(await saved.blob()); im.addEventListener('load', () => URL.revokeObjectURL(objectUrl), { once: true }); im.src = objectUrl; return; }
       const url = await api.fileUrl(path);
       const response = await fetch(url);
       if (!response.ok) throw new Error('Image unavailable');
       const blob = await response.blob();
       if (cache) await cache.put(key, new Response(blob, { headers: { 'Content-Type': blob.type || 'image/jpeg' } }));
-      im.src = URL.createObjectURL(blob);
+      const objectUrl = URL.createObjectURL(blob); im.addEventListener('load', () => URL.revokeObjectURL(objectUrl), { once: true }); im.src = objectUrl;
     } catch (_) {
       // If this device has a cached copy, it stays available offline; otherwise retain the initials fallback.
-      if (im.classList.contains('aimg')) im.replaceWith(Object.assign(document.createElement('span'), { className: 'ava', textContent: '?' }));
+      if (im.classList.contains('aimg')) im.replaceWith(Object.assign(document.createElement('span'), { className: 'ava', textContent: im.dataset.fallback || '?' }));
       else im.remove();
     }
   }));
