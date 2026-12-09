@@ -91,13 +91,17 @@ export async function sourcesBox(admin) {
 let SRC = [];
 acts.srcopen = async (el) => { try { SRC = await api.from('library_sources').select('*').eq('id', el.dataset.id).limit(1); } catch (_) { return; } const s = SRC[0]; if (!s) return; sheet(`<h3>${esc(s.name)}</h3><form data-form="srcsearch"><input type="hidden" name="id" value="${esc(s.id)}"><label class="fld">Search<input class="in" name="q" required maxlength="80"></label><button class="btn block" type="submit">Search</button></form><div id="srcres" style="margin-top:12px"></div>`); };
 forms.srcsearch = async (f, d) => {
-  const s = SRC.find((x) => x.id === d.id); const out = $('#srcres'); out.innerHTML = '<p class="muted">Searching…</p>';
+  const s = SRC.find((x) => x.id === d.id); const out = $('#srcres');
+  if (!s || !out) return;
+  out.innerHTML = '<p class="muted">Searching…</p>';
   try {
-    const u = s.url.includes('{q}') ? s.url.replace('{q}', encodeURIComponent(d.q)) : s.url + (s.url.includes('?') ? '&' : '?') + 'q=' + encodeURIComponent(d.q);
-    const r = await fetch(u); if (!r.ok) throw new Error('bad'); const j = await r.json();
-    const rows = parseBooks(j);
-    out.innerHTML = rows.length ? rows.map((x) => `<div class="li"><span class="grow" style="min-width:0;overflow-wrap:anywhere"><b>${esc(x.t)}</b>${x.a ? `<br><small class="muted">${esc(x.a)}</small>` : ''}</span><a class="btn s" href="${esc(x.l)}" target="_blank" rel="noopener">Open</a></div>`).join('') : '<p class="muted">Nothing found.</p>';
-  } catch (_) { out.innerHTML = '<p class="muted">This library could not be reached. Check the address in its settings.</p>'; }
+    const result = await api.fn('library-search', { source_id: s.id, query: d.q.trim() });
+    const rows = parseBooks(result && result.data ? result.data : {});
+    out.innerHTML = rows.length ? rows.map((x) => `<div class="li"><span class="grow" style="min-width:0;overflow-wrap:anywhere"><b>${esc(x.t)}</b>${x.a ? `<br><small class="muted">${esc(x.a)}</small>` : ''}</span><a class="btn s" href="${esc(x.l)}" target="_blank" rel="noopener">Open</a></div>`).join('') : '<p class="muted">No books matched that search.</p>';
+  } catch (e) {
+    const message = e && e.message ? e.message : 'The search could not be completed.';
+    out.innerHTML = `<p class="muted">${esc(message)}</p>`;
+  }
 };
 export function parseBooks(j) {
   const arr = Array.isArray(j) ? j : j.docs || j.results || j.items || [];
