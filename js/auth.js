@@ -125,7 +125,7 @@ export function applyPrefs() {
 addRoute('/account', async () => {
   const ts = lsGet('ts', 'm'), eye = !!lsGet('eye', false);
   const prefs = `<div class="sec">Notifications</div><div class="card" id="pushbox"></div><div class="sec">Comfort</div><div class="card"><b>Text size</b><div class="chips" style="margin-top:8px">${TS.map(([k, l]) => `<button class="chip${ts === k ? ' on' : ''}" data-act="ts" data-v="${k}">${l}</button>`).join('')}</div><label class="sw"><span><b>Eye comfort</b><br><small class="muted">A warm tint that is gentler on the eyes.</small></span><input type="checkbox" id="eye" ${eye ? 'checked' : ''}></label></div>`;
-  const tail = `${rateBox()}<div class="sec">Help</div><div class="card"><button class="btn ghost s" data-act="reqopen" data-k="report" data-t="Report a problem" data-h="Tell us what went wrong. We read every message.">Report a problem or send feedback</button></div><div class="sec">Offline</div><div class="card"><p class="muted small">Notes you saved are kept on this device so they open without internet.</p><button class="btn ghost s" data-act="clearoffline">Clear saved notes on this device</button></div><p class="center small muted" style="margin-top:20px">${CFG.SUPPORT_EMAIL || CFG.SUPPORT_PHONE ? 'Help: ' + esc([CFG.SUPPORT_EMAIL, CFG.SUPPORT_PHONE, CFG.SUPPORT_WHATSAPP ? 'WhatsApp ' + CFG.SUPPORT_WHATSAPP : ''].filter(Boolean).join(' · ')) + '<br>' : ''}<a href="#/legal/privacy">Privacy</a> · <a href="#/legal/terms">Terms</a> · <a href="#/diagnose">Check connection</a></p>`;
+  const tail = `${rateBox()}<div class="sec">Help</div><div class="card"><button class="btn ghost s" data-act="reqopen" data-k="report" data-t="Report a problem" data-h="Tell us what went wrong. We read every message.">Report a problem or send feedback</button></div><div class="sec">App storage</div><div class="card"><p class="muted small">Clear DIVIRO's saved school selection, preferences, offline notes and app cache on this device. You will stay signed in. This does not affect other websites in Chrome or delete anything from your DIVIRO account.</p><button class="btn ghost s" data-act="clearappdata">Clear saved app data</button></div><p class="center small muted" style="margin-top:20px">${CFG.SUPPORT_EMAIL || CFG.SUPPORT_PHONE ? 'Help: ' + esc([CFG.SUPPORT_EMAIL, CFG.SUPPORT_PHONE, CFG.SUPPORT_WHATSAPP ? 'WhatsApp ' + CFG.SUPPORT_WHATSAPP : ''].filter(Boolean).join(' · ')) + '<br>' : ''}<a href="#/legal/privacy">Privacy</a> · <a href="#/legal/terms">Terms</a> · <a href="#/diagnose">Check connection</a></p>`;
   const after = () => { fillPushBox(); const e = $('#eye'); if (e) e.addEventListener('change', () => { lsSet('eye', e.checked); applyPrefs(); }); };
   if (!me.user) return { title: 'Account', html: `<div class="card"><h3>You are reading as a guest</h3><p class="muted">${sel ? 'School: <b>' + esc(sel.name) + '</b>. ' : ''}Reading needs no account. An account lets you post projects and comment.</p><div class="row"><a class="btn" href="#/signin">Sign in</a><a class="btn ghost" href="#/signup">Create account</a><a class="btn ghost" href="#/schools">Change school</a></div></div>${prefs}${tail}`, after };
   const p = me.profile;
@@ -137,7 +137,29 @@ addRoute('/account', async () => {
   };
 });
 acts.ts = (el) => { lsSet('ts', el.dataset.v); applyPrefs(); rerender(); };
-acts.clearoffline = async () => { if ('caches' in window) { await caches.delete('diviro-files'); } toast('Saved notes cleared from this device'); };
+acts.clearappdata = async () => {
+  const ok = await confirmBox({
+    title: 'Clear saved DIVIRO app data?',
+    msg: 'This removes the saved school selection, app preferences, offline notes and DIVIRO app cache from this device. You will stay signed in. It does not delete your DIVIRO account, school records, results or payments, and it does not affect other websites in Chrome.',
+    ok: 'Clear app data',
+    danger: true,
+    typeWord: 'CLEAR',
+  });
+  if (!ok) return;
+  clearSel();
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith('diviro.') && key !== 'diviro.device') localStorage.removeItem(key);
+    }
+  } catch (_) { /* storage may be unavailable */ }
+  if ('caches' in window) {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((key) => key === 'diviro-files' || key.startsWith('diviro-shell-')).map((key) => caches.delete(key)));
+  }
+  toast('Saved DIVIRO app data cleared. Reloading…');
+  location.hash = '#/';
+  location.reload();
+};
 acts.signout = async () => { await api.signOut(); await loadMe(); toast('Signed out'); go(sel ? '/home' : '/'); };
 forms.profile = async (f, d) => { checkId(d); await api.from('profiles').update({ full_name: d.name.trim(), phone: d.phone.trim() }).eq('id', me.user.id); await loadMe(); toast('Saved'); rerender(); };
 forms.pw = async (f, d) => { await api.setPassword(d.password); f.reset(); toast('Password changed'); };
