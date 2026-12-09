@@ -55,6 +55,9 @@ export function confirmBox({ title, msg, ok = 'Confirm', danger = false, typeWor
 
 // click and form handling: screens register handlers here
 export const acts = {}; export const forms = {};
+// The shared sheet's X button uses data-act="closeSheet" on every screen.
+// Register it centrally so the close control works throughout the app.
+acts.closeSheet = closeSheet;
 export async function guard(fn, btn) {
   const old = btn && btn.innerHTML;
   if (btn) { btn.disabled = true; btn.classList.add('busy'); }
