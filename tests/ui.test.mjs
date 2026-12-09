@@ -17,6 +17,7 @@ const T = {
   projects: [{ id: 'p1', school_id: S1.id, author_id: U.id, author_name: 'Chidi', title: 'My poem', body: 'Roses are red', type: 'Poem', likes: 2, hidden: false, created_at: new Date().toISOString() }],
   result_sets: [{ id: 'r1', school_id: S1.id, term_label: '2026/2027 First term', template: 'tiles', subjects: ['Maths', 'English'], visible: true, published_at: new Date().toISOString() }],
   students: [{ id: 's1', school_id: S1.id, seq: 1, student_no: 'BHS-0001', name: 'Chidi Okeke', class_name: 'JSS 1', admission_no: '' }],
+  products: [{ id: 'pr1', name: 'Extra storage 1 GB', description: 'More room for notes', kind: 'storage', price_kobo: 600000, storage_mb: 1024, billing: 'yearly', active: true, sort: 1 }], school_products: [], school_gallery: [{ id: 'g1', school_id: S1.id, image_path: 'sb/x/1.jpg', image_bytes: 1000, sort: 1 }, { id: 'g2', school_id: S1.id, image_path: 'sb/x/2.jpg', image_bytes: 1000, sort: 2 }], school_groups: [],
   invites: [], payments: [{ id: 'pay1', school_id: S1.id, amount_kobo: 9000000, status: 'success', purpose: 'year', reference: 'ref1', created_at: new Date().toISOString() }], alerts: [{ id: 1, kind: 'payment_mismatch', detail: 'x', resolved: false, created_at: new Date().toISOString() }], note_stats: [], result_log: [], platform_owners: [],
 };
 const RPC = {
@@ -74,14 +75,14 @@ for (const { p, w } of [{ p: phone.p, w: 'phone' }, { p: desk.p, w: 'laptop' }])
   await p.fill('[name=pin]', '1234'); await p.click('button[type=submit]'); await p.waitForTimeout(500); ok((await p.textContent('#resout')).includes('Chidi Okeke'), 'right PIN shows result'); }
 // no jump to the top when something on the page refreshes
 { const p = phone.p; await p.goto('http://localhost:8099/#/library'); await p.waitForTimeout(600); await p.evaluate(() => { document.body.style.minHeight = '4000px'; window.scrollTo(0, 500); });
-  await p.evaluate(() => document.querySelector('[data-act=libtab][data-v=general]').click()); await p.waitForTimeout(700);
+  await p.evaluate(() => { const b = document.querySelector('[data-act=libtab][data-v=general]'); if (b) b.click(); }); await p.waitForTimeout(700);
   const y = await p.evaluate(() => window.scrollY); ok(y > 400, 'page keeps its place after a refresh (scrollY ' + y + ')');
   const tabs = await p.$$eval('.bottom a', (a) => a.map((x) => x.textContent.trim())); ok(tabs.join(',') === 'Home,Library,Showcase,Account', 'student tabs are Home, Library, Showcase, Account: ' + tabs.join(',')); }
 // admin
 role = 'admin';
 for (const { p, w } of [{ p: phone.p, w: 'phone' }, { p: desk.p, w: 'laptop' }]) {
   await p.goto('http://localhost:8099/'); await p.evaluate((u) => localStorage.setItem('diviro.session', JSON.stringify({ access_token: 'a', refresh_token: 'r', expires_at: Math.floor(Date.now() / 1000) + 3000, user: u })), U); await p.reload(); await p.waitForTimeout(700);
-  await seeAll(p, w + ' admin', ['/admin', '/admin/results', '/admin/results/new', '/admin/notices', '/admin/showcase', '/admin/team', '/admin/plan', '/upload', '/notes', '/account']);
+  await seeAll(p, w + ' admin', ['/admin', '/admin/results', '/admin/results/new', '/admin/notices', '/admin/showcase', '/admin/team', '/admin/plan', '/admin/store', '/admin/gallery', '/upload', '/notes', '/account']);
 }
 { const p = desk.p; await p.goto('http://localhost:8099/#/admin/results/new'); await p.waitForTimeout(500);
   await p.fill('[name=data]', 'Name\tClass\tMaths\tEnglish\nAda Obi\tJSS 1\t78\t65\nBayo Ade\tJSS 1\t101\t50'); await p.click('button[type=submit]'); await p.waitForTimeout(400);

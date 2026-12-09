@@ -38,7 +38,6 @@ export function applyPrefs() {
   if (typeof bg === 'string' && bg.startsWith('data:image/')) { DOC.style.setProperty('--bgimg', 'url("' + bg + '")'); DOC.classList.add('hasbg'); } else { DOC.style.removeProperty('--bgimg'); DOC.classList.remove('hasbg'); }
   startBreak();
 }
-applyPrefs(); // at load, before the first render, so there is no flash
 
 // ----- screen break reminder -----
 let brk = null, lastAct = Date.now(), since = Date.now(), listening = false;
@@ -62,6 +61,7 @@ function startBreak() {
   if (!brk) { since = lastAct = Date.now(); brk = setInterval(() => breakTick(), 30000); }
 }
 window.__diviroPrefs = { breakTick, rewind: (ms) => { since -= ms; lastAct = Date.now(); } };
+applyPrefs(); // at load, before the first render, so there is no flash
 
 // ----- background picture (kept on this device only) -----
 function pickBg(file) {

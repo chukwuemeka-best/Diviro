@@ -74,7 +74,7 @@ await p.click('[data-act=grpnew]'); await p.fill('[name=name]', 'Bad'); await p.
 ok(log.length === n0 && !(await p.$('[data-cf]')), 'discount over 100 is refused');
 // create product
 await p.goto(base + '#/owner/products'); await p.waitForTimeout(400);
-await p.click('[data-act=prodnew]'); await p.fill('[name=name]', 'Extra 10 GB'); await p.fill('[name=description]', 'More room'); await p.selectOption('[name=kind]', 'storage'); await p.fill('[name=naira]', '12500.5'); await p.fill('[name=storage_mb]', '10240'); await p.selectOption('[name=billing]', 'yearly');
+await p.click('[data-act=prodnew]'); await p.fill('[name=name]', 'Extra 10 GB'); await p.fill('form[data-form=prodsave] [name=description]', 'More room'); await p.selectOption('[name=kind]', 'storage'); await p.fill('[name=naira]', '12500.5'); await p.fill('[name=storage_mb]', '10240'); await p.selectOption('[name=billing]', 'yearly');
 await p.click('form[data-form=prodsave] button[type=submit]'); await p.waitForTimeout(300); await p.click('[data-cf="1"]'); await p.waitForTimeout(500);
 r = log.find((x) => x.m === 'POST' && x.t === 'products'); ok(r && r.body.price_kobo === 1250050 && r.body.kind === 'storage' && r.body.storage_mb === 10240 && r.body.billing === 'yearly' && r.body.active === true, 'create product stores price_kobo = naira*100');
 // grant / revoke

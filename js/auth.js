@@ -3,7 +3,7 @@ import * as api from './api.js';
 import { rateBox } from './extras.js';
 import { fillPushBox } from './push.js';
 import { addRoute, go, me, sel, setSel, clearSel, loadMe, afterLogin, homePath, rerender } from './core.js';
-import { esc, ic, logoMark, acts, forms, toast, confirmBox, lsGet, lsSet, debounce, $, $$, sheet, closeSheet } from './ui.js';
+import { myAvatar, setAvatarFile, esc, ic, logoMark, acts, forms, toast, confirmBox, lsGet, lsSet, debounce, $, $$, sheet, closeSheet } from './ui.js';
 import { CFG } from './config.js';
 import { applyPrefs as applyAll, comfortHtml } from './prefs.js';
 
@@ -26,11 +26,10 @@ forms.signin = async (f, d) => {
 addRoute('/signup', async ({ query }) => {
   const as = query.as || 'student'; lsSet('as', as);
   const t = { school: 'Register your school', teacher: 'Create your teacher account', student: 'Create your account' }[as] || 'Create your account';
-  return authPage(`<h2>${t}</h2><p class="muted">${as === 'school' ? 'First create your own login. Next you add your school.' : 'Your account belongs to one school. You can delete it any time.'}</p>${GOOGLE}<form data-form="signup">${fld('Full name', 'name', { auto: 'name' })}${fld('Phone or WhatsApp number', 'phone', { type: 'tel', auto: 'tel', ph: '0803 000 0000', hint: 'Needed for every account.' })}${fld('Email', 'email', { type: 'email', auto: 'email' })}${fld('Password', 'password', { type: 'password', auto: 'new-password', attrs: 'minlength="6"', hint: 'At least 6 characters.' })}<button class="btn block" type="submit">Create account</button></form><p class="center small" style="margin-top:14px">Already have an account? <a href="#/signin">Sign in</a></p>`);
+  return authPage(`<h2>${t}</h2><p class="muted">${as === 'school' ? 'First create your own login. Next you add your school.' : 'Your account belongs to one school. You can delete it any time.'}</p>${GOOGLE}<form data-form="signup">${fld('Full name', 'name', { auto: 'name' })}${fld('Email', 'email', { type: 'email', auto: 'email' })}${fld('Password', 'password', { type: 'password', auto: 'new-password', attrs: 'minlength="6"', hint: 'At least 6 characters.' })}<button class="btn block" type="submit">Create account</button></form><p class="center small" style="margin-top:14px">Already have an account? <a href="#/signin">Sign in</a></p>`);
 }, { full: true });
 forms.signup = async (f, d) => {
-  if (!phoneOk(d.phone)) throw new Error('Please enter a valid phone number (at least 10 digits).');
-  const r = await api.signUp(d.email.trim(), d.password, { full_name: d.name.trim(), phone: d.phone.trim() });
+  const r = await api.signUp(d.email.trim(), d.password, { full_name: d.name.trim() });
   if (r.signedIn) { await afterLogin(); return; }
   $('.authbox').innerHTML = `<div class="center" style="padding:10px 0">${logoMark(48)}<h2>Check your email</h2><p class="muted">We sent a link to <b>${esc(d.email)}</b>.</p><ol class="small" style="text-align:left;margin:12px auto;max-width:300px;line-height:1.7"><li>Open your email app (Gmail, Yahoo, Outlook or any other).</li><li>Find the message from DIVIRO.</li><li>Tap the link inside. Your account starts working.</li></ol><a class="btn block" href="#/signin" style="margin-top:10px">I tapped the link, sign in</a><button class="btn ghost block" style="margin-top:8px" data-act="resendconfirm" data-e="${esc(d.email)}">Send the email again</button><p class="small muted" style="margin-top:12px">Nothing there? Check Spam or Promotions, and wait a minute or two.</p></div>`;
 };
@@ -79,7 +78,7 @@ addRoute('/onboard', async ({ query }) => {
     };
   }
   const needPhone = !phoneOk(phone);
-  const common = `${fld('Your full name', 'name', { val: name, auto: 'name' })}${fld('Phone or WhatsApp number', 'phone', { type: 'tel', val: phone, auto: 'tel', ph: '0803 000 0000' })}`;
+  const common = `${fld('Your full name', 'name', { val: name, auto: 'name' })}`;
   if (m === 'student') {
     const list = await allSchools().catch(() => []);
     return {
@@ -87,55 +86,56 @@ addRoute('/onboard', async ({ query }) => {
     };
   }
   if (m === 'teacher') {
-    return { title: 'Teacher sign-up', html: `${intro}<form class="card" data-form="jointeacher"><h3>I am a teacher</h3>${common}${fld('School code', 'code', { ph: 'e.g. BHS', val: query.code || '', attrs: 'style="text-transform:uppercase"' })}${fld('Invite code from your school admin', 'invite', { val: query.invite || '' })}<button class="btn block" type="submit">Join as teacher</button><p class="small muted center" style="margin-top:10px"><a href="#/onboard">Back</a></p></form>` };
+    return { title: 'Teacher sign-up', html: `${intro}<form class="card" data-form="jointeacher"><h3>I am a teacher</h3>${common}${fld('School short name', 'code', { ph: 'e.g. BHS', hint: 'The 2-6 letters your school admin chose. Ask the admin.', val: query.code || '', attrs: 'style="text-transform:uppercase"' })}${fld('Invite code from your school admin', 'invite', { val: query.invite || '' })}<button class="btn block" type="submit">Join as teacher</button><p class="small muted center" style="margin-top:10px"><a href="#/onboard">Back</a></p></form>` };
   }
   const guess = (n) => (n.match(/[A-Za-z]+/g) || []).filter((w) => !/^(of|the|and|school|schools)$/i.test(w)).map((w) => w[0]).join('').toUpperCase().slice(0, 5);
   return {
     title: 'Register your school', html: `${intro}<form class="card" data-form="regschool"><h3>Register your school</h3>
-    <div class="row2" style="margin:0"><label class="fld">School type<select class="in" name="type" required><option value="">Choose</option><option value="secondary">Secondary</option><option value="primary">Primary</option></select></label>${fld('School code', 'code', { ph: 'BHS', hint: '2-6 letters. Student numbers start with it.', attrs: 'maxlength="6" style="text-transform:uppercase"' })}</div>
+    <div class="row2" style="margin:0"><label class="fld">School type<select class="in" name="type" required><option value="">Choose</option><option value="secondary">Secondary</option><option value="primary">Primary</option></select></label>${fld('School short name', 'code', { ph: 'BHS', hint: 'Choose 2-6 letters, like BHS. Students, teachers and result checking use it to find your school.', attrs: 'maxlength="6" style="text-transform:uppercase"' })}</div>
     ${fld('School name', 'sname', { auto: 'organization' })}<div class="row2" style="margin:0">${fld('Town', 'town')}${fld('State', 'state')}</div>
     ${fld('School phone or WhatsApp', 'sphone', { type: 'tel', hint: 'Students and parents see this.' })}${fld('School email', 'semail', { type: 'email', val: (me.user && me.user.email) || '' })}
-    <h4 style="margin:8px 0">You, the admin</h4>${common}
+    <h4 style="margin:8px 0">You, the admin</h4>${common}${fld('Referral code (only if an agent told you about DIVIRO)', 'refcode', { req: false, ph: 'Leave empty if you have none', attrs: 'style="text-transform:uppercase" autocomplete="off"' })}
     <button class="btn block" type="submit">Register school</button><p class="small muted center" style="margin-top:10px">After you register, DIVIRO activates your school once your first payment is confirmed. <a href="#/onboard">Back</a></p></form>`,
     after() { const n = $('input[name=sname]'), c = $('input[name=code]'); n.addEventListener('input', () => { if (!c.dataset.touched) c.value = guess(n.value); }); c.addEventListener('input', () => { c.dataset.touched = 1; c.value = c.value.toUpperCase().replace(/[^A-Z]/g, ''); }); },
   };
 }, { need: 'auth', full: false });
 acts.ob = (el) => go('/onboard?m=' + el.dataset.m);
-const checkId = (d) => { if (d.name.trim().length < 2) throw new Error('Please enter your full name.'); if (!phoneOk(d.phone)) throw new Error('Please enter a valid phone number (at least 10 digits).'); };
-forms.joinstudent = async (f, d) => { checkId(d); if (!d.school) throw new Error('Choose your school.'); await api.rpc('join_school', { p_school: d.school, p_name: d.name.trim(), p_phone: d.phone.trim(), p_invite: null }); toast('Welcome!'); await afterLogin(); };
+const checkId = (d) => { if (d.name.trim().length < 2) throw new Error('Please enter your full name.'); };
+forms.joinstudent = async (f, d) => { checkId(d); if (!d.school) throw new Error('Choose your school.'); await api.rpc('join_school', { p_school: d.school, p_name: d.name.trim(), p_phone: '', p_invite: null }); toast('Welcome!'); await afterLogin(); };
 forms.jointeacher = async (f, d) => {
   checkId(d);
   const s = await api.from('schools').select('id,name').eq('code', d.code.trim().toUpperCase()).first();
-  if (!s) throw new Error('We could not find a school with that code.');
-  await api.rpc('join_school', { p_school: s.id, p_name: d.name.trim(), p_phone: d.phone.trim(), p_invite: d.invite.trim() });
+  if (!s) throw new Error('We could not find a school with that short name.');
+  await api.rpc('join_school', { p_school: s.id, p_name: d.name.trim(), p_phone: '', p_invite: d.invite.trim() });
   toast('Welcome, teacher!'); await afterLogin();
 };
 forms.regschool = async (f, d) => {
   checkId(d);
   if (!phoneOk(d.sphone)) throw new Error('Please enter the school phone number.');
-  if (!/^[A-Za-z]{2,6}$/.test(d.code)) throw new Error('The school code must be 2 to 6 letters.');
-  await api.rpc('register_school', { p_code: d.code.toUpperCase(), p_name: d.sname.trim(), p_type: d.type, p_town: d.town.trim(), p_state: d.state.trim(), p_phone: d.sphone.trim(), p_email: d.semail.trim() || null, p_admin_name: d.name.trim(), p_admin_phone: d.phone.trim() });
+  if (!/^[A-Za-z]{2,6}$/.test(d.code)) throw new Error('The school short name must be 2 to 6 letters.');
+  await api.rpc('register_school', { p_code: d.code.toUpperCase(), p_name: d.sname.trim(), p_type: d.type, p_town: d.town.trim(), p_state: d.state.trim(), p_phone: d.sphone.trim(), p_email: d.semail.trim() || null, p_admin_name: d.name.trim(), p_admin_phone: '' });
+  if ((d.refcode || '').trim()) { try { await api.rpc('apply_referral', { p_code: d.refcode.trim().toUpperCase() }); } catch (e) { toast('School registered, but the referral code was not accepted: ' + e.message, 'err'); } }
   toast('School registered'); await afterLogin();
 };
 
 // ----- account -----
 export const applyPrefs = applyAll;
 addRoute('/account', async () => {
-  const prefs = `<div class="sec">Notifications</div><div class="card" id="pushbox"></div>${comfortHtml()}`;
+  const prefs = `<div class="sec">Tools</div><div class="card"><a class="li" href="#/tools/notes" style="text-decoration:none;color:inherit"><span class="ava">${ic('file', 18)}</span><span class="grow"><b>My notes</b><br><small class="muted">Write and print notes on this device</small></span></a><a class="li" href="#/tools/calc" style="text-decoration:none;color:inherit"><span class="ava">${ic('grid', 18)}</span><span class="grow"><b>Calculator</b><br><small class="muted">Scientific calculator</small></span></a></div><div class="sec">Notifications</div><div class="card" id="pushbox"></div>${comfortHtml()}`;
   const tail = `${rateBox()}<div class="sec">Help</div><div class="card"><button class="btn ghost s" data-act="reqopen" data-k="report" data-t="Report a problem" data-h="Tell us what went wrong. We read every message.">Report a problem or send feedback</button></div><div class="sec">Offline</div><div class="card"><p class="muted small">Notes you saved are kept on this device so they open without internet.</p><button class="btn ghost s" data-act="clearoffline">Clear saved notes on this device</button></div><p class="center small muted" style="margin-top:20px">${CFG.SUPPORT_EMAIL || CFG.SUPPORT_PHONE ? 'Help: ' + esc([CFG.SUPPORT_EMAIL, CFG.SUPPORT_PHONE, CFG.SUPPORT_WHATSAPP ? 'WhatsApp ' + CFG.SUPPORT_WHATSAPP : ''].filter(Boolean).join(' · ')) + '<br>' : ''}<a href="#/legal/privacy">Privacy</a> · <a href="#/legal/terms">Terms</a> · <a href="#/diagnose">Check connection</a></p>`;
   const after = () => { fillPushBox(); };
   if (!me.user) return { title: 'Account', html: `<div class="card"><h3>You are reading as a guest</h3><p class="muted">${sel ? 'School: <b>' + esc(sel.name) + '</b>. ' : ''}Reading needs no account. An account lets you post projects and comment.</p><div class="row"><a class="btn" href="#/signin">Sign in</a><a class="btn ghost" href="#/signup">Create account</a><a class="btn ghost" href="#/schools">Change school</a></div></div>${prefs}${tail}`, after };
   const p = me.profile;
   return {
-    title: 'Account', after, html: `<div class="card"><div class="row"><span class="ava" style="width:56px;height:56px;font-size:1.1rem">${esc((p ? p.full_name : me.user.email).slice(0, 2).toUpperCase())}</span><div class="grow"><h3>${esc(p ? p.full_name : me.user.email)}</h3><small class="muted">${esc(me.user.email)}</small><br>${p ? `<span class="pill">${esc(p.role)}</span> ` : ''}${me.owner ? '<span class="pill ok">DIVIRO owner</span>' : ''}${me.school ? `<br><small class="muted">${esc(me.school.name)}</small>` : ''}</div></div></div>
-    ${p ? `<div class="sec">My details</div><form class="card" data-form="profile">${fld('Full name', 'name', { val: p.full_name })}${fld('Phone or WhatsApp', 'phone', { type: 'tel', val: p.phone })}<button class="btn s" type="submit">Save</button></form>` : `<div class="banner warn">${ic('alert')}<div>Your account does not belong to a school yet. <a href="#/onboard">Choose your school</a></div></div>`}
+    title: 'Account', after, html: `<div class="card"><div class="row">${myAvatar(p ? p.full_name : me.user.email, 64)}<div class="grow"><h3>${esc(p ? p.full_name : me.user.email)}</h3><small class="muted">${esc(me.user.email)}</small><br>${p ? `<span class="pill">${esc(p.role)}</span> ` : ''}${me.owner ? '<span class="pill ok">DIVIRO owner</span>' : ''}${me.school ? `<br><small class="muted">${esc(me.school.name)}</small>` : ''}</div></div><div class="row" style="margin-top:12px"><label class="btn s ghost" style="cursor:pointer">${ic('cam', 16)} ${lsGet('avatar') ? 'Change photo' : 'Add a photo'}<input type="file" accept="image/*" id="avfile" hidden></label>${lsGet('avatar') ? '<button class="btn s ghost" data-act="avremove">Remove photo</button>' : ''}</div><p class="muted small" style="margin:8px 0 0">Your photo is kept on this device, like WhatsApp, so it shows even without internet.</p></div>
+    ${p ? `<div class="sec">My details</div><form class="card" data-form="profile">${fld('Full name', 'name', { val: p.full_name })}${fld('Phone or WhatsApp (optional)', 'phone', { type: 'tel', val: p.phone, req: false })}<button class="btn s" type="submit">Save</button></form>` : `<div class="banner warn">${ic('alert')}<div>Your account does not belong to a school yet. <a href="#/onboard">Choose your school</a></div></div>`}
     <div class="sec">Password</div><form class="card" data-form="pw">${fld('New password', 'password', { type: 'password', auto: 'new-password', attrs: 'minlength="6"' })}<button class="btn s ghost" type="submit">Change password</button></form>
     ${prefs}${tail}<div class="sec">Sign out or delete</div><div class="card"><div class="row"><button class="btn ghost" data-act="signout">${ic('logout', 18)} Sign out</button><button class="btn danger" data-act="delacct">${ic('trash', 18)} Delete my account</button></div><p class="muted small" style="margin-top:10px">Deleting removes your login, your details and your Showcase posts for good.</p></div>`,
   };
 });
 acts.clearoffline = async () => { if ('caches' in window) { await caches.delete('diviro-files'); } toast('Saved notes cleared from this device'); };
 acts.signout = async () => { await api.signOut(); await loadMe(); toast('Signed out'); go(sel ? '/home' : '/'); };
-forms.profile = async (f, d) => { checkId(d); await api.from('profiles').update({ full_name: d.name.trim(), phone: d.phone.trim() }).eq('id', me.user.id); await loadMe(); toast('Saved'); rerender(); };
+forms.profile = async (f, d) => { checkId(d); const ph = (d.phone || '').trim(); if (ph && !phoneOk(ph)) throw new Error('Please enter a valid phone number (at least 10 digits), or leave it empty.'); await api.from('profiles').update({ full_name: d.name.trim(), phone: ph || null }).eq('id', me.user.id); await loadMe(); toast('Saved'); rerender(); };
 forms.pw = async (f, d) => { await api.setPassword(d.password); f.reset(); toast('Password changed'); };
 acts.delacct = async () => {
   const ok = await confirmBox({ title: 'Delete your account?', msg: 'This removes your login, your details and your Showcase posts. It cannot be undone.', ok: 'Delete my account', danger: true, typeWord: 'DELETE' });
@@ -163,3 +163,6 @@ async function runDiag() {
   await T('Online payment', async () => { try { await api.fn('paystack-init', { school_id: '00000000-0000-0000-0000-000000000000', purpose: 'term' }); } catch (e) { if (/not set up/i.test(e.message)) throw new Error('Not set up yet (Paystack key missing)'); if (/sign in/i.test(e.message)) return 'Reachable'; return 'Reachable'; } return 'Reachable'; });
   const el = $('#dg'); if (el) el.innerHTML = out.map(([n, ok, m]) => `<div class="li"><span class="pill ${ok ? 'ok' : 'bad'}">${ok ? 'OK' : 'Problem'}</span><span class="grow"><b>${esc(n)}</b>${m ? `<br><small class="muted">${esc(m)}</small>` : ''}</span></div>`).join('');
 }
+
+document.addEventListener('change', async (e) => { const i = e.target; if (i && i.id === 'avfile' && i.files && i.files[0]) { try { await setAvatarFile(i.files[0]); toast('Photo saved on this device'); rerender(); } catch (err) { toast(err.message, 'err'); } i.value = ''; } });
+acts.avremove = () => { lsSet('avatar', null); toast('Photo removed'); rerender(); };

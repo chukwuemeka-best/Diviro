@@ -87,7 +87,7 @@ const prodForm = (p) => {
   <label class="fld">Name<input class="in" name="name" required minlength="2" maxlength="80" value="${esc(p ? p.name : '')}"></label>
   <label class="fld">Description<textarea class="in" name="description" maxlength="400" rows="3">${esc(p ? p.description : '')}</textarea><span class="hint">Up to 400 characters.</span></label>
   <label class="fld">Kind<select class="in" name="kind">${Object.entries(KIND).map(([k, l]) => o(k, l, p ? p.kind : 'other')).join('')}</select></label>
-  <label class="fld">Price in naira<input class="in" name="naira" type="number" min="1" step="1" required value="${p ? esc(p.price_kobo / 100) : ''}"></label>
+  <label class="fld">Price in naira<input class="in" name="naira" type="number" min="1" step="0.01" required value="${p ? esc(p.price_kobo / 100) : ''}"></label>
   <label class="fld">Storage in MB (storage products)<input class="in" name="storage_mb" type="number" min="0" step="1" value="${p ? esc(p.storage_mb) : '0'}"></label>
   <label class="fld">Billing<select class="in" name="billing">${o('once', 'One time', p ? p.billing : 'once')}${o('yearly', 'Every year', p ? p.billing : 'once')}</select></label>
   <label class="fld">Order in the list<input class="in" name="sort" type="number" step="1" value="${p ? esc(p.sort) : '0'}"></label>
