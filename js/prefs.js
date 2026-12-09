@@ -13,6 +13,17 @@ export const THEMES = [
   ['royal', 'Royal blue', '#2B3FC9', '#4A5CE0', '#14206B', '#14206B'],
   ['sunset', 'Sunset', '#C2410C', '#DB2777', '#9A3412', '#7C2D12'],
   ['graphite', 'Graphite', '#334155', '#475569', '#0F172A', '#0F172A'],
+  ['ocean', 'Ocean', '#0369A1', '#0284C7', '#082F49', '#082F49'],
+  ['teal', 'Teal', '#0F766E', '#0D9488', '#134E4A', '#134E4A'],
+  ['mint', 'Mint', '#047857', '#10B981', '#064E3B', '#064E3B'],
+  ['lavender', 'Lavender', '#6D28D9', '#8B5CF6', '#3B0764', '#3B0764'],
+  ['rose', 'Rose', '#BE185D', '#EC4899', '#831843', '#831843'],
+  ['coral', 'Coral', '#C2410C', '#F97316', '#7C2D12', '#7C2D12'],
+  ['amber', 'Amber', '#A16207', '#D97706', '#713F12', '#713F12'],
+  ['sky', 'Sky', '#0369A1', '#38BDF8', '#0C4A6E', '#0C4A6E'],
+  ['berry', 'Berry', '#9D174D', '#DB2777', '#500724', '#500724'],
+  ['plum', 'Plum', '#7E22CE', '#A855F7', '#581C87', '#581C87'],
+  ['custom', 'My colour', '#2563EB', '#3B82F6', '#1E3A8A', '#1E3A8A'],
 ];
 const TS = [['s', 'Small'], ['m', 'Normal'], ['l', 'Large'], ['xl', 'Huge']];
 const FONT_URL = 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Caveat:wght@400;700&family=Kalam:wght@400;700&family=Nunito:wght@400;700&display=swap';
@@ -30,9 +41,22 @@ export function applyPrefs() {
   let font = lsGet('font', 'default'); if (!has(FONTS, font)) font = 'default';
   let theme = lsGet('theme', 'recommended'); if (!has(THEMES, theme)) theme = 'recommended';
   DOC.dataset.font = font; DOC.dataset.theme = theme; DOC.dataset.ts = lsGet('ts', 'm');
+  const custom = theme === 'custom' ? String(lsGet('customColor', '#2563EB')) : '';
+  for (const v of ['--blue','--blue2','--violet','--cyan','--brand-a','--bg','--ink','--muted','--line','--soft','--soft2','--glow','--side1','--side2']) DOC.style.removeProperty(v);
+  if (theme === 'custom' && /^#[0-9a-f]{6}$/i.test(custom)) {
+    const n = parseInt(custom.slice(1), 16), rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    const dark = rgb.map((x) => Math.round(x * .48));
+    DOC.style.setProperty('--blue', custom); DOC.style.setProperty('--blue2', custom);
+    DOC.style.setProperty('--violet', custom); DOC.style.setProperty('--cyan', custom);
+    DOC.style.setProperty('--brand-a', '#' + dark.map((x) => x.toString(16).padStart(2,'0')).join(''));
+    DOC.style.setProperty('--bg', '#F7F9FE'); DOC.style.setProperty('--ink', '#172033');
+    DOC.style.setProperty('--muted', '#64748B'); DOC.style.setProperty('--line', '#E2E8F0');
+    DOC.style.setProperty('--soft', '#EAF0FF'); DOC.style.setProperty('--soft2', '#F1F5FF');
+    DOC.style.setProperty('--glow', rgb.join(',')); DOC.style.setProperty('--side1', '#101B3D'); DOC.style.setProperty('--side2', '#1E3268');
+  }
   const ds = dataSaver(); DOC.classList.toggle('datasaver', ds); window.__datasaver = ds;
   if (WEB_FONTS.includes(font)) loadWebFonts();
-  const t = THEMES.find((x) => x[0] === theme); const m = document.querySelector('meta[name="theme-color"]'); if (m && t) m.setAttribute('content', t[5]);
+  const t = THEMES.find((x) => x[0] === theme); const m = document.querySelector('meta[name="theme-color"]'); if (m && t) m.setAttribute('content', theme === 'custom' ? custom : t[5]);
   if (document.body) document.body.classList.toggle('eye', !!lsGet('eye', false));
   const bg = lsGet('bgimg', null);
   if (typeof bg === 'string' && bg.startsWith('data:image/')) { DOC.style.setProperty('--bgimg', 'url("' + bg + '")'); DOC.classList.add('hasbg'); } else { DOC.style.removeProperty('--bgimg'); DOC.classList.remove('hasbg'); }
@@ -91,8 +115,15 @@ export function comfortHtml() {
     ${sw('eye', 'Eye comfort', 'A warm tint that is gentler on the eyes.', !!lsGet('eye', false))}
     ${sw('breaknudge', 'Screen break reminder', 'A calm reminder to rest after 30 minutes of use.', !!lsGet('breaknudge', false))}</div>
     <details class="card fold" id="fontcard"><summary><span><b>Font style</b><br><small class="muted" id="fontnow">${esc(fname)}</small></span></summary><div class="opts" id="fontopts">${FONTS.map(([k, l]) => fontBtn(k, l, font)).join('')}</div></details>
-    <details class="card fold" id="themecard"><summary><span><b>Colour theme</b><br><small class="muted" id="themenow">${esc(tname)}</small></span></summary><div class="opts themes">${THEMES.map((t) => themeBtn(t, theme)).join('')}</div></details>
-    <div class="card" id="bgcard"><b>Background picture</b><p class="muted small" style="margin:4px 0 10px">Choose a picture from this device. It shows faintly behind the pages and is never uploaded.</p><div class="row"><label class="btn soft" style="cursor:pointer">${ic('cam', 18)} Choose picture<input type="file" id="bgfile" accept="image/*" hidden></label><button type="button" class="btn ghost" id="bgrm" data-act="bgremove" data-free="1" ${hasbg ? '' : 'hidden'}>Remove</button></div></div>`;
+    <details class="card fold" id="themecard"><summary><span><b>Colour theme</b><br><small class="muted" id="themenow">${esc(tname)}</small></span></summary>
+      <div class="opts themes">${THEMES.map((t) => themeBtn(t, theme)).join('')}
+        <button type="button" class="topt bgadd" data-act="bgpick" data-free="1" aria-label="Add a background picture"><i>+</i><span>${hasbg ? 'Change background' : 'Add background picture'}</span></button>
+      </div>
+      <div class="pref-custom"><label for="customcolour"><b>Choose your own colour</b><br><small class="muted">Pick any colour for your theme.</small></label><input type="color" id="customcolour" value="${/^#[0-9a-f]{6}$/i.test(lsGet('customColor','#2563EB')) ? lsGet('customColor','#2563EB') : '#2563EB'}" aria-label="Choose a custom theme colour"></div>
+      <input type="file" id="bgfile" accept="image/*" hidden>
+      <div class="pref-bgrow"><span class="muted small">${hasbg ? 'Your background picture is active.' : 'Background picture is optional and stays on this device.'}</span><button type="button" class="btn s ghost" id="bgrm" data-act="bgremove" data-free="1" ${hasbg ? '' : 'hidden'}>Remove picture</button></div>
+      <div class="pref-reset"><button type="button" class="btn ghost s" data-act="prefreset" data-free="1">Restore default appearance</button></div>
+    </details>`;
 }
 export const dsToggleHtml = () => `<label class="dsmini"><input type="checkbox" data-pref="datasaver" aria-label="Data saver" ${dataSaver() ? 'checked' : ''}><span>Data saver</span></label>`;
 
@@ -105,8 +136,13 @@ const SETTERS = {
 document.addEventListener('change', async (e) => {
   const i = e.target; if (!i || !i.dataset) return;
   if (i.dataset.pref && SETTERS[i.dataset.pref]) { SETTERS[i.dataset.pref](i.checked); return; }
+  if (i.id === 'customcolour') {
+    lsSet('customColor', i.value); lsSet('theme', 'custom'); applyPrefs();
+    mark('.topt', 'v', 'custom'); const n = $('#themenow'); if (n) n.textContent = 'My colour';
+    return;
+  }
   if (i.id === 'bgfile' && i.files && i.files[0]) {
-    try { const d = await pickBg(i.files[0]); lsSet('bgimg', d); if (lsGet('bgimg', null) !== d) throw new Error('This device has no room to keep that picture. Try a smaller one.'); applyPrefs(); const r = $('#bgrm'); if (r) r.hidden = false; toast('Background set'); }
+    try { const d = await pickBg(i.files[0]); lsSet('bgimg', d); if (lsGet('bgimg', null) !== d) throw new Error('This device has no room to keep that picture. Try a smaller one.'); applyPrefs(); const r = $('#bgrm'); if (r) r.hidden = false; const add = $('.bgadd span'); if (add) add.textContent = 'Change background'; toast('Background set'); }
     catch (err) { toast(err.message || 'Could not use that picture', 'err'); }
     i.value = '';
   }
@@ -115,4 +151,11 @@ document.addEventListener('toggle', (e) => { if (e.target && e.target.id === 'fo
 acts.font = (el) => { lsSet('font', el.dataset.v); applyPrefs(); mark('.fopt', 'v', el.dataset.v); const n = $('#fontnow'); if (n) n.textContent = $('span', el).textContent; };
 acts.theme = (el) => { lsSet('theme', el.dataset.v); applyPrefs(); mark('.topt', 'v', el.dataset.v); const n = $('#themenow'); if (n) n.textContent = $('span', el).textContent; };
 acts.ts = (el) => { lsSet('ts', el.dataset.v); applyPrefs(); mark('#tschips .chip', 'v', el.dataset.v); };
-acts.bgremove = () => { lsSet('bgimg', null); applyPrefs(); const r = $('#bgrm'); if (r) r.hidden = true; toast('Background removed'); };
+acts.bgpick = () => { const i = $('#bgfile'); if (i) i.click(); };
+acts.bgremove = () => { lsSet('bgimg', null); applyPrefs(); const r = $('#bgrm'); if (r) r.hidden = true; const add = $('.bgadd span'); if (add) add.textContent = 'Add background picture'; toast('Background removed'); };
+acts.prefreset = () => {
+  lsSet('font', 'default'); lsSet('theme', 'recommended');
+  lsSet('customColor', '#2563EB'); lsSet('ts', 'm');
+  lsSet('bgimg', null); lsSet('eye', false);
+  applyPrefs(); import('./core.js').then((c) => c.rerender()); toast('Default appearance restored');
+};
