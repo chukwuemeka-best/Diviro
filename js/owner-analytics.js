@@ -14,7 +14,9 @@ addRoute('/owner/analytics', async () => {
       <div class="sec">User breakdown</div><div class="stats">
         ${tile(stats.registered_accounts, 'Registered accounts')}
         ${tile(stats.anonymous_devices, 'Anonymous devices')}
-        ${tile(stats.device_opens, 'App opens')}
+        ${tile(stats.device_opens, 'All-time app opens')}
+        ${tile(stats.opens_today, 'App opens today')}
+        ${tile(stats.devices_today, 'Devices active today')}
         ${tile(stats.devices_seen, 'Devices recorded')}
       </div>
       <div class="sec">Schools and accounts</div><div class="stats">
