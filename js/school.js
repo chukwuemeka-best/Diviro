@@ -118,7 +118,7 @@ acts.opensaved = async (el) => { await openOffline(el.dataset.id); };
 // ----- Showcase -----
 const TYPES = ['Story', 'Poem', 'Art', 'Science', 'Project', 'Sports', 'Other'];
 const liked = () => lsGet('liked', {});
-const postCard = (p, canDel) => `<div class="card post" data-id="${esc(p.id)}">${p.image_path ? `<img class="pimg" data-path="${esc(p.image_path)}" alt="" loading="lazy">` : ''}<div class="row" style="margin-top:${p.image_path ? 10 : 0}px">${p.author_avatar_path ? `<img class="ava aimg" data-path="${esc(p.author_avatar_path)}" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:50%">` : `<span class="ava">${esc(initials(p.author_name))}</span>`}<div class="grow"><b>${esc(shortName(p.author_name))}</b><br><small class="muted">${esc(p.type)} · ${ago(p.created_at)}</small></div></div><h4 style="margin:10px 0 4px">${esc(p.title)}</h4><p class="small" style="white-space:pre-wrap;margin:0">${esc(p.body)}</p><div class="row" style="margin-top:12px"><button class="btn s ${liked()[p.id] ? 'soft' : 'ghost'}" data-act="like" data-id="${esc(p.id)}">${ic('heart', 16)} <span>${p.likes || 0}</span></button><button class="btn s ghost" data-act="comments" data-id="${esc(p.id)}">${ic('users', 16)} Comments</button><button class="btn s ghost" data-act="report" data-id="${esc(p.id)}">${ic('flag', 16)} Report</button>${canDel ? `<button class="btn s ghost" data-act="delpost" data-id="${esc(p.id)}">${ic('trash', 16)}</button>` : ''}</div></div>`;
+const postCard = (p, canDel) => `<div class="card post" data-id="${esc(p.id)}">${p.image_path ? `<img class="pimg" data-path="${esc(p.image_path)}" alt="" loading="lazy">` : ''}<div class="row" style="margin-top:${p.image_path ? 10 : 0}px"><span class="ava">${esc(initials(p.author_name))}</span><div class="grow"><b>${esc(shortName(p.author_name))}</b><br><small class="muted">${esc(p.type)} · ${ago(p.created_at)}</small></div></div><h4 style="margin:10px 0 4px">${esc(p.title)}</h4><p class="small" style="white-space:pre-wrap;margin:0">${esc(p.body)}</p><div class="row" style="margin-top:12px"><button class="btn s ${liked()[p.id] ? 'soft' : 'ghost'}" data-act="like" data-id="${esc(p.id)}">${ic('heart', 16)} <span>${p.likes || 0}</span></button><button class="btn s ghost" data-act="comments" data-id="${esc(p.id)}">${ic('users', 16)} Comments</button><button class="btn s ghost" data-act="report" data-id="${esc(p.id)}">${ic('flag', 16)} Report</button>${canDel ? `<button class="btn s ghost" data-act="delpost" data-id="${esc(p.id)}">${ic('trash', 16)}</button>` : ''}</div></div>`;
 addRoute('/showcase', async () => {
   if (!sel) return needSchool();
   const posts = await api.from('projects').select('*').eq('school_id', sel.id).eq('hidden', false).order('created_at', false).limit(100);
@@ -131,29 +131,7 @@ addRoute('/showcase', async () => {
     after: loadPostImages,
   };
 });
-export async function loadPostImages() {
-  const images = $('img.pimg, img.aimg');
-  await Promise.all(images.map(async (im) => {
-    const path = im.dataset.path;
-    if (!path) return;
-    const key = new Request(location.origin + '/__diviro_media__/' + encodeURIComponent(path));
-    try {
-      const cache = 'caches' in window ? await caches.open('diviro-media-v1') : null;
-      const saved = cache ? await cache.match(key) : null;
-      if (saved) { im.src = URL.createObjectURL(await saved.blob()); return; }
-      const url = await api.fileUrl(path);
-      const response = await fetch(url);
-      if (!response.ok) throw new Error('Image unavailable');
-      const blob = await response.blob();
-      if (cache) await cache.put(key, new Response(blob, { headers: { 'Content-Type': blob.type || 'image/jpeg' } }));
-      im.src = URL.createObjectURL(blob);
-    } catch (_) {
-      // If this device has a cached copy, it stays available offline; otherwise retain the initials fallback.
-      if (im.classList.contains('aimg')) im.replaceWith(Object.assign(document.createElement('span'), { className: 'ava', textContent: '?' }));
-      else im.remove();
-    }
-  }));
-}
+export async function loadPostImages() { for (const im of $$('img.pimg')) { api.fileUrl(im.dataset.path).then((u) => { im.src = u; }).catch(() => { im.remove(); }); } }
 acts.like = async (el) => {
   const id = el.dataset.id; const l = liked(); if (l[id]) { toast('You already liked this'); return; }
   const n = await api.rpc('like_project', { p_project: id, p_device: deviceId() }); l[id] = 1; lsSet('liked', l);
@@ -169,7 +147,7 @@ forms.newpost = async (f, d) => {
   let up = null; const file = f.img.files[0];
   if (file) { const c = await api.compressImage(file); up = await api.uploadFile(c, { school_id: sel.id, kind: 'project' }); }
   if (!d.body.trim() && !up) throw new Error('Write something or add a picture.');
-  await api.from('projects').insert({ school_id: sel.id, author_id: me.user.id, author_name: me.profile.full_name, title: d.title.trim(), type: d.type, body: d.body.trim(), image_path: up ? up.path : null, image_bytes: up ? up.bytes : 0, author_avatar_path: me.profile.avatar_path || null });
+  await api.from('projects').insert({ school_id: sel.id, author_id: me.user.id, author_name: me.profile.full_name, title: d.title.trim(), type: d.type, body: d.body.trim(), image_path: up ? up.path : null, image_bytes: up ? up.bytes : 0 });
   closeSheet(); toast('Posted!'); rerender();
 };
 
