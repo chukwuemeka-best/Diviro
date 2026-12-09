@@ -52,7 +52,7 @@ Deno.serve(async (req: Request) => {
 
     const response = await fetch(url, {
       headers: { Accept: "application/json", "User-Agent": "Diviro-Public-Library/1.0" },
-      signal: AbortSignal.timeout(9000),
+      signal: AbortSignal.timeout(4500),
     });
     if (!response.ok) {
       return reply({ error: "CATALOGUE_UNAVAILABLE", message: "The public-book catalogue is temporarily unavailable. Please try again." }, 502);
@@ -69,7 +69,7 @@ Deno.serve(async (req: Request) => {
         language: (book.languages || []).join(", "),
         downloads: Number(book.download_count || 0),
         // Return the direct HTML reading file so readers can open the text without an account or extra catalogue step.
-        url: String(formats["text/html; charset=utf-8"] || formats["text/html"]),
+        url: String((book.formats || {})["text/html; charset=utf-8"] || (book.formats || {})["text/html"] || ""),
         source: "Project Gutenberg",
       }));
 
@@ -85,7 +85,7 @@ Deno.serve(async (req: Request) => {
     const timeout = error instanceof DOMException && error.name === "TimeoutError";
     return reply({
       error: timeout ? "CATALOGUE_TIMEOUT" : "SEARCH_FAILED",
-      message: timeout ? "The public-book catalogue took too long to respond. Please try again." : "The public-book search could not be completed. Please try again.",
+      message: timeout ? "Search is temporarily unavailable. Please try again." : "Search could not be completed. Please try again.",
     }, 502);
   }
 });
