@@ -13,7 +13,7 @@ const bookRows = (rows, query) => {
     return;
   }
   out.innerHTML = `<p class="muted small">${rows.length} available book${rows.length === 1 ? '' : 's'} · “${esc(query)}”</p><div class="card" style="padding:0;overflow:hidden">${rows.map((b) => `
-    <div class="li" style="padding:14px"><span class="ava">${ic('book-open',19)}</span><span class="grow" style="min-width:0"><b>${esc(b.title || 'Untitled')}</b><br><small class="muted">${esc(b.author || 'Author unknown')}${b.language ? ' · ' + esc(b.language) : ''}</small></span><a class="btn s" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">Read</a></div>`).join('')}</div>`;
+    <div class="li" style="padding:14px"><span class="ava">${ic('book-open',19)}</span><span class="grow" style="min-width:0"><b>${esc(b.title || 'Untitled')}</b><br><small class="muted">${esc(b.author || 'Author unknown')}${b.language ? ' · ' + esc(b.language) : ''}${b.source ? ' · ' + esc(b.source) : ''}</small></span><a class="btn s" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">Read</a></div>`).join('')}</div>`;
 };
 async function searchPublicBooks(raw) {
   const query = String(raw || '').trim();
@@ -32,7 +32,7 @@ async function searchPublicBooks(raw) {
     bookRows(rows, query);
   } catch (_) {
     if (id !== activeRequest) return;
-    out.innerHTML = `<div class="empty">${ic('wifi-off',28)}<h3>Search unavailable</h3><p class="muted">Please check your connection and try again.</p><button class="btn s" data-act="libretry" data-q="${esc(query)}">Retry</button></div>`;
+    out.innerHTML = `<div class="empty">${ic('wifi-off',28)}<h3>Book catalogues unavailable</h3><p class="muted">The public catalogues did not respond. Your school library is still available. Please try again.</p><button class="btn s" data-act="libretry" data-q="${esc(query)}">Retry</button></div>`;
   }
 }
 function schoolItemRow(item) {
