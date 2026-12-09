@@ -83,13 +83,13 @@ forms.sendreq = async (f, d) => { await api.rpc('submit_request', { p_kind: d.ki
 
 // ---------- library sources ----------
 export async function sourcesBox(admin) {
-  let src = []; try { src = await api.from('library_sources').select('*').eq('enabled', true).limit(50); } catch (_) { return ''; }
+  let src = []; try { src = await api.from('library_sources').public().select('*').eq('enabled', true).limit(50); } catch (_) { return ''; }
   const mine = src.filter((s) => !s.school_id || (sel && s.school_id === sel.id));
   if (!mine.length && !admin) return '';
   return `<div class="sec">Search other libraries</div><div class="card">${mine.map((s) => `<div class="li"><span class="grow"><b>${esc(s.name)}</b></span><button class="btn s" data-act="srcopen" data-id="${esc(s.id)}">Search</button>${admin && s.school_id ? `<button class="btn s ghost" data-act="srcdel" data-id="${esc(s.id)}">${ic('trash', 16)}</button>` : ''}</div>`).join('') || '<p class="muted small">No library connected yet.</p>'}${admin ? `<button class="btn s ghost" data-act="srcadd" style="margin-top:8px">${ic('plus', 16)} Connect a library</button>` : ''}</div><div id="srcout"></div>`;
 }
 let SRC = [];
-acts.srcopen = async (el) => { try { SRC = await api.from('library_sources').select('*').eq('id', el.dataset.id).limit(1); } catch (_) { return; } const s = SRC[0]; if (!s) return; sheet(`<h3>${esc(s.name)}</h3><form data-form="srcsearch"><input type="hidden" name="id" value="${esc(s.id)}"><label class="fld">Search<input class="in" name="q" required maxlength="80"></label><button class="btn block" type="submit">Search</button></form><div id="srcres" style="margin-top:12px"></div>`); };
+acts.srcopen = async (el) => { try { SRC = await api.from('library_sources').public().select('*').eq('id', el.dataset.id).limit(1); } catch (_) { return; } const s = SRC[0]; if (!s) return; sheet(`<h3>${esc(s.name)}</h3><form data-form="srcsearch"><input type="hidden" name="id" value="${esc(s.id)}"><label class="fld">Search<input class="in" name="q" required maxlength="80"></label><button class="btn block" type="submit">Search</button></form><div id="srcres" style="margin-top:12px"></div>`); };
 forms.srcsearch = async (f, d) => {
   const s = SRC.find((x) => x.id === d.id); const out = $('#srcres');
   if (!s || !out) return;
