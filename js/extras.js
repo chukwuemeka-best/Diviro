@@ -93,14 +93,14 @@ acts.srcopen = async (el) => { try { SRC = await api.from('library_sources').sel
 forms.srcsearch = async (f, d) => {
   const s = SRC.find((x) => x.id === d.id); const out = $('#srcres');
   if (!s || !out) return;
-  out.innerHTML = '<p class="muted">Searching…</p>';
+  out.innerHTML = '<p class="muted">Searching securely…</p>';
   try {
-    const result = await api.fn('library-search', { source_id: s.id, query: d.q.trim() });
+    const result = await api.fn('library-search', { source_id: s.id, query: d.q });
     const rows = parseBooks(result && result.data ? result.data : {});
-    out.innerHTML = rows.length ? rows.map((x) => `<div class="li"><span class="grow" style="min-width:0;overflow-wrap:anywhere"><b>${esc(x.t)}</b>${x.a ? `<br><small class="muted">${esc(x.a)}</small>` : ''}</span><a class="btn s" href="${esc(x.l)}" target="_blank" rel="noopener">Open</a></div>`).join('') : '<p class="muted">No books matched that search.</p>';
+    out.innerHTML = rows.length ? rows.map((x) => `<div class="li"><span class="grow" style="min-width:0;overflow-wrap:anywhere"><b>${esc(x.t)}</b>${x.a ? `<br><small class="muted">${esc(x.a)}</small>` : ''}</span><a class="btn s" href="${esc(x.l)}" target="_blank" rel="noopener">Open</a></div>`).join('') : '<p class="muted">No books matched that search. Try a different title or author.</p>';
   } catch (e) {
     const message = e && e.message ? e.message : 'The search could not be completed.';
-    out.innerHTML = `<p class="muted">${esc(message)}</p>`;
+    out.innerHTML = `<p class="muted">${esc(message)}</p><p class="muted small">If this keeps happening, please try again later.</p>`;
   }
 };
 export function parseBooks(j) {
