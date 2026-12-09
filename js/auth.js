@@ -127,7 +127,7 @@ addRoute('/account', async () => {
   if (!me.user) return { title: 'Account', html: `<div class="card"><h3>You are reading as a guest</h3><p class="muted">${sel ? 'School: <b>' + esc(sel.name) + '</b>. ' : ''}Reading needs no account. An account lets you post projects and comment.</p><div class="row"><a class="btn" href="#/signin">Sign in</a><a class="btn ghost" href="#/signup">Create account</a><a class="btn ghost" href="#/schools">Change school</a></div></div>${prefs}${tail}`, after };
   const p = me.profile;
   return {
-    title: 'Account', after, html: `<div class="card"><div class="row"><span id="account-avatar">${myAvatar(p ? p.full_name : me.user.email, 64)}</span><div class="grow"><h3>${esc(p ? p.full_name : me.user.email)}</h3><small class="muted">${esc(me.user.email)}</small><br>${p ? `<span class="pill">${esc(p.role)}</span> ` : ''}${me.owner ? '<span class="pill ok">DIVIRO owner</span>' : ''}${me.school ? `<br><small class="muted">${esc(me.school.name)}</small>` : ''}</div></div><div class="row" style="margin-top:12px"><label class="btn s ghost" style="cursor:pointer">${ic('cam', 16)} ${lsGet('avatar') ? 'Change photo' : 'Add a photo'}<input type="file" accept="image/*" id="avfile" hidden></label>${lsGet('avatar') ? '<button class="btn s ghost" data-act="avremove">Remove photo</button>' : ''}</div><p class="muted small" style="margin:8px 0 0">Your photo is kept on this device, like WhatsApp, so it shows even without internet.</p></div>
+    title: 'Account', after, html: `<div class="card"><div class="row"><span id="account-avatar">${myAvatar(p ? p.full_name : me.user.email, 64, me.user.id)}</span><div class="grow"><h3>${esc(p ? p.full_name : me.user.email)}</h3><small class="muted">${esc(me.user.email)}</small><br>${p ? `<span class="pill">${esc(p.role)}</span> ` : ''}${me.owner ? '<span class="pill ok">DIVIRO owner</span>' : ''}${me.school ? `<br><small class="muted">${esc(me.school.name)}</small>` : ''}</div></div><div class="row" style="margin-top:12px"><label class="btn s ghost" style="cursor:pointer">${ic('cam', 16)} ${(p && p.avatar_path) || lsGet('avatar:' + me.user.id) ? 'Change photo' : 'Add a photo'}<input type="file" accept="image/*" id="avfile" hidden></label>${(p && p.avatar_path) || lsGet('avatar:' + me.user.id) ? '<button class="btn s ghost" data-act="avremove">Remove photo</button>' : ''}</div><p class="muted small" style="margin:8px 0 0">Your photo is saved to your account and can be seen with your name on posts. A copy stays on this device for offline viewing.</p></div>
     ${p ? `<div class="sec">My details</div><form class="card" data-form="profile">${fld('Full name', 'name', { val: p.full_name })}${fld('Phone or WhatsApp (optional)', 'phone', { type: 'tel', val: p.phone, req: false })}<button class="btn s" type="submit">Save</button></form>` : `<div class="banner warn">${ic('alert')}<div>Your account does not belong to a school yet. <a href="#/onboard">Choose your school</a></div></div>`}
     <div class="sec">Password</div><form class="card" data-form="pw">${fld('New password', 'password', { type: 'password', auto: 'new-password', attrs: 'minlength="6"' })}<button class="btn s ghost" type="submit">Change password</button></form>
     ${prefs}${tail}<div class="sec">Sign out or delete</div><div class="card"><div class="row"><button class="btn ghost" data-act="signout">${ic('logout', 18)} Sign out</button><button class="btn danger" data-act="delacct">${ic('trash', 18)} Delete my account</button></div><p class="muted small" style="margin-top:10px">Deleting removes your login, your details and your Showcase posts for good.</p></div>`,
@@ -173,8 +173,8 @@ async function loadMyAvatar() {
     if (!response.ok) throw new Error('Photo unavailable');
     const blob = await response.blob();
     const data = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(blob); });
-    lsSet('avatar', data);
-    const slot = $('#account-avatar'); if (slot) slot.innerHTML = myAvatar(me.profile.full_name, 64);
+    lsSet('avatar:' + me.user.id, data);
+    const slot = $('#account-avatar'); if (slot) slot.innerHTML = myAvatar(me.profile.full_name, 64, me.user.id);
   } catch (_) { /* Keep the previously cached photo visible offline. */ }
 }
 document.addEventListener('change', async (e) => {
@@ -183,24 +183,28 @@ document.addEventListener('change', async (e) => {
   const file = i.files[0];
   try {
     if (!me.user) throw new Error('Sign in to save a profile photo.');
-    if (!/^image\\/(jpeg|png|webp)$/i.test(file.type)) throw new Error('Choose a JPG, PNG or WebP image.');
+    if (!/^image\\/(jpe?g|png|webp)$/i.test(file.type)) throw new Error('Choose a JPG, PNG or WebP image.');
     if (file.size > 8 * 1024 * 1024) throw new Error('Choose an image smaller than 8 MB.');
-    await setAvatarFile(file);
+    const avatarData = await setAvatarFile(file);
     const compressed = await api.compressImage(file, 512, 0.78);
     const uploaded = await api.uploadFile(compressed, { kind: 'general' });
     await api.from('profiles').update({ avatar_path: uploaded.path }).eq('id', me.user.id);
+    lsSet('avatar:' + me.user.id, avatarData);
+    try { await api.from('projects').update({ author_avatar_path: uploaded.path }).eq('author_id', me.user.id); }
+    catch (_) { toast('Your account photo was saved. Some older posts may need refreshing.', 'err'); }
     await loadMe();
     toast('Profile photo updated');
     rerender();
   } catch (err) {
-    toast(err.message || 'Could not upload photo. Your device copy is still saved.', 'err');
+    toast(err.message || 'Could not upload photo. Please check your connection and try again.', 'err');
   }
   i.value = '';
 });
 acts.avremove = async () => {
   try {
     if (me.user && me.profile && me.profile.avatar_path) await api.from('profiles').update({ avatar_path: null }).eq('id', me.user.id);
-    lsSet('avatar', null);
+    if (me.user) lsSet('avatar:' + me.user.id, null);
+    if (me.user) { try { await api.from('projects').update({ author_avatar_path: null }).eq('author_id', me.user.id); } catch (_) { toast('Your account photo was removed. Some older posts may need refreshing.', 'err'); } }
     await loadMe();
     toast('Photo removed');
     rerender();
