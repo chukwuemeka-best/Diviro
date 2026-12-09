@@ -1,70 +1,99 @@
-// DIVIRO public online library.
+// DIVIRO Library: each school's own uploaded collection plus public online books.
 import * as api from './api.js';
-import { addRoute } from './core.js';
-import { esc, ic, acts, forms, $ } from './ui.js';
+import { addRoute, sel, isStaff, me, go, rerender } from './core.js';
+import { esc, ic, acts, forms, toast, $, confirmBox } from './ui.js';
 
 let activeRequest = 0;
-const cache = new Map();
-function showResults(rows, query) {
-  const out = $('#library-results');
+const searchCache = new Map();
+const bookRows = (rows, query) => {
+  const out = $('#public-library-results');
   if (!out) return;
   if (!rows.length) {
-    out.innerHTML = `<div class="empty">${ic('book-open', 30)}<h3>No matching books</h3><p class="muted">Try another title, author or subject.</p></div>`;
+    out.innerHTML = `<div class="empty">${ic('book-open',28)}<h3>No matching books</h3><p class="muted">Try another title, author or subject.</p></div>`;
     return;
   }
   out.innerHTML = `<p class="muted small">${rows.length} available book${rows.length === 1 ? '' : 's'} · “${esc(query)}”</p><div class="card" style="padding:0;overflow:hidden">${rows.map((b) => `
-    <div class="li" style="padding:14px">
-      <span class="ava">${ic('book-open',19)}</span>
-      <span class="grow" style="min-width:0">
-        <b>${esc(b.title || 'Untitled')}</b><br>
-        <small class="muted">${esc(b.author || 'Author unknown')}${b.language ? ' · ' + esc(b.language) : ''}</small>
-      </span>
-      <a class="btn s" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">Read</a>
-    </div>`).join('')}</div>`;
-}
-async function searchBooks(raw) {
+    <div class="li" style="padding:14px"><span class="ava">${ic('book-open',19)}</span><span class="grow" style="min-width:0"><b>${esc(b.title || 'Untitled')}</b><br><small class="muted">${esc(b.author || 'Author unknown')}${b.language ? ' · ' + esc(b.language) : ''}</small></span><a class="btn s" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">Read</a></div>`).join('')}</div>`;
+};
+async function searchPublicBooks(raw) {
   const query = String(raw || '').trim();
-  const out = $('#library-results');
+  const out = $('#public-library-results');
   if (!out) return;
-  if (query.length < 2) {
-    out.innerHTML = '<div class="empty"><p>Enter at least two characters.</p></div>';
-    return;
-  }
+  if (query.length < 2) { out.innerHTML = '<div class="empty"><p>Enter at least two characters.</p></div>'; return; }
   const key = query.toLowerCase();
-  const requestId = ++activeRequest;
-  if (cache.has(key)) { showResults(cache.get(key), query); return; }
+  const id = ++activeRequest;
+  if (searchCache.has(key)) { bookRows(searchCache.get(key), query); return; }
   out.innerHTML = '<div class="empty"><span class="spinner"></span><p class="muted">Searching books…</p></div>';
   try {
-    const data = await api.http('/functions/v1/library-search', {
-      method: 'POST', auth: false, body: { query },
-    });
-    if (requestId !== activeRequest) return;
-    const rows = Array.isArray(data?.results) ? data.results : [];
-    cache.set(key, rows);
-    showResults(rows, query);
-  } catch (error) {
-    if (requestId !== activeRequest) return;
-    out.innerHTML = `<div class="empty">${ic('wifi-off',30)}<h3>Could not load books</h3><p class="muted">Check your connection and try again.</p><button class="btn s" data-act="libretry" data-q="${esc(query)}">Retry</button></div>`;
+    const data = await api.http('/functions/v1/library-search', { method: 'POST', auth: false, body: { query } });
+    if (id !== activeRequest) return;
+    const rows = Array.isArray(data?.results) ? data.results.filter((x) => /^https:\/\//i.test(x.url || '')) : [];
+    searchCache.set(key, rows);
+    bookRows(rows, query);
+  } catch (_) {
+    if (id !== activeRequest) return;
+    out.innerHTML = `<div class="empty">${ic('wifi-off',28)}<h3>Search unavailable</h3><p class="muted">Please check your connection and try again.</p><button class="btn s" data-act="libretry" data-q="${esc(query)}">Retry</button></div>`;
   }
 }
-addRoute('/library', async () => ({
-  title: 'Library',
-  wide: true,
-  html: `<div class="hero">
-    <small>DIVIRO</small>
-    <h2>Library</h2>
-    <p>Find books to read.</p>
-  </div>
-  <form data-form="libsearch" class="card">
-    <label class="fld" for="libq">Search books</label>
-    <div class="row">
-      <input class="in grow" id="libq" name="q" type="search" minlength="2" maxlength="80" placeholder="Title, author or subject" autocomplete="off" required>
-      <button class="btn" type="submit">${ic('search',17)} Search</button>
-    </div>
-  </form>
-  <div id="library-results" aria-live="polite">
-    <div class="empty">${ic('book-open',32)}<h3>Search the library</h3><p class="muted">Books you can open directly will appear here.</p></div>
-  </div>`,
-}));
-forms.libsearch = async (_form, data) => searchBooks(data.q);
-acts.libretry = async (el) => searchBooks(el.dataset.q || '');
+function schoolItemRow(item) {
+  const source = item.source_url && /^https:\/\//i.test(item.source_url);
+  const href = source ? item.source_url : '';
+  const label = item.kind || 'Document';
+  return `<div class="li" style="align-items:center"><span class="ava">${ic('file-text',19)}</span><span class="grow" style="min-width:0"><b>${esc(item.title)}</b><br><small class="muted">${esc(label)} · ${item.file_bytes ? Math.max(1,Math.round(item.file_bytes/1024))+' KB · ' : ''}${new Date(item.created_at).toLocaleDateString()}</small></span>${href ? `<a class="btn s" href="${esc(href)}" target="_blank" rel="noopener noreferrer">Open</a>` : item.file_path ? `<button class="btn s" data-act="schoollibopen" data-path="${esc(item.file_path)}">Open</button>` : ''}${isStaff() ? `<button class="btn s ghost" data-act="schoollibdelete" data-id="${esc(item.id)}">${ic('trash',15)}</button>` : ''}</div>`;
+}
+addRoute('/library', async () => {
+  const schoolItems = sel ? await api.from('library_items').select('*').eq('school_id', sel.id).order('created_at', false).limit(300).catch(() => []) : [];
+  return {
+    title: 'Library', wide: true,
+    html: `<div class="hero"><small>${sel ? esc(sel.name) : 'DIVIRO'}</small><h2>Library</h2><p>Books and learning resources.</p></div>
+    ${sel ? `<section class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0">School Library</h3><small class="muted">Resources shared by your school</small></div>${isStaff() ? `<button class="btn s" data-act="schoollibform">${ic('plus',16)} Add resource</button>` : ''}</div>
+      <div id="school-library-list" style="margin-top:8px">${schoolItems.length ? schoolItems.map(schoolItemRow).join('') : `<div class="empty">${ic('library',28)}<h3>No school resources yet</h3><p class="muted">${isStaff() ? 'Add books and learning materials for your students.' : 'Your school has not added any resources yet.'}</p></div>`}</div></section>` : ''}
+    <section class="card"><h3 style="margin:0 0 4px">Public Books</h3><p class="muted small" style="margin:0 0 12px">Search free books that open directly online.</p>
+      <form data-form="libsearch"><label class="fld" for="libq">Search by title, author or subject</label><div class="row"><input class="in grow" id="libq" name="q" type="search" minlength="2" maxlength="80" placeholder="Title, author or subject" autocomplete="off" required><button class="btn" type="submit">${ic('search',17)} Search</button></div></form>
+      <div id="public-library-results" aria-live="polite"><div class="empty">${ic('book-open',28)}<h3>Find a book</h3><p class="muted">Search the public catalogue.</p></div></div>
+    </section>`,
+  };
+});
+forms.libsearch = async (_form, data) => searchPublicBooks(data.q);
+acts.libretry = async (el) => searchPublicBooks(el.dataset.q || '');
+acts.schoollibform = () => {
+  if (!isStaff() || !sel) return;
+  const view = $('#view');
+  if (!view) return;
+  const existing = $('#school-library-upload');
+  if (existing) { existing.scrollIntoView({behavior:'smooth'}); return; }
+  const wrap = document.createElement('section');
+  wrap.id = 'school-library-upload';
+  wrap.className = 'card';
+  wrap.innerHTML = `<form data-form="schoollibupload"><h3>Add to School Library</h3><label class="fld">Resource title<input class="in" name="title" required minlength="3" maxlength="120" placeholder="Book or resource title"></label><label class="fld">Resource type<select class="in" name="kind"><option>Book</option><option>Textbook</option><option>Past Questions</option><option>Reference</option><option>Document</option></select></label><label class="fld">Upload file (optional)<input class="in" name="file" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,image/*"></label><label class="fld">Or direct HTTPS link<input class="in" name="url" type="url" placeholder="https://…"></label><p class="muted small">Add a file or a direct link. School uploads count towards the school's storage allowance.</p><div class="row"><button class="btn" type="submit">Save resource</button><button class="btn ghost" type="button" data-act="schoollibcancel">Cancel</button></div><div class="bar" id="schoollibbar" hidden><i></i></div></form>`;
+  view.prepend(wrap);
+  wrap.scrollIntoView({behavior:'smooth'});
+};
+acts.schoollibcancel = () => $('#school-library-upload')?.remove();
+forms.schoollibupload = async (f, d) => {
+  if (!isStaff() || !sel) throw new Error('Only school staff can add library resources.');
+  const file = f.file.files[0] || null;
+  const url = String(d.url || '').trim();
+  if (!file && !url) throw new Error('Choose a file or enter a direct link.');
+  if (url && !/^https:\/\//i.test(url)) throw new Error('Please enter a secure HTTPS link.');
+  if (file && file.size > 25 * 1048576) throw new Error('This file is over 25 MB.');
+  let up = null;
+  if (file) {
+    const bar = $('#schoollibbar'); if (bar) bar.hidden = false;
+    up = await api.uploadFile(file, { school_id: sel.id, kind: 'library', onProgress: (p) => { if (bar?.firstElementChild) bar.firstElementChild.style.width = Math.round(p*100)+'%'; } });
+  }
+  await api.from('library_items').insert({ school_id: sel.id, title: d.title.trim(), kind: d.kind || 'Book', source_url: url || null, file_path: up?.path || null, file_bytes: up?.bytes || 0, created_by: me.user.id });
+  toast('Added to the School Library.');
+  rerender();
+};
+acts.schoollibopen = async (el) => {
+  const w = window.open('', '_blank');
+  try { const url = await api.fileUrl(el.dataset.path); if (w) w.location = url; else location.href = url; }
+  catch (e) { if (w) w.close(); throw e; }
+};
+acts.schoollibdelete = async (el) => {
+  if (!(await confirmBox({title:'Remove this resource?',ok:'Remove',danger:true}))) return;
+  await api.from('library_items').del().eq('id',el.dataset.id);
+  toast('Resource removed.');
+  rerender();
+};
