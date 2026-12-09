@@ -15,7 +15,7 @@ Deno.serve(async (req: Request) => {
   if (!auth.startsWith("Bearer ")) return json(401, { error: "Authentication required" });
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return json(400, { error: "Invalid request" }); }
-  if (body.action === "track") {
+  if (body.action === "count") {
     const device = String(body.device_id || "");
     const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     if (!uuid.test(device)) return json(400, { error: "Invalid device identifier" });
