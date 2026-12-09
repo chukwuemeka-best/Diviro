@@ -42,7 +42,7 @@ html.datasaver *,html.datasaver *::before,html.datasaver *::after{animation:none
 .tmsg.calm{background:#1E3A5F;font-weight:600}
 
 /* own background picture: faint, fixed, behind everything; cards stay solid so text stays readable */
-html.hasbg body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--bgimg) center/cover no-repeat;opacity:.16}
+html.hasbg body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--bgimg) center/cover no-repeat;opacity:.28}
 @media print{html.hasbg body::before{display:none}}
 
 
