@@ -57,10 +57,8 @@ async function searchGutenberg(query: string, cutoff: number) {
 
 async function searchOpenLibrary(query: string) {
   const url = new URL("https://openlibrary.org/search.json");
-  url.searchParams.set("q", query);
+  url.searchParams.set("q", query + " AND ebook_access:public AND public_scan_b:true");
   url.searchParams.set("fields", "key,title,author_name,language,ebook_access,public_scan_b,ia");
-  url.searchParams.set("ebook_access", "public");
-  url.searchParams.set("public_scan_b", "true");
   url.searchParams.set("limit", "30");
   const response = await fetch(url, {
     headers: { Accept: "application/json", "User-Agent": "Diviro-Public-Library/1.1 (school learning catalogue)" },
