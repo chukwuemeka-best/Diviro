@@ -81,47 +81,7 @@ export function reqSheet(kind, title, hint) { sheet(`<h3>${esc(title)}</h3><form
 acts.reqopen = (el) => reqSheet(el.dataset.k, el.dataset.t, el.dataset.h);
 forms.sendreq = async (f, d) => { await api.rpc('submit_request', { p_kind: d.kind, p_name: d.name || '', p_contact: d.contact || '', p_message: d.message, p_school: sel ? sel.id : null }); closeSheet(); toast('Sent. Thank you.'); };
 
-// ---------- library sources ----------
-export async function sourcesBox(admin) {
-  let src = []; try { src = await api.from('library_sources').public().select('*').eq('enabled', true).limit(50); } catch (_) { return ''; }
-  const mine = src.filter((s) => !s.school_id || (sel && s.school_id === sel.id));
-  if (!mine.length && !admin) return '';
-  return `<div class="sec">Search other libraries</div><div class="card">${mine.map((s) => `<div class="li"><span class="grow"><b>${esc(s.name)}</b></span><button class="btn s" data-act="srcopen" data-id="${esc(s.id)}">Search</button>${admin && s.school_id ? `<button class="btn s ghost" data-act="srcdel" data-id="${esc(s.id)}">${ic('trash', 16)}</button>` : ''}</div>`).join('') || '<p class="muted small">No library connected yet.</p>'}${admin ? `<button class="btn s ghost" data-act="srcadd" style="margin-top:8px">${ic('plus', 16)} Connect a library</button>` : ''}</div><div id="srcout"></div>`;
-}
-let SRC = [];
-acts.srcopen = async (el) => { try { SRC = await api.from('library_sources').public().select('*').eq('id', el.dataset.id).limit(1); } catch (_) { return; } const s = SRC[0]; if (!s) return; sheet(`<h3>${esc(s.name)}</h3><form data-form="srcsearch"><input type="hidden" name="id" value="${esc(s.id)}"><label class="fld">Search<input class="in" name="q" required maxlength="80"></label><button class="btn block" type="submit">Search</button></form><div id="srcres" style="margin-top:12px"></div>`); };
-forms.srcsearch = async (f, d) => {
-  const s = SRC.find((x) => x.id === d.id); const out = $('#srcres');
-  if (!s || !out) return;
-  out.innerHTML = '<p class="muted">Searching securely…</p>';
-  try {
-    const result = await api.http('/functions/v1/library-search', { method: 'POST', body: { source_id: s.id, query: d.q }, auth: false });
-    const rows = parseBooks(result && result.data ? result.data : {});
-    out.innerHTML = rows.length ? rows.map((x) => `<div class="li"><span class="grow" style="min-width:0;overflow-wrap:anywhere"><b>${esc(x.t)}</b>${x.a ? `<br><small class="muted">${esc(x.a)}</small>` : ''}</span><a class="btn s" href="${esc(x.l)}" target="_blank" rel="noopener">Open</a></div>`).join('') : '<p class="muted">No books matched that search. Try a different title or author.</p>';
-  } catch (e) {
-    const message = e && e.message ? e.message : 'The search could not be completed.';
-    out.innerHTML = `<p class="muted">${esc(message)}</p><p class="muted small">If this keeps happening, please try again later.</p>`;
-  }
-};
-export function parseBooks(j) {
-  const arr = Array.isArray(j) ? j : j.docs || j.results || j.items || [];
-  return arr.slice(0, 30).map((x) => {
-    if (x.volumeInfo) return { t: x.volumeInfo.title, a: (x.volumeInfo.authors || [])[0], l: x.volumeInfo.infoLink || x.volumeInfo.canonicalVolumeLink };
-    if (x.key && String(x.key).startsWith('/works/')) return { t: x.title, a: (x.author_name || [])[0], l: 'https://openlibrary.org' + x.key };
-    if (x.formats && x.id) return { t: x.title, a: x.authors && x.authors[0] ? x.authors[0].name : '', l: 'https://www.gutenberg.org/ebooks/' + x.id };
-    return { t: x.title || x.name || '', a: '', l: x.url || x.link || '' };
-  }).filter((x) => x.t && /^https:\/\//.test(x.l || ''));
-}
-const PRESETS = [['Open Library (millions of books)', 'https://openlibrary.org/search.json?q={q}&limit=20&fields=key,title,author_name'], ['Project Gutenberg (free classic books)', 'https://gutendex.com/books?search={q}'], ['Google Books (book search)', 'https://www.googleapis.com/books/v1/volumes?q={q}&maxResults=20']];
-acts.srcpreset = async (el) => { const p = PRESETS[Number(el.dataset.i)]; await api.from('library_sources').insert({ school_id: me.owner ? null : sel.id, name: p[0], url: p[1] }); toast('Connected'); rerender(); };
-const presetsBox = () => `<div class="card"><h4 style="margin:0 0 6px">One-tap free libraries</h4><p class="muted small">These need no key. Tap to connect.</p>${PRESETS.map((p, i) => `<div class="li"><span class="grow">${esc(p[0])}</span><button class="btn s" data-act="srcpreset" data-i="${i}">Connect</button></div>`).join('')}</div>`;
-acts.srcadd = () => sheet(`<h3>Connect a library</h3>${presetsBox()}<p class="muted small">Or add your own address:</p><form data-form="srcadd"><label class="fld">Name<input class="in" name="name" required maxlength="60"></label><label class="fld">Search address (https). Use {q} where the search words go<input class="in" name="url" type="url" required placeholder="https://example.com/search?q={q}"></label><p class="muted small">The address must return a list with a title and a link for each item.</p><button class="btn block" type="submit">Save</button></form>`);
-forms.srcadd = async (f, d) => { const admin = !me.owner; await api.from('library_sources').insert({ school_id: admin ? sel.id : null, name: d.name.trim(), url: d.url.trim() }); closeSheet(); toast('Connected'); rerender(); };
-acts.srcdel = async (el) => { if (!(await confirmBox({ title: 'Remove this library?', ok: 'Remove', danger: true }))) return; await api.from('library_sources').del().eq('id', el.dataset.id); rerender(); };
-addRoute('/owner/sources', async () => {
-  const list = await api.from('library_sources').select('*').is('school_id', null).limit(100);
-  return { title: 'Library sources', wide: true, html: `<div class="hero"><small>DIVIRO owner</small><h2>Library sources</h2><p>Online libraries every student can search from the Library tab.</p></div>${presetsBox()}<div class="card">${list.map((s) => `<div class="li"><span class="grow" style="min-width:0;overflow-wrap:anywhere"><b>${esc(s.name)}</b><br><small class="muted">${esc(s.url)}</small></span><button class="btn s ghost" data-act="srcdel" data-id="${esc(s.id)}">${ic('trash', 16)}</button></div>`).join('') || '<div class="empty">None yet.</div>'}<button class="btn block" data-act="srcadd">${ic('plus', 18)} Connect a library</button></div>` };
-}, { need: 'owner' });
+// Legacy provider-source manager removed. The public-books catalogue is fixed and stateless.
 
 // ---------- showcase comments ----------
 acts.comments = async (el) => {
