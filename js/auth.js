@@ -123,11 +123,11 @@ export const applyPrefs = applyAll;
 addRoute('/account', async () => {
   const prefs = `<div class="sec">Tools</div><div class="card"><a class="li" href="#/tools/notes" style="text-decoration:none;color:inherit"><span class="ava">${ic('file', 18)}</span><span class="grow"><b>My notes</b><br><small class="muted">Write and print notes on this device</small></span></a><a class="li" href="#/tools/calc" style="text-decoration:none;color:inherit"><span class="ava">${ic('grid', 18)}</span><span class="grow"><b>Calculator</b><br><small class="muted">Scientific calculator</small></span></a></div><div class="sec">Notifications</div><div class="card" id="pushbox"></div>${comfortHtml()}`;
   const tail = `${rateBox()}<div class="sec">Help</div><div class="card"><button class="btn ghost s" data-act="reqopen" data-k="report" data-t="Report a problem" data-h="Tell us what went wrong. We read every message.">Report a problem or send feedback</button></div><div class="sec">Offline</div><div class="card"><p class="muted small">Notes you saved are kept on this device so they open without internet.</p><button class="btn ghost s" data-act="clearoffline">Clear saved notes on this device</button></div><p class="center small muted" style="margin-top:20px">${CFG.SUPPORT_EMAIL || CFG.SUPPORT_PHONE ? 'Help: ' + esc([CFG.SUPPORT_EMAIL, CFG.SUPPORT_PHONE, CFG.SUPPORT_WHATSAPP ? 'WhatsApp ' + CFG.SUPPORT_WHATSAPP : ''].filter(Boolean).join(' · ')) + '<br>' : ''}<a href="#/legal/privacy">Privacy</a> · <a href="#/legal/terms">Terms</a> · <a href="#/diagnose">Check connection</a></p>`;
-  const after = () => { fillPushBox(); loadMyAvatar(); };
+  const after = () => { fillPushBox(); };
   if (!me.user) return { title: 'Account', html: `<div class="card"><h3>You are reading as a guest</h3><p class="muted">${sel ? 'School: <b>' + esc(sel.name) + '</b>. ' : ''}Reading needs no account. An account lets you post projects and comment.</p><div class="row"><a class="btn" href="#/signin">Sign in</a><a class="btn ghost" href="#/signup">Create account</a><a class="btn ghost" href="#/schools">Change school</a></div></div>${prefs}${tail}`, after };
   const p = me.profile;
   return {
-    title: 'Account', after, html: `<div class="card"><div class="row"><span id="account-avatar">${myAvatar(p ? p.full_name : me.user.email, 64)}</span><div class="grow"><h3>${esc(p ? p.full_name : me.user.email)}</h3><small class="muted">${esc(me.user.email)}</small><br>${p ? `<span class="pill">${esc(p.role)}</span> ` : ''}${me.owner ? '<span class="pill ok">DIVIRO owner</span>' : ''}${me.school ? `<br><small class="muted">${esc(me.school.name)}</small>` : ''}</div></div><div class="row" style="margin-top:12px"><label class="btn s ghost" style="cursor:pointer">${ic('cam', 16)} ${lsGet('avatar') ? 'Change photo' : 'Add a photo'}<input type="file" accept="image/*" id="avfile" hidden></label>${lsGet('avatar') ? '<button class="btn s ghost" data-act="avremove">Remove photo</button>' : ''}</div><p class="muted small" style="margin:8px 0 0">Your photo is kept on this device, like WhatsApp, so it shows even without internet.</p></div>
+    title: 'Account', after, html: `<div class="card"><div class="row">${myAvatar(p ? p.full_name : me.user.email, 64)}<div class="grow"><h3>${esc(p ? p.full_name : me.user.email)}</h3><small class="muted">${esc(me.user.email)}</small><br>${p ? `<span class="pill">${esc(p.role)}</span> ` : ''}${me.owner ? '<span class="pill ok">DIVIRO owner</span>' : ''}${me.school ? `<br><small class="muted">${esc(me.school.name)}</small>` : ''}</div></div><div class="row" style="margin-top:12px"><label class="btn s ghost" style="cursor:pointer">${ic('cam', 16)} ${lsGet('avatar') ? 'Change photo' : 'Add a photo'}<input type="file" accept="image/*" id="avfile" hidden></label>${lsGet('avatar') ? '<button class="btn s ghost" data-act="avremove">Remove photo</button>' : ''}</div><p class="muted small" style="margin:8px 0 0">Your photo is kept on this device, like WhatsApp, so it shows even without internet.</p></div>
     ${p ? `<div class="sec">My details</div><form class="card" data-form="profile">${fld('Full name', 'name', { val: p.full_name })}${fld('Phone or WhatsApp (optional)', 'phone', { type: 'tel', val: p.phone, req: false })}<button class="btn s" type="submit">Save</button></form>` : `<div class="banner warn">${ic('alert')}<div>Your account does not belong to a school yet. <a href="#/onboard">Choose your school</a></div></div>`}
     <div class="sec">Password</div><form class="card" data-form="pw">${fld('New password', 'password', { type: 'password', auto: 'new-password', attrs: 'minlength="6"' })}<button class="btn s ghost" type="submit">Change password</button></form>
     ${prefs}${tail}<div class="sec">Sign out or delete</div><div class="card"><div class="row"><button class="btn ghost" data-act="signout">${ic('logout', 18)} Sign out</button><button class="btn danger" data-act="delacct">${ic('trash', 18)} Delete my account</button></div><p class="muted small" style="margin-top:10px">Deleting removes your login, your details and your Showcase posts for good.</p></div>`,
@@ -164,45 +164,5 @@ async function runDiag() {
   const el = $('#dg'); if (el) el.innerHTML = out.map(([n, ok, m]) => `<div class="li"><span class="pill ${ok ? 'ok' : 'bad'}">${ok ? 'OK' : 'Problem'}</span><span class="grow"><b>${esc(n)}</b>${m ? `<br><small class="muted">${esc(m)}</small>` : ''}</span></div>`).join('');
 }
 
-async function loadMyAvatar() {
-  const path = me.profile && me.profile.avatar_path;
-  if (!path) return;
-  try {
-    const url = await api.fileUrl(path);
-    const response = await fetch(url);
-    if (!response.ok) throw new Error('Photo unavailable');
-    const blob = await response.blob();
-    const data = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(blob); });
-    lsSet('avatar', data);
-    const slot = $('#account-avatar'); if (slot) slot.innerHTML = myAvatar(me.profile.full_name, 64);
-  } catch (_) { /* Keep the previously cached photo visible offline. */ }
-}
-document.addEventListener('change', async (e) => {
-  const i = e.target;
-  if (!i || i.id !== 'avfile' || !i.files || !i.files[0]) return;
-  const file = i.files[0];
-  try {
-    if (!me.user) throw new Error('Sign in to save a profile photo.');
-    if (!/^image\\/(jpeg|png|webp)$/i.test(file.type)) throw new Error('Choose a JPG, PNG or WebP image.');
-    if (file.size > 8 * 1024 * 1024) throw new Error('Choose an image smaller than 8 MB.');
-    await setAvatarFile(file);
-    const compressed = await api.compressImage(file, 512, 0.78);
-    const uploaded = await api.uploadFile(compressed, { kind: 'general' });
-    await api.from('profiles').update({ avatar_path: uploaded.path }).eq('id', me.user.id);
-    await loadMe();
-    toast('Profile photo updated');
-    rerender();
-  } catch (err) {
-    toast(err.message || 'Could not upload photo. Your device copy is still saved.', 'err');
-  }
-  i.value = '';
-});
-acts.avremove = async () => {
-  try {
-    if (me.user && me.profile && me.profile.avatar_path) await api.from('profiles').update({ avatar_path: null }).eq('id', me.user.id);
-    lsSet('avatar', null);
-    await loadMe();
-    toast('Photo removed');
-    rerender();
-  } catch (e) { toast(e.message || 'Could not remove photo', 'err'); }
-};
+document.addEventListener('change', async (e) => { const i = e.target; if (i && i.id === 'avfile' && i.files && i.files[0]) { try { await setAvatarFile(i.files[0]); toast('Photo saved on this device'); rerender(); } catch (err) { toast(err.message, 'err'); } i.value = ''; } });
+acts.avremove = () => { lsSet('avatar', null); toast('Photo removed'); rerender(); };
