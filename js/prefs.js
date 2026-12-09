@@ -154,6 +154,8 @@ acts.ts = (el) => { lsSet('ts', el.dataset.v); applyPrefs(); mark('#tschips .chi
 acts.bgpick = () => { const i = $('#bgfile'); if (i) i.click(); };
 acts.bgremove = () => { lsSet('bgimg', null); applyPrefs(); const r = $('#bgrm'); if (r) r.hidden = true; const add = $('.bgadd span'); if (add) add.textContent = 'Add background picture'; toast('Background removed'); };
 acts.prefreset = () => {
-  for (const k of ['font','theme','customColor','ts','bgimg','eye']) lsSet(k, null);
+  lsSet('font', 'default'); lsSet('theme', 'recommended');
+  lsSet('customColor', '#2563EB'); lsSet('ts', 'm');
+  lsSet('bgimg', null); lsSet('eye', false);
   applyPrefs(); import('./core.js').then((c) => c.rerender()); toast('Default appearance restored');
 };
