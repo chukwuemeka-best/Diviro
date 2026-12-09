@@ -138,7 +138,7 @@ addRoute('/showcase', async () => {
   };
 });
 export async function loadPostImages() {
-  const images = $('img.pimg, img.aimg');
+  const images = $$('#view img.pimg, #view img.aimg');
   await Promise.all(images.map(async (im) => {
     const path = im.dataset.path;
     if (!path) return;
