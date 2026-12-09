@@ -89,27 +89,19 @@ acts.resolve = async (el) => { await api.from('alerts').update({ resolved: true 
 
 addRoute('/owner/library', async () => ({
   title: 'Public Books Library', wide: true,
-  html: `<div class="hero"><small>DIVIRO platform owner</small><h2>Public Books Library</h2><p>Manage the library's operating policy and test the same public search used by schools.</p></div>
-  <div class="stats s3">
-    <div class="stat"><b>1</b><small>Approved catalogue</small></div>
-    <div class="stat"><b>No</b><small>User/provider sign-up</small></div>
-    <div class="stat"><b>0</b><small>Library DB/storage writes</small></div>
+  html: `<div class="hero"><small>DIVIRO PLATFORM OWNER</small><h2>Public Books Library</h2><p>Public online catalogue for books that can be opened directly without a separate reader account.</p></div>
+  <div class="card">
+    <h4>Active catalogue</h4>
+    <div class="li"><span class="ava">${ic('book',18)}</span><span class="grow"><b>Project Gutenberg via Gutendex</b><br><small class="muted">Public-domain books with direct HTML reading links</small></span><span class="pill ok">Enabled</span></div>
   </div>
   <div class="card">
-    <h4>Active public catalogue</h4>
-    <div class="li"><span class="ava">${ic('book',18)}</span><span class="grow"><b>Project Gutenberg catalogue via Gutendex</b><br><small class="muted">Public-domain candidate filter · original book landing pages</small></span><span class="pill ok">Enabled</span></div>
-    <p class="muted small">Google Books and Open Library have been removed from the public search path because they can return preview-only, borrow-only or account-restricted editions.</p>
-  </div>
-  <div class="card">
-    <h4>Access and storage policy</h4>
+    <h4>Access policy</h4>
     <ul class="small">
-      <li>Readers do not need a Diviro or provider account to search.</li>
-      <li>The search function does not read or write library tables or Supabase Storage.</li>
-      <li>Search queries and results are returned for the current request only; no history or result cache is saved by Diviro.</li>
-      <li>Only books with provider public-domain metadata, known author/translator death dates meeting the conservative Nigeria-term filter, and an HTML reading format are returned.</li>
-      <li>Books open on their original landing pages. An external provider may still have temporary access controls.</li>
+      <li>No Diviro or provider account is required to search.</li>
+      <li>Books open at the provider's direct HTML reading URL.</li>
+      <li>Diviro does not save book files, catalogue data or search history in Supabase.</li>
+      <li>Only titles passing the current conservative public-domain metadata filter are returned.</li>
     </ul>
-    <p class="muted small">The filter is a conservative automated screen, not a legal opinion or a guarantee for every individual work. Items with unknown author/translator dates are excluded.</p>
   </div>
   <div class="card">
     <h4>Test public-book search</h4>
@@ -128,7 +120,7 @@ forms.ownerlibtest = async (_f, d) => {
     const result = await api.http('/functions/v1/library-search', { method: 'POST', auth: false, body: { query } });
     const rows = Array.isArray(result && result.results) ? result.results : [];
     out.innerHTML = rows.length
-      ? `<p class="muted small">${rows.length} eligible result(s) returned.</p><div>${rows.map((x) => `<div class="li"><span class="grow"><b>${esc(x.title)}</b><br><small class="muted">${esc(x.author || '')}</small></span><a class="btn s" target="_blank" rel="noopener noreferrer" href="${esc(x.url)}">View on Gutenberg</a></div>`).join('')}</div>`
-      : '<p class="muted small">The service responded, but no eligible books matched. Try another search.</p>';
+      ? `<p class="muted small">${rows.length} result(s) returned.</p><div>${rows.map((x) => `<div class="li"><span class="grow"><b>${esc(x.title)}</b><br><small class="muted">${esc(x.author || '')}</small></span><a class="btn s" target="_blank" rel="noopener noreferrer" href="${esc(x.url)}">Read book</a></div>`).join('')}</div>`
+      : '<p class="muted small">No eligible books matched. Try another search.</p>';
   } catch (e) { out.innerHTML = `<p class="muted small">${esc(e && e.message ? e.message : 'The catalogue test failed.')}</p>`; }
-};
+};;
