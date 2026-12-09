@@ -2,7 +2,6 @@
 import * as api from './api.js';
 import { addRoute, go, me, sel, isStaff, isAdmin, rerender, refreshSel } from './core.js';
 import { aiPanel, aiAfter } from './ai.js';
-import { sourcesBox } from './extras.js';
 import { gallerySlideshow } from './store.js';
 import { shortName, esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtBytes, fmtDate, ago, daysLeft, lsGet, lsSet, deviceId, debounce, $, $$, initials } from './ui.js';
 
@@ -114,38 +113,7 @@ acts.savenote = async (el) => { const n = window._note; if (!n || n.id !== el.da
 acts.unsave = async (el) => { await removeOffline(el.dataset.id); toast('Removed from this device'); rerender(); };
 acts.opensaved = async (el) => { await openOffline(el.dataset.id); };
 
-// ----- library -----
-let libTab = 'school';
-const kindIcon = { Video: 'spk', Link: 'link', Document: 'file', Textbook: 'book', Past_questions: 'qz' };
-addRoute('/library', async () => {
-  if (!sel) return needSchool();
-  const [mine, gen] = await Promise.all([
-    api.from('library_items').select('*').eq('school_id', sel.id).order('created_at', false).limit(500),
-    api.from('library_items').select('*').is('school_id', null).order('created_at', false).limit(500),
-  ]);
-  const item = (i, canDel) => `<div class="li"><span class="ava">${ic(kindIcon[i.kind] || 'file', 18)}</span><div class="grow" style="min-width:0"><b>${esc(i.title)}</b><br><small class="muted">${esc((i.kind || '').replace('_', ' '))}${i.file_bytes ? ' · ' + fmtBytes(i.file_bytes) : ''} · ${ago(i.created_at)}</small></div>${i.source_url ? `<a class="btn s" href="${esc(i.source_url)}" target="_blank" rel="noopener">Open</a>` : `<button class="btn s" data-act="openlib" data-path="${esc(i.file_path)}">Open</button>`}${canDel ? `<button class="btn s ghost" data-act="dellib" data-id="${esc(i.id)}" aria-label="Delete">${ic('trash', 16)}</button>` : ''}</div>`;
-  const body = (arr, canDel, emptyMsg) => (arr.length ? `<div class="card">${arr.map((i) => item(i, canDel(i))).join('')}</div>` : `<div class="empty">${ic('lib', 34)}<h3>Nothing here yet</h3><p class="muted">${emptyMsg}</p></div>`);
-  const can = (i) => !!me.profile && (i.created_by === me.profile.id || isAdmin());
-  const srcs = await sourcesBox(isAdmin() && isMember()).catch(() => '');
-  return {
-    title: 'Library', wide: true,
-    html: `${planBanner(sel)}<div class="chips"><button class="chip${libTab === 'school' ? ' on' : ''}" data-act="libtab" data-v="school">${esc(sel.name)}</button><button class="chip${libTab === 'general' ? ' on' : ''}" data-act="libtab" data-v="general">DIVIRO library</button></div>
-    ${isStaff() && libTab === 'school' && isMember() ? `<div class="row" style="margin-bottom:10px"><button class="btn s" data-act="addlib">${ic('plus', 16)} Add to library</button></div>` : ''}
-    ${libTab === 'school' ? body(mine, can, 'Teachers can add textbooks, past questions and links here.') : body(gen, () => false, 'DIVIRO will add free learning material here.')}${srcs}`,
-  };
-});
-acts.libtab = (el) => { libTab = el.dataset.v; rerender(); };
-acts.openlib = async (el) => { const w = window.open('', '_blank'); try { const u = await api.fileUrl(el.dataset.path); if (w) w.location = u; else location.href = u; } catch (e) { if (w) w.close(); throw e; } };
-acts.dellib = async (el) => { if (!(await confirmBox({ title: 'Remove this item?', ok: 'Remove', danger: true }))) return; await api.from('library_items').del().eq('id', el.dataset.id); toast('Removed'); rerender(); };
-acts.addlib = () => sheet(`<h3>Add to library</h3><form data-form="addlib"><label class="fld">Title<input class="in" name="title" required maxlength="120"></label><label class="fld">Type<select class="in" name="kind"><option>Document</option><option>Textbook</option><option>Past_questions</option><option>Video</option><option>Link</option></select></label><label class="fld">Web link (for videos and websites)<input class="in" name="url" type="url" placeholder="https://"></label><label class="fld">Or choose a file<input class="in" name="file" type="file"></label><div class="bar" id="lbar" hidden><i></i></div><button class="btn block" type="submit">Add</button></form>`);
-forms.addlib = async (f, d) => {
-  const file = f.file.files[0]; const url = (d.url || '').trim();
-  if (!file && !url) throw new Error('Add a web link or choose a file.');
-  if (url && !/^https?:\/\//i.test(url)) throw new Error('The link must start with https://');
-  let up = null; if (file) up = await api.uploadFile(file, { school_id: sel.id, kind: 'library' });
-  await api.from('library_items').insert({ school_id: sel.id, title: d.title.trim(), kind: d.kind, source_url: url || null, file_path: up ? up.path : null, file_bytes: up ? up.bytes : 0, created_by: me.user.id });
-  closeSheet(); toast('Added to the library'); rerender();
-};
+// Offline library is registered in offline-library.js.
 
 // ----- Showcase -----
 const TYPES = ['Story', 'Poem', 'Art', 'Science', 'Project', 'Sports', 'Other'];

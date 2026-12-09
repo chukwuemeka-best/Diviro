@@ -156,12 +156,12 @@ textarea.in{resize:vertical;min-height:90px;font:inherit}
 .meter.hot i{background:linear-gradient(90deg,#F59E0B,#DC2626)}
 /* steady screen: nothing lifts or bounces, no pull-to-refresh */
 .btn:hover,.card.link:hover{transform:none}
-html,body{overscroll-behavior-y:contain}
+html,body{overscroll-behavior-y:auto}
 .stats.s3{grid-template-columns:repeat(3,1fr)}.stats.s3 .stat{padding:12px 4px}.stats.s3 .stat b{font-size:.95rem!important;overflow-wrap:anywhere}
 .stats:has(> :nth-child(4):last-child){grid-template-columns:repeat(2,1fr)}
 @media(min-width:760px){.stats:has(> :nth-child(4):last-child){grid-template-columns:repeat(4,1fr)}}
 input[type=file].in{padding:10px;font:inherit;color:var(--muted)}
 input[type=file]::file-selector-button{border:0;border-radius:10px;padding:9px 14px;margin-right:12px;font:inherit;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--blue),var(--blue2));cursor:pointer}
 
-html,body{max-width:100%;overflow-x:hidden;overscroll-behavior-y:none}img,video,iframe{max-width:100%}
+html,body{max-width:100%;min-height:100%;overflow-x:clip;overflow-y:auto;overscroll-behavior-y:auto;-webkit-overflow-scrolling:touch}#root{min-height:100vh}.app{height:auto;min-height:100vh}.main{min-height:0}.view{overflow:visible;touch-action:pan-y}img,video,iframe{max-width:100%}
 @media print{.ai,.hero,[data-act]{display:none!important}}

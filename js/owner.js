@@ -87,14 +87,48 @@ addRoute('/owner/alerts', async () => {
 }, { need: 'console' });
 acts.resolve = async (el) => { await api.from('alerts').update({ resolved: true }).eq('id', el.dataset.id); rerender(); };
 
-addRoute('/owner/library', async () => {
-  const gen = await api.from('library_items').select('*').is('school_id', null).order('created_at', false).limit(500);
-  return { title: 'DIVIRO library', wide: true, html: `<div class="hero"><small>Free for every school</small><h2>DIVIRO library</h2><p>Textbooks, past questions and links shown to all schools.</p><a class="btn s soft" href="#/owner/sources">Connect online libraries</a> <button class="btn s soft" data-act="addgen">${ic('plus', 16)} Add item</button></div>${gen.length ? `<div class="card">${gen.map((i) => `<div class="li"><span class="ava">${ic('file', 18)}</span><div class="grow"><b>${esc(i.title)}</b><br><small class="muted">${esc(i.kind)} · ${ago(i.created_at)}</small></div><button class="btn s ghost" data-act="dellib" data-id="${esc(i.id)}" aria-label="Delete">${ic('trash', 16)}</button></div>`).join('')}</div>` : ''}` };
-}, { need: 'console' });
-acts.addgen = () => sheet(`<h3>Add to the DIVIRO library</h3><form data-form="addgen"><label class="fld">Title<input class="in" name="title" required maxlength="120"></label><label class="fld">Type<select class="in" name="kind"><option>Document</option><option>Textbook</option><option>Past_questions</option><option>Video</option><option>Link</option></select></label><label class="fld">Web link<input class="in" name="url" type="url" placeholder="https://"></label><label class="fld">Or a file<input class="in" name="file" type="file"></label><button class="btn block" type="submit">Add</button></form>`);
-forms.addgen = async (f, d) => {
-  const file = f.file.files[0]; const url = (d.url || '').trim(); if (!file && !url) throw new Error('Add a link or choose a file.');
-  let up = null; if (file) up = await api.uploadFile(file, { school_id: null, kind: 'general' });
-  await api.from('library_items').insert({ school_id: null, title: d.title.trim(), kind: d.kind, source_url: url || null, file_path: up ? up.path : null, file_bytes: up ? up.bytes : 0, created_by: me.user.id });
-  closeSheet(); toast('Added'); rerender();
+addRoute('/owner/library', async () => ({
+  title: 'Public Books Library', wide: true,
+  html: `<div class="hero"><small>DIVIRO platform owner</small><h2>Public Books Library</h2><p>Manage the library's operating policy and test the same public search used by schools.</p></div>
+  <div class="stats s3">
+    <div class="stat"><b>1</b><small>Approved catalogue</small></div>
+    <div class="stat"><b>No</b><small>User/provider sign-up</small></div>
+    <div class="stat"><b>0</b><small>Library DB/storage writes</small></div>
+  </div>
+  <div class="card">
+    <h4>Active public catalogue</h4>
+    <div class="li"><span class="ava">${ic('book',18)}</span><span class="grow"><b>Project Gutenberg catalogue via Gutendex</b><br><small class="muted">Public-domain candidate filter · original book landing pages</small></span><span class="pill ok">Enabled</span></div>
+    <p class="muted small">Google Books and Open Library have been removed from the public search path because they can return preview-only, borrow-only or account-restricted editions.</p>
+  </div>
+  <div class="card">
+    <h4>Access and storage policy</h4>
+    <ul class="small">
+      <li>Readers do not need a Diviro or provider account to search.</li>
+      <li>The search function does not read or write library tables or Supabase Storage.</li>
+      <li>Search queries and results are returned for the current request only; no history or result cache is saved by Diviro.</li>
+      <li>Only books with provider public-domain metadata, known author/translator death dates meeting the conservative Nigeria-term filter, and an HTML reading format are returned.</li>
+      <li>Books open on their original landing pages. An external provider may still have temporary access controls.</li>
+    </ul>
+    <p class="muted small">The filter is a conservative automated screen, not a legal opinion or a guarantee for every individual work. Items with unknown author/translator dates are excluded.</p>
+  </div>
+  <div class="card">
+    <h4>Test public-book search</h4>
+    <form data-form="ownerlibtest">
+      <label class="fld">Search term<input class="in" name="q" required minlength="2" maxlength="80" placeholder="e.g. mathematics, Shakespeare"></label>
+      <button class="btn" type="submit">${ic('search',16)} Test search</button>
+    </form>
+    <div id="owner-library-test" aria-live="polite"></div>
+  </div>`
+}), { need: 'console' });
+forms.ownerlibtest = async (_f, d) => {
+  const out = $('#owner-library-test'); const query = String(d.q || '').trim();
+  if (!out || !query) return;
+  out.innerHTML = '<p class="muted small">Testing public catalogue…</p>';
+  try {
+    const result = await api.http('/functions/v1/library-search', { method: 'POST', auth: false, body: { query } });
+    const rows = Array.isArray(result && result.results) ? result.results : [];
+    out.innerHTML = rows.length
+      ? `<p class="muted small">${rows.length} eligible result(s) returned.</p><div>${rows.map((x) => `<div class="li"><span class="grow"><b>${esc(x.title)}</b><br><small class="muted">${esc(x.author || '')}</small></span><a class="btn s" target="_blank" rel="noopener noreferrer" href="${esc(x.url)}">View on Gutenberg</a></div>`).join('')}</div>`
+      : '<p class="muted small">The service responded, but no eligible books matched. Try another search.</p>';
+  } catch (e) { out.innerHTML = `<p class="muted small">${esc(e && e.message ? e.message : 'The catalogue test failed.')}</p>`; }
 };

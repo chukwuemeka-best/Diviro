@@ -4,6 +4,7 @@ import { route, loadMe, go, me, homePath, addRoute } from './core.js';
 import { applyPrefs } from './auth.js';
 import './landing.js';
 import './school.js';
+import './offline-library.js';
 import './staff.js';
 import './results-admin.js';
 import './owner.js';
