@@ -2,7 +2,6 @@
 import * as api from './api.js';
 import { addRoute, go, me, sel, isStaff, isAdmin, rerender, refreshSel } from './core.js';
 import { aiPanel, aiAfter } from './ai.js';
-import { sourcesBox } from './extras.js';
 import { shortName, esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtBytes, fmtDate, ago, daysLeft, lsGet, lsSet, deviceId, debounce, $, $$, initials } from './ui.js';
 
 export const TERMS = ['First term', 'Second term', 'Third term'];
@@ -126,14 +125,53 @@ addRoute('/library', async () => {
   const item = (i, canDel) => `<div class="li"><span class="ava">${ic(kindIcon[i.kind] || 'file', 18)}</span><div class="grow" style="min-width:0"><b>${esc(i.title)}</b><br><small class="muted">${esc((i.kind || '').replace('_', ' '))}${i.file_bytes ? ' · ' + fmtBytes(i.file_bytes) : ''} · ${ago(i.created_at)}</small></div>${i.source_url ? `<a class="btn s" href="${esc(i.source_url)}" target="_blank" rel="noopener">Open</a>` : `<button class="btn s" data-act="openlib" data-path="${esc(i.file_path)}">Open</button>`}${canDel ? `<button class="btn s ghost" data-act="dellib" data-id="${esc(i.id)}" aria-label="Delete">${ic('trash', 16)}</button>` : ''}</div>`;
   const body = (arr, canDel, emptyMsg) => (arr.length ? `<div class="card">${arr.map((i) => item(i, canDel(i))).join('')}</div>` : `<div class="empty">${ic('lib', 34)}<h3>Nothing here yet</h3><p class="muted">${emptyMsg}</p></div>`);
   const can = (i) => !!me.profile && (i.created_by === me.profile.id || isAdmin());
-  const srcs = await sourcesBox(!!(sel && isAdmin() && isMember())).catch(() => '');
   return {
     title: 'Library', wide: true,
-    html: `${sel ? planBanner(sel) : ''}${sel ? `<div class="chips"><button class="chip${activeTab === 'school' ? ' on' : ''}" data-act="libtab" data-v="school">${esc(sel.name)}</button><button class="chip${activeTab === 'general' ? ' on' : ''}" data-act="libtab" data-v="general">DIVIRO library</button></div>` : `<div class="hero"><small>Open to everyone</small><h2>DIVIRO Library</h2><p>Browse learning resources without joining or registering with a school.</p></div>`}
+    html: `${sel ? planBanner(sel) : ''}${sel ? `<div class="chips"><button class="chip${activeTab === 'school' ? ' on' : ''}" data-act="libtab" data-v="school">${esc(sel.name)}</button><button class="chip${activeTab === 'general' ? ' on' : ''}" data-act="libtab" data-v="general">DIVIRO Library</button></div>` : `<div class="hero"><small>Open to everyone</small><h2>DIVIRO Library</h2><p>Find books and learning resources without creating an account.</p></div>`}
+    <form data-form="libsearch" class="card" style="margin-bottom:12px">
+      <label class="fld">Search the library<input class="in" name="q" required maxlength="80" placeholder="Search by book title, author or topic" autocomplete="off"></label>
+      <button class="btn block" type="submit">${ic('search', 16)} Search</button>
+      <p class="muted small" style="margin:8px 0 0">One search across Diviro's book catalogues.</p>
+    </form>
+    <div id="libsearch-results" aria-live="polite"></div>
     ${sel && isStaff() && activeTab === 'school' && isMember() ? `<div class="row" style="margin-bottom:10px"><button class="btn s" data-act="addlib">${ic('plus', 16)} Add to library</button></div>` : ''}
-    ${activeTab === 'school' && sel ? body(mine, can, 'Teachers can add textbooks, past questions and links here.') : body(gen, () => false, 'DIVIRO will add free learning material here.')}${srcs}`,
+    ${activeTab === 'school' && sel ? body(mine, can, 'Teachers can add textbooks, past questions and links here.') : body(gen, () => false, 'Free learning material will appear here.')}`,
   };
 });
+forms.libsearch = async (f, d) => {
+  const out = $('#libsearch-results');
+  const query = String(d.q || '').trim();
+  if (!out || !query) return;
+  out.innerHTML = '<div class="card"><p class="muted">Searching the Diviro Library…</p></div>';
+  try {
+    const result = await api.http('/functions/v1/library-search', {
+      method: 'POST', auth: false, body: { query },
+    });
+    const rows = Array.isArray(result && result.results) ? result.results : [];
+    if (!rows.length) {
+      out.innerHTML = '<div class="card"><p class="muted">No matching books were found. Try another title, author or topic.</p></div>';
+      return;
+    }
+    out.innerHTML = `<div class="sec">${rows.length} search result${rows.length === 1 ? '' : 's'}</div><div class="card">${rows.map((x) => `<div class="li"><span class="grow" style="min-width:0;overflow-wrap:anywhere"><b>${esc(x.title)}</b>${x.author ? `<br><small class="muted">${esc(x.author)}</small>` : ''}</span><a class="btn s" href="${esc(x.url)}" target="_blank" rel="noopener">Open</a></div>`).join('')}</div>${result.partial ? '<p class="muted small">Some book catalogues did not respond. These are the results currently available.</p>' : ''}`;
+  } catch (e) {
+    const message = e && e.message ? e.message : 'The search service could not complete the request.';
+    out.innerHTML = `<div class="card"><p class="muted">${esc(message)}</p><p class="muted small">This may be a Diviro service or book-catalogue issue, not your internet connection.</p><button class="btn s" type="button" data-act="retrylibsearch" data-q="${esc(query)}">Try again</button></div>`;
+  }
+};
+acts.retrylibsearch = async (el) => {
+  const out = $('#libsearch-results');
+  if (!out) return;
+  out.innerHTML = '<div class="card"><p class="muted">Searching again…</p></div>';
+  try {
+    const result = await api.http('/functions/v1/library-search', { method: 'POST', auth: false, body: { query: el.dataset.q } });
+    const rows = Array.isArray(result && result.results) ? result.results : [];
+    out.innerHTML = rows.length
+      ? `<div class="sec">${rows.length} search results</div><div class="card">${rows.map((x) => `<div class="li"><span class="grow"><b>${esc(x.title)}</b>${x.author ? `<br><small class="muted">${esc(x.author)}</small>` : ''}</span><a class="btn s" href="${esc(x.url)}" target="_blank" rel="noopener">Open</a></div>`).join('')}</div>${result.partial ? '<p class="muted small">Some catalogues are temporarily unavailable.</p>' : ''}`
+      : '<div class="card"><p class="muted">No matching books found.</p></div>';
+  } catch (e) {
+    out.innerHTML = `<div class="card"><p class="muted">${esc(e && e.message ? e.message : 'Search is temporarily unavailable.')}</p></div>`;
+  }
+};
 acts.libtab = (el) => { libTab = el.dataset.v; rerender(); };
 
 // ----- Showcase -----
