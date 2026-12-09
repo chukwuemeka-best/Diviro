@@ -4,6 +4,7 @@ import { referralBox } from './extras.js';
 import { sendPush } from './push.js';
 import { addRoute, go, me, sel, isAdmin, rerender, refreshSel, loadMe } from './core.js';
 import { esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtBytes, fmtDate, ago, daysLeft, naira, copyText, $, $$ } from './ui.js';
+import { nextYearCard } from './store.js';
 import { TERMS, sessions, classesFor, SUBJECTS, noteRow, planBanner, loadPostImages } from './school.js';
 
 const usage = async () => api.rpc('school_usage', { p_school: sel.id });
@@ -127,10 +128,16 @@ acts.rmteacher = async (el) => { if (!(await confirmBox({ title: 'Remove ' + el.
 const PRICE = { secondary: { term: 30000, year: 90000 }, primary: { term: 20000, year: 60000 } };
 addRoute('/admin/plan', async ({ query }) => {
   await refreshSel();
-  if (query.paid) await new Promise((r) => setTimeout(r, 1500)), await refreshSel();
+  // If Paystack's message has not arrived yet, ask Paystack ourselves about this school's recent unconfirmed payments.
+  try {
+    const open = await api.from('payments').select('reference,created_at').eq('school_id', sel.id).eq('status', 'pending').order('created_at', false).limit(3);
+    let changed = false;
+    for (const x of open) { if (Date.now() - new Date(x.created_at).getTime() > 3 * 86400000) continue; try { const r = await api.fn('paystack-init', { action: 'verify', reference: x.reference }); if (r && r.status === 'success') changed = true; } catch (_e) { /* try again next visit */ } }
+    if (changed) await refreshSel();
+  } catch (_e) { /* ignore */ }
   const [u, pays] = await Promise.all([usage(), api.from('payments').select('*').eq('school_id', sel.id).order('created_at', false).limit(30)]);
   const pr = PRICE[sel.type]; const d = daysLeft(u.plan_end); const active = sel.status === 'active'; const canRenew = active && d !== null && d <= 92;
-  const free = sel.free_first_year;
+  const free = sel.free_first_year; const nextYear = await nextYearCard(sel, u);
   const status = sel.status === 'pending' ? ['Not active yet', 'warn'] : sel.status === 'suspended' ? ['Suspended', 'bad'] : sel.status === 'archived' ? ['Archived', 'bad'] : d >= 0 ? ['Active', 'ok'] : d >= -14 ? ['Grace period', 'warn'] : ['Read-only', 'bad'];
   const payBtn = (p, label, price) => `<button class="btn ${p === 'year' ? '' : 'ghost'}" data-act="pay" data-p="${p}">${label} · ${naira(price)}</button>`;
   return {
@@ -138,6 +145,7 @@ addRoute('/admin/plan', async ({ query }) => {
     html: `${query.paid ? `<div class="banner ok">${ic('check')}<div>Thank you! If your plan has not updated yet, wait a minute and refresh. Payments confirm automatically.</div></div>` : ''}
     <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Your plan</h3><span class="pill ${status[1]}">${status[0]}</span></div>
     <p class="muted">${sel.type === 'primary' ? 'Primary school' : 'Secondary school'} · ${u.plan_end ? 'ends <b>' + fmtDate(u.plan_end) + '</b>' + (d >= 0 ? ' (' + d + ' days left)' : '') : 'no plan yet'}${free ? ' · free first year' : ''}</p>${meter(u)}</div>
+    ${nextYear}
     ${sel.status === 'suspended' || sel.status === 'archived' ? `<div class="banner bad">${ic('lock')}<div>This school is closed. Please contact DIVIRO to restore it.</div></div>` : `
     <div class="card"><h4>${active ? 'Renew' : 'Activate your school'}</h4>${!active || canRenew ? `<p class="muted small">Pay online by card, bank transfer or USSD. Your plan updates by itself when the payment is confirmed. No hidden fees.</p><div class="row">${payBtn('year', 'Pay for a year', pr.year)}${payBtn('term', 'Pay for a term', pr.term)}</div>` : `<p class="muted small">You can renew when 3 months or less remain on your plan.</p>`}</div>
     ${active ? `<div class="card"><h4>More storage</h4><p class="muted small">${naira(6000)} per 1 GB for a year. It is added right after payment.</p><form class="row" data-form="addon"><select class="in" name="qty" style="max-width:140px">${[1, 2, 3, 5, 10].map((n) => `<option value="${n}">${n} GB</option>`).join('')}</select><button class="btn" type="submit">Buy storage</button></form></div>` : ''}`}

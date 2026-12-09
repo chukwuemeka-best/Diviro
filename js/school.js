@@ -3,6 +3,7 @@ import * as api from './api.js';
 import { addRoute, go, me, sel, isStaff, isAdmin, rerender, refreshSel } from './core.js';
 import { aiPanel, aiAfter } from './ai.js';
 import { sourcesBox } from './extras.js';
+import { gallerySlideshow } from './store.js';
 import { shortName, esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtBytes, fmtDate, ago, daysLeft, lsGet, lsSet, deviceId, debounce, $, $$, initials } from './ui.js';
 
 export const TERMS = ['First term', 'Second term', 'Third term'];
@@ -21,7 +22,7 @@ export function planBanner(s) {
   if (s.status === 'pending') return `<div class="banner warn">${ic('clock')}<div>Your school is waiting for its first payment. ${isAdmin() ? '<a href="#/admin/plan">Open the Plan page</a>' : 'Ask your school admin.'}</div></div>`;
   if (!s.plan_end) return '';
   const d = daysLeft(s.plan_end);
-  if (d > 14) return '';
+  if (d > 30 || (d > 14 && !isAdmin())) return '';
   if (d >= 0) return `<div class="banner warn">${ic('clock')}<div>Your school plan ends in <b>${d} day${d === 1 ? '' : 's'}</b>. ${isAdmin() ? '<a href="#/admin/plan">Renew now</a>' : 'Please tell your school admin.'}</div></div>`;
   if (d >= -14) return `<div class="banner warn">${ic('alert')}<div>Your school plan has ended. You have <b>${14 + d} day${14 + d === 1 ? '' : 's'}</b> to renew before uploads stop. ${isAdmin() ? '<a href="#/admin/plan">Renew now</a>' : ''}</div></div>`;
   return `<div class="banner bad">${ic('lock')}<div>Your school is in read-only mode because the plan ended. Everything can be read, but nothing new can be added. ${isAdmin() ? '<a href="#/admin/plan">Renew to unlock</a>' : 'Please tell your school admin.'}</div></div>`;
@@ -228,16 +229,17 @@ addRoute('/home', async () => {
     api.from('projects').select('*').eq('school_id', sel.id).eq('hidden', false).order('created_at', false).limit(2).catch(() => []),
   ]);
   const nCount = await api.from('notes').select('id').eq('school_id', sel.id).count().catch(() => 0);
+  const gal = await gallerySlideshow(sel.id).catch(() => ({ html: '', after() {} }));
   const hello = me.profile ? `Hello, ${esc(me.profile.full_name.split(' ')[0])}` : 'Welcome';
   return {
     title: sel.name, wide: true,
-    html: `${planBanner(sel)}<div class="hero"><small>${hello}</small><h2>${esc(sel.name)}</h2><p>${esc([sel.town, sel.state].filter(Boolean).join(', '))}${sel.phone ? ' · ' + esc(sel.phone) : ''}</p>${!me.user ? `<p><a class="btn s soft" href="#/schools">Change school</a></p>` : ''}</div>
+    html: `${planBanner(sel)}${gal.html}<div class="hero"><small>${hello}</small><h2>${esc(sel.name)}</h2><p>${esc([sel.town, sel.state].filter(Boolean).join(', '))}${sel.phone ? ' · ' + esc(sel.phone) : ''}</p>${!me.user ? `<p><a class="btn s soft" href="#/schools">Change school</a></p>` : ''}</div>
     <div class="stats"><div class="stat"><b>${nCount}</b><small>Notes</small></div><div class="stat"><b>${notices.length}</b><small>Notices</small></div><div class="stat"><b>${esc(sel.code)}</b><small>School code</small></div></div>
     <div class="tiles"><a class="tile" href="#/notes">${ic('book', 22)}Notes</a><a class="tile" href="#/library">${ic('lib', 22)}Library</a><a class="tile" href="#/showcase">${ic('grid', 22)}Showcase</a><a class="tile" href="#/results">${ic('chart', 22)}Results</a></div>
     ${notices.length ? `<div class="sec">Notices</div><div class="card">${notices.map((n) => `<div class="li" style="align-items:flex-start"><span class="ava">${ic('bell', 18)}</span><div class="grow"><b>${esc(n.title)}</b><br><small class="muted">${ago(n.created_at)}</small>${n.body ? `<p class="small" style="margin:6px 0 0;white-space:pre-wrap">${esc(n.body)}</p>` : ''}${n.image_path ? `<img class="pimg" data-path="${esc(n.image_path)}" alt="" style="margin-top:8px;border-radius:12px">` : ''}</div></div>`).join('')}</div>` : ''}
     ${notes.length ? `<div class="sec">Latest notes</div><div class="grid">${notes.map((n) => noteRow(n)).join('')}</div><p><a href="#/notes">See all notes →</a></p>` : ''}
     ${posts.length ? `<div class="sec">From the Showcase</div><div class="grid">${posts.map((p) => postCard(p, false)).join('')}</div>` : ''}
     ${Object.keys(saved()).length ? `<div class="sec">Saved on this device</div><div class="card">${Object.values(saved()).map((s) => `<div class="li"><span class="ava">${ic('wifi', 18)}</span><div class="grow"><b>${esc(s.title)}</b><br><small class="muted">${esc(s.subject || '')}</small></div><a class="btn s" href="#/note/${esc(s.id)}">Open</a></div>`).join('')}</div>` : ''}`,
-    after: loadPostImages,
+    after() { loadPostImages(); gal.after(); },
   };
 });

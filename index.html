@@ -25,6 +25,7 @@
 <script>
 (function () {
   if (location.protocol === 'http:' && !/^(localhost|127\.|192\.168\.)/.test(location.hostname)) { location.replace('https:' + location.href.substring(5)); return; }
+  if (/[?&]paid=1/.test(location.search)) { location.replace(location.pathname + '#/admin/plan?paid=1'); return; }
   function show() {
     if (window.__diviroBooted) return;
     var r = document.getElementById('root'); if (!r) return;

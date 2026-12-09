@@ -1,6 +1,7 @@
 // DIVIRO owner console: schools, payments, alerts and the general library.
 import * as api from './api.js';
 import { addRoute, me, rerender } from './core.js';
+import { storeCard } from './owner-store.js';
 import { esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtBytes, fmtDate, ago, naira, daysLeft, debounce, $ } from './ui.js';
 
 const ST = { pending: 'warn', active: 'ok', suspended: 'bad', archived: 'gray' };
@@ -22,7 +23,7 @@ addRoute('/owner', async () => {
     html: `<div class="hero"><small>DIVIRO owner</small><h2>Console</h2><p>Everything across all schools.</p></div>
     <div class="stats"><div class="stat"><b>${by('active')}</b><small>Active schools</small></div><div class="stat"><b>${by('pending')}</b><small>Waiting to pay</small></div><div class="stat"><b>${soon}</b><small>Ending in 30 days</small></div>${me.owner ? `<div class="stat"><b>${naira(month)}</b><small>This month</small></div><div class="stat"><b>${naira(total)}</b><small>All time</small></div>` : ''}</div>
     ${alerts.length ? `<div class="banner warn">${ic('alert')}<div><b>${alerts.length} thing${alerts.length === 1 ? '' : 's'} need your attention.</b> <a href="#/owner/alerts">Open alerts</a></div></div>` : `<div class="banner ok">${ic('check')}<div>All good. Nothing needs your attention.</div></div>`}
-    <div class="tiles"><a class="tile" href="#/owner/schools">${ic('layers', 22)}Schools</a><a class="tile" href="#/owner/payments">${ic('cash', 22)}Payments</a><a class="tile" href="#/owner/alerts">${ic('alert', 22)}Alerts</a><a class="tile" href="#/owner/library">${ic('lib', 22)}Library</a><a class="tile" href="#/owner/requests">${ic('bell', 22)}Requests</a><a class="tile" href="#/owner/audit">${ic('clock', 22)}Activity</a>${me.owner ? `<a class="tile" href="#/owner/referrals">${ic('users', 22)}Referrals</a><a class="tile" href="#/owner/team">${ic('user', 22)}Team</a><a class="tile" href="#/owner/ai">${ic('spk', 22)}AI</a><a class="tile" href="#/owner/settings">${ic('shield', 22)}Settings</a>` : ''}</div>`,
+    <div class="tiles"><a class="tile" href="#/owner/schools">${ic('layers', 22)}Schools</a><a class="tile" href="#/owner/payments">${ic('cash', 22)}Payments</a><a class="tile" href="#/owner/alerts">${ic('alert', 22)}Alerts</a><a class="tile" href="#/owner/library">${ic('lib', 22)}Library</a><a class="tile" href="#/owner/requests">${ic('bell', 22)}Requests</a><a class="tile" href="#/owner/audit">${ic('clock', 22)}Activity</a>${me.owner ? `<a class="tile" href="#/owner/groups">${ic('layers', 22)}Groups</a><a class="tile" href="#/owner/products">${ic('cash', 22)}Products</a><a class="tile" href="#/owner/ratings">${ic('star', 22)}Ratings</a><a class="tile" href="#/owner/referrals">${ic('users', 22)}Referrals</a><a class="tile" href="#/owner/team">${ic('user', 22)}Team</a><a class="tile" href="#/owner/ai">${ic('spk', 22)}AI</a><a class="tile" href="#/owner/settings">${ic('shield', 22)}Settings</a>` : ''}</div>`,
   };
 }, { need: 'console' });
 
@@ -41,6 +42,7 @@ addRoute('/owner/school/:id', async ({ params }) => {
   if (!s) return { title: 'School', html: '<div class="empty"><h3>School not found</h3></div>' };
   const [u, admins, pays] = await Promise.all([api.rpc('school_usage', { p_school: s.id }).catch(() => ({ used_bytes: 0, limit_bytes: 0 })), api.from('profiles').select('full_name,phone,role').eq('school_id', s.id).eq('role', 'admin').limit(10), api.from('payments').select('*').eq('school_id', s.id).order('created_at', false).limit(20)]);
   const d = daysLeft(s.plan_end);
+  const store = me.owner ? await storeCard(s).catch(() => '') : '';
   return {
     title: s.name, wide: true,
     html: `<a class="small" href="#/owner/schools">← All schools</a><div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(s.name)}</h2><span class="pill ${ST[s.status]}">${esc(s.status)}</span></div>
@@ -53,6 +55,7 @@ addRoute('/owner/school/:id', async ({ params }) => {
     <button class="btn ghost" data-act="addgb" data-id="${esc(s.id)}">Add storage…</button>
     ${s.status === 'suspended' ? `<button class="btn" data-act="setstatus" data-id="${esc(s.id)}" data-s="active">Reopen school</button>` : s.status !== 'archived' ? `<button class="btn danger" data-act="setstatus" data-id="${esc(s.id)}" data-s="suspended">Suspend</button>` : `<button class="btn" data-act="setstatus" data-id="${esc(s.id)}" data-s="active">Restore from archive</button>`}
     ${s.status !== 'archived' ? `<button class="btn ghost" data-act="setstatus" data-id="${esc(s.id)}" data-s="archived">Archive</button>` : ''}<button class="btn danger" data-act="delschool" data-id="${esc(s.id)}" data-n="${esc(s.name)}">Delete school</button></div></div>` : ''}
+    ${store}
     ${pays.length ? `<div class="sec">Payments</div><div class="card" style="overflow-x:auto"><table class="t"><tr><th>Date</th><th>For</th><th>Amount</th><th>Status</th></tr>${pays.map((p) => `<tr><td>${fmtDate(p.created_at)}</td><td>${esc(p.purpose)}</td><td>${naira(p.amount_kobo / 100)}</td><td><span class="pill ${p.status === 'success' ? 'ok' : p.status === 'pending' ? 'warn' : 'bad'}">${esc(p.status)}</span></td></tr>`).join('')}</table></div>` : ''}`,
   };
 }, { need: 'console' });

@@ -20,6 +20,23 @@ export async function handle(req: Request, env: Record<string, string | undefine
     if (!auth.startsWith('Bearer ')) return j(401, { error: 'Please sign in first' });
     if (!env.PAYSTACK_SECRET_KEY) return j(503, { error: 'Online payment is not set up yet' });
     const b = await req.json();
+    if (b.action === 'verify') { // safety net when the webhook has not arrived: ask Paystack about one payment of this admin's school
+      const ref = String(b.reference || '');
+      if (!/^DVR-[A-Z0-9]{8,40}$/.test(ref)) return j(400, { error: 'Bad request' });
+      const svc0 = { apikey: env.SUPABASE_SERVICE_ROLE_KEY || '', Authorization: 'Bearer ' + env.SUPABASE_SERVICE_ROLE_KEY, 'Content-Type': 'application/json' };
+      const u0 = await f(`${env.SUPABASE_URL}/auth/v1/user`, { headers: { apikey: env.SUPABASE_ANON_KEY || '', Authorization: auth } });
+      if (!u0.ok) return j(401, { error: 'Please sign in again' });
+      const user0 = await u0.json();
+      const pr0 = (await (await f(`${env.SUPABASE_URL}/rest/v1/profiles?id=eq.${user0.id}&select=role,school_id`, { headers: svc0 })).json())[0];
+      const py = (await (await f(`${env.SUPABASE_URL}/rest/v1/payments?reference=eq.${ref}&select=school_id,status`, { headers: svc0 })).json())[0];
+      if (!pr0 || pr0.role !== 'admin' || !py || py.school_id !== pr0.school_id) return j(403, { error: 'Not allowed' });
+      if (py.status === 'success') return j(200, { status: 'success' });
+      const v = await f('https://api.paystack.co/transaction/verify/' + encodeURIComponent(ref), { headers: { Authorization: 'Bearer ' + env.PAYSTACK_SECRET_KEY } });
+      const vj = await v.json().catch(() => ({}));
+      if (!v.ok || !vj.status || vj.data?.status !== 'success') return j(200, { status: vj.data?.status || 'pending' });
+      const ap = await f(`${env.SUPABASE_URL}/rest/v1/rpc/apply_payment`, { method: 'POST', headers: svc0, body: JSON.stringify({ p_reference: ref, p_amount_kobo: vj.data.amount }) });
+      return j(ap.ok ? 200 : 500, { status: ap.ok ? 'success' : 'error' });
+    }
     const school = String(b.school_id || '');
     const purpose = String(b.purpose || '');
     const qty = Math.min(20, Math.max(1, Math.floor(Number(b.qty) || 1)));
@@ -73,7 +90,7 @@ export async function handle(req: Request, env: Record<string, string | undefine
       body: JSON.stringify({ school_id: school, amount_kobo: amount, reference, purpose, status: 'pending', ...(purpose === 'product' ? { product_id: productId } : {}) }),
     });
     if (!ins.ok) return j(500, { error: 'Could not start the payment' });
-    const site = (env.SITE_URL || '').replace(/\/$/, '');
+    const site = (env.SITE_URL || req.headers.get('origin') || '').replace(/\/$/, '');
     const pay = await f('https://api.paystack.co/transaction/initialize', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + env.PAYSTACK_SECRET_KEY, 'Content-Type': 'application/json' },

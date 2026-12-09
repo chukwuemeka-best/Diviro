@@ -1,0 +1,46 @@
+/* Comfort settings: fonts, colour themes, data saver, background picture. Loaded after app.css. */
+html[data-font="clean"]{--font:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+html[data-font="classic"]{--font:Georgia,"Iowan Old Style","Palatino Linotype",Palatino,"Times New Roman",serif}
+html[data-font="friendly"]{--font:ui-rounded,"SF Pro Rounded","Hiragino Maru Gothic ProN",Nunito,"Varela Round",Quicksand,system-ui,sans-serif}
+html[data-font="hand"]{--font:Kalam,"Segoe Print","Bradley Hand","Comic Sans MS",cursive}
+html[data-font="script"]{--font:Caveat,"Segoe Script","Bradley Hand","Brush Script MT",cursive}
+html[data-font="dyslexia"]{--font:"Atkinson Hyperlegible",Verdana,Tahoma,sans-serif}
+html[data-font="dyslexia"] body{letter-spacing:.015em;word-spacing:.06em}
+html[data-font="script"] body{font-size:1.1em}
+html{font-family:var(--font)}
+button,input,select,textarea{font:inherit}
+
+/* colour themes: only the brand variables change, so buttons, banners, active tabs and links follow */
+html[data-theme="green"]{--blue:#166534;--blue2:#15803D;--violet:#B45309;--cyan:#FACC15;--brand-a:#0B3D24;--bg:#F3F8F1;--ink:#10231A;--muted:#4F6354;--line:#DDE8DC;--soft:#E3F4E8;--soft2:#EAF5EC;--glow:22,101,52;--side1:#082A19;--side2:#0F3B26}
+html[data-theme="royal"]{--blue:#2B3FC9;--blue2:#4A5CE0;--violet:#6D28D9;--cyan:#38BDF8;--brand-a:#14206B;--bg:#F3F4FF;--ink:#0F1537;--muted:#555B84;--line:#E2E4F6;--soft:#E7E9FF;--soft2:#EDEEFF;--glow:43,63,201;--side1:#0B1245;--side2:#1A2480}
+html[data-theme="sunset"]{--blue:#C2410C;--blue2:#DB2777;--violet:#E11D48;--cyan:#FBBF24;--brand-a:#9A3412;--bg:#FFF7F2;--ink:#2A1410;--muted:#6B4F46;--line:#F3E1D8;--soft:#FFEDE3;--soft2:#FFF1EA;--glow:194,65,12;--side1:#2A0F0A;--side2:#4A1A0C}
+html[data-theme="graphite"]{--blue:#334155;--blue2:#475569;--violet:#64748B;--cyan:#94A3B8;--brand-a:#0F172A;--bg:#F4F5F7;--ink:#0F172A;--muted:#556070;--line:#E2E5EA;--soft:#E8ECF2;--soft2:#EEF1F5;--glow:51,65,85;--side1:#0B1220;--side2:#1E293B}
+
+/* settings cards */
+.fold{padding:0}.fold>summary{list-style:none;cursor:pointer;padding:16px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::after{content:"";width:9px;height:9px;border-right:2.5px solid var(--muted);border-bottom:2.5px solid var(--muted);transform:rotate(45deg);transition:transform .2s;flex:none;margin-right:4px}.fold[open]>summary::after{transform:rotate(-135deg)}
+.fold .opts{display:grid;gap:8px;padding:0 16px 16px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.fopt,.topt{display:grid;gap:2px;text-align:left;border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:14px;padding:11px 14px;cursor:pointer;min-height:44px;min-width:0}
+.fopt span{font-weight:700;font-size:1.05rem}.fopt small{color:var(--muted);font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fopt.on,.topt.on{border-color:var(--blue);box-shadow:0 0 0 3px rgba(var(--glow),.18)}
+.fopt[data-f="default"]{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.fopt[data-f="clean"]{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.fopt[data-f="classic"]{font-family:Georgia,"Iowan Old Style","Palatino Linotype",Palatino,"Times New Roman",serif}
+.fopt[data-f="friendly"]{font-family:ui-rounded,"SF Pro Rounded","Hiragino Maru Gothic ProN",Nunito,"Varela Round",Quicksand,system-ui,sans-serif}
+.fopt[data-f="hand"]{font-family:Kalam,"Segoe Print","Bradley Hand","Comic Sans MS",cursive}
+.fopt[data-f="script"]{font-family:Caveat,"Segoe Script","Bradley Hand","Brush Script MT",cursive}
+.fopt[data-f="dyslexia"]{font-family:"Atkinson Hyperlegible",Verdana,Tahoma,sans-serif}
+.topt{grid-template-columns:34px 1fr;align-items:center;gap:12px}.topt i{width:34px;height:34px;border-radius:10px;display:block}.topt span{font-weight:700}
+.dsmini{display:inline-flex;align-items:center;gap:8px;font-size:.8rem;font-weight:700;color:var(--muted);cursor:pointer;margin:0 0 10px;min-height:32px}
+.dsmini input{appearance:none;width:34px;height:20px;border-radius:99px;background:#CBD5E8;position:relative;margin:0;cursor:pointer;flex:none}
+.dsmini input::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:.2s}.dsmini input:checked{background:var(--blue2)}.dsmini input:checked::after{left:16px}
+.tapload{display:flex;align-items:center;justify-content:center;width:100%;min-height:80px;border:1.5px dashed var(--line);border-radius:14px;background:var(--soft);color:var(--blue);font-weight:700;cursor:pointer}
+
+/* data saver: no animation, no blur, no motion */
+html.datasaver *,html.datasaver *::before,html.datasaver *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+.tmsg.calm{background:#1E3A5F;font-weight:600}
+
+/* own background picture: faint, fixed, behind everything; cards stay solid so text stays readable */
+html.hasbg body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--bgimg) center/cover no-repeat;opacity:.16}
+@media print{html.hasbg body::before{display:none}}
