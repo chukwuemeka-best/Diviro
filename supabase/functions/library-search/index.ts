@@ -9,83 +9,83 @@ const cors = {
 function reply(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...cors, "Content-Type": "application/json; charset=utf-8" },
+    headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
   });
 }
 
-function allowedProvider(url: URL) {
-  return (
-    (url.origin === "https://www.googleapis.com" && url.pathname === "/books/v1/volumes") ||
-    (url.origin === "https://openlibrary.org" && url.pathname === "/search.json") ||
-    (url.origin === "https://gutendex.com" && url.pathname === "/books")
-  );
+function eligibleAuthor(person: any, cutoff: number) {
+  return Number.isInteger(person?.death_year) && person.death_year <= cutoff;
+}
+
+function eligibleBook(book: any, cutoff: number) {
+  const authors = Array.isArray(book?.authors) ? book.authors : [];
+  const translators = Array.isArray(book?.translators) ? book.translators : [];
+  const formats = book?.formats || {};
+  const hasHtml = Boolean(formats["text/html"] || formats["text/html; charset=utf-8"]);
+  return book?.copyright === false &&
+    authors.length > 0 &&
+    authors.every((person: any) => eligibleAuthor(person, cutoff)) &&
+    translators.every((person: any) => eligibleAuthor(person, cutoff)) &&
+    hasHtml &&
+    Number.isInteger(book?.id);
 }
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method !== "POST") return reply({ error: "METHOD_NOT_ALLOWED" }, 405);
+  if (req.method !== "POST") return reply({ error: "METHOD_NOT_ALLOWED", message: "Use POST for public-book search." }, 405);
 
   try {
-    const projectUrl = Deno.env.get("SUPABASE_URL");
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-    if (!projectUrl || !anonKey) return reply({ error: "SERVER_CONFIG", message: "Library search is not configured yet." }, 500);
-
-    // Public guest access is intentional; require the project's public API key.
-    if (req.headers.get("apikey") !== anonKey) return reply({ error: "UNAUTHORIZED" }, 401);
-
-    const body = await req.json();
-    const sourceId = String(body?.source_id || "");
+    const body = await req.json().catch(() => ({}));
     const query = String(body?.query || "").trim();
-    if (!/^[0-9a-f-]{36}$/i.test(sourceId) || !query || query.length > 80) {
-      return reply({ error: "INVALID_SEARCH", message: "Choose a library and enter 1–80 characters." }, 400);
+    if (query.length < 2 || query.length > 80) {
+      return reply({ error: "INVALID_SEARCH", message: "Enter a search between 2 and 80 characters." }, 400);
     }
 
-    const sourceUrl = new URL("/rest/v1/library_sources", projectUrl);
-    sourceUrl.searchParams.set("select", "id,name,url,enabled,school_id");
-    sourceUrl.searchParams.set("id", "eq." + sourceId);
-    sourceUrl.searchParams.set("enabled", "eq.true");
-    sourceUrl.searchParams.set("limit", "1");
+    // Nigeria's general literary-work term is 70 years after the end of the author's death year.
+    // For 2026, a known death year of 1955 or earlier has passed that term.
+    // Unknown dates and works with any later-dying author/translator are excluded.
+    const cutoff = new Date().getUTCFullYear() - 71;
+    const url = new URL("https://gutendex.com/books");
+    url.searchParams.set("search", query);
+    url.searchParams.set("copyright", "false");
+    url.searchParams.set("page", "1");
 
-    const sourceResponse = await fetch(sourceUrl, {
-      headers: { apikey: anonKey, Authorization: "Bearer " + anonKey },
-      signal: AbortSignal.timeout(7000),
+    const response = await fetch(url, {
+      headers: { Accept: "application/json", "User-Agent": "Diviro-Public-Library/1.0" },
+      signal: AbortSignal.timeout(9000),
     });
-    if (!sourceResponse.ok) return reply({ error: "SOURCE_LOOKUP_FAILED", message: "Could not load this library's settings." }, 502);
-    const sources = await sourceResponse.json();
-    const source = Array.isArray(sources) ? sources[0] : null;
-    if (!source) return reply({ error: "SOURCE_NOT_AVAILABLE", message: "This library is disabled or unavailable." }, 404);
-
-    const target = String(source.url || "").replaceAll("{q}", encodeURIComponent(query));
-    let targetUrl: URL;
-    try { targetUrl = new URL(target); } catch { return reply({ error: "INVALID_PROVIDER_ADDRESS" }, 400); }
-    if (targetUrl.protocol !== "https:" || !allowedProvider(targetUrl)) {
-      return reply({ error: "UNSUPPORTED_PROVIDER", message: "This provider is not supported by secure library search." }, 400);
+    if (!response.ok) {
+      return reply({ error: "CATALOGUE_UNAVAILABLE", message: "The public-book catalogue is temporarily unavailable. Please try again." }, 502);
     }
 
-    let providerResponse: Response;
-    try {
-      providerResponse = await fetch(targetUrl, {
-        headers: { Accept: "application/json", "User-Agent": "Diviro-Library/1.0" },
-        redirect: "error",
-        signal: AbortSignal.timeout(10000),
-      });
-    } catch (error) {
-      const timedOut = error instanceof DOMException && error.name === "TimeoutError";
-      return reply({
-        error: timedOut ? "PROVIDER_TIMEOUT" : "PROVIDER_UNREACHABLE",
-        message: timedOut ? "The book provider took too long to respond. Try again." : "The book provider could not be contacted.",
-      }, 502);
-    }
-    if (!providerResponse.ok) {
-      return reply({ error: "PROVIDER_HTTP_ERROR", provider_status: providerResponse.status, message: "The book provider returned an error. Try again later." }, 502);
-    }
+    const data = await response.json();
+    const books = Array.isArray(data?.results) ? data.results : [];
+    const results = books
+      .filter((book: any) => eligibleBook(book, cutoff))
+      .slice(0, 16)
+      .map((book: any) => ({
+        title: String(book.title || "Untitled"),
+        author: (book.authors || []).map((a: any) => a.name).filter(Boolean).join(", "),
+        language: (book.languages || []).join(", "),
+        downloads: Number(book.download_count || 0),
+        // Project Gutenberg asks linking applications to use the stable landing page, not deep links to files.
+        url: "https://www.gutenberg.org/ebooks/" + book.id,
+        source: "Project Gutenberg",
+      }));
 
-    let data: unknown;
-    try { data = await providerResponse.json(); } catch {
-      return reply({ error: "PROVIDER_BAD_RESPONSE", message: "The book provider returned unreadable data." }, 502);
-    }
-    return reply({ provider: source.name, data });
-  } catch {
-    return reply({ error: "SEARCH_FAILED", message: "The library search could not be completed." }, 500);
+    return reply({
+      results,
+      total: results.length,
+      source: "Project Gutenberg catalogue via Gutendex",
+      access: "public",
+      stored: false,
+      cutoff_author_death_year: cutoff,
+    });
+  } catch (error) {
+    const timeout = error instanceof DOMException && error.name === "TimeoutError";
+    return reply({
+      error: timeout ? "CATALOGUE_TIMEOUT" : "SEARCH_FAILED",
+      message: timeout ? "The public-book catalogue took too long to respond. Please try again." : "The public-book search could not be completed. Please try again.",
+    }, 502);
   }
 });
