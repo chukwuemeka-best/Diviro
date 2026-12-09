@@ -112,7 +112,9 @@ export async function loadUser() {
 
 // ---------- database ----------
 class Q {
-  constructor(t) { this.t = t; this.p = []; this.m = 'GET'; this.b = undefined; this.h = {}; this.mode = ''; }
+  constructor(t) { this.t = t; this.p = []; this.m = 'GET'; this.b = undefined; this.h = {}; this.mode = ''; this.auth = true; }
+  // Public catalogue reads must not send a stale signed-in user's JWT.
+  public() { this.auth = false; return this; }
   select(c = '*') { this.p.push(['select', c]); return this; }
   eq(c, v) { this.p.push([c, 'eq.' + v]); return this; }
   neq(c, v) { this.p.push([c, 'neq.' + v]); return this; }
@@ -133,12 +135,12 @@ class Q {
     const qs = this.p.map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&');
     const path = '/rest/v1/' + this.t + (qs ? '?' + qs : '');
     if (this.mode === 'count') {
-      const r = await http(path, { headers: this.h, raw: true });
+      const r = await http(path, { headers: this.h, raw: true, auth: this.auth });
       if (!r.ok) throw new Error(friendly(await r.json().catch(() => null), r.status));
       const m = /\/(\d+)$/.exec(r.headers.get('content-range') || '');
       return m ? Number(m[1]) : 0;
     }
-    const j = await http(path, { method: this.m, body: this.b, headers: this.h });
+    const j = await http(path, { method: this.m, body: this.b, headers: this.h, auth: this.auth });
     if (this.mode === 'first') return (j && j[0]) || null;
     return j;
   }
