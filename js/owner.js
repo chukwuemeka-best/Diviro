@@ -125,7 +125,7 @@ forms.ownerlibtest = async (_f, d) => {
     const result = await api.http('/functions/v1/library-search', { method: 'POST', auth: false, body: { query } });
     const rows = Array.isArray(result && result.results) ? result.results : [];
     out.innerHTML = rows.length
-      ? `<p class="muted small">${rows.length} eligible result(s) returned.</p><div>${rows.map((x) => `<div class="li"><span class="grow"><b>${esc(x.title)}</b><br><small class="muted">${esc(x.author || '')}</small></span><a class="btn s" target="_blank" rel="noopener noreferrer" href="${esc(x.url)}">Open</a></div>`).join('')}</div>`
+      ? `<p class="muted small">${rows.length} eligible result(s) returned.</p><div>${rows.map((x) => `<div class="li"><span class="grow"><b>${esc(x.title)}</b><br><small class="muted">${esc(x.author || '')}</small></span><a class="btn s" target="_blank" rel="noopener noreferrer" href="${esc(x.url)}">View on Gutenberg</a></div>`).join('')}</div>`
       : '<p class="muted small">The service responded, but no eligible books matched. Try another search.</p>';
   } catch (e) { out.innerHTML = `<p class="muted small">${esc(e && e.message ? e.message : 'The catalogue test failed.')}</p>`; }
 };
