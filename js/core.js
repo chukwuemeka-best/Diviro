@@ -1,6 +1,6 @@
 // The app's spine: who is signed in, which school is chosen, the router, and the page frame.
 import * as api from './api.js';
-import { $, esc, ic, logoMark, lsGet, lsSet, toast, closeSheet, initials } from './ui.js';
+import { $, esc, ic, logoMark, lsGet, lsSet, toast, closeSheet, initials, myAvatar } from './ui.js';
 
 export const me = { user: null, profile: null, school: null, owner: false, worker: false, loaded: false };
 export let sel = null; // the school a visitor is reading (a member's own school once signed in)
@@ -68,12 +68,14 @@ export function shell(v, path) {
   const links = (cls) => nav.map(([h, l, i, m]) => `<a class="${cls}${onNav(path, m) ? ' on' : ''}" href="#${h}">${ic(i, 20)}<span>${esc(l)}</span></a>`).join('');
   const bottom = nav.slice(0, 5).map(([h, l, i, m]) => `<a class="${onNav(path, m) ? 'on' : ''}" href="#${h}">${ic(i, 22)}<span>${esc(l)}</span></a>`).join('');
   const name = me.profile ? me.profile.full_name : '';
-  const acct = me.user ? `<a class="iconbtn" href="#/account" aria-label="My account">${esc(initials(name || me.user.email))}</a>` : `<a class="iconbtn" href="#/signin" aria-label="Sign in">${ic('user', 20)}</a>`;
+  const acct = me.user ? `<a class="iconbtn" href="#/account" aria-label="My account">${myAvatar(name || me.user.email, 40)}</a>` : `<a class="iconbtn" href="#/signin" aria-label="Sign in">${ic('user', 20)}</a>`;
+  const returnHome = me.owner || me.worker ? ['/owner', 'Console'] : me.profile && me.profile.role === 'admin' ? ['/admin', 'School'] : me.profile && me.profile.role === 'teacher' ? ['/mine', 'My notes'] : ['/home', 'Home'];
+  const accountReturn = path === '/account' && me.user ? `<a class="topreturn" href="#${returnHome[0]}">${esc(returnHome[1])}</a>` : '';
   const extra = [];
   if ((me.owner || me.worker) && !path.startsWith('/owner')) extra.push(`<a class="nv" href="#/owner">${ic('shield', 20)}<span>DIVIRO console</span></a>`);
   if (me.profile && me.profile.role === 'admin' && path.startsWith('/owner')) extra.push(`<a class="nv" href="#/admin">${ic('home', 20)}<span>My school</span></a>`);
   return `<div class="app"><aside class="side"><a class="brand" href="#/">${logoMark(34)}DIVIRO</a>${links('nv')}${extra.join('')}<a class="nv${path === '/account' ? ' on' : ''}" href="#/account">${ic('user', 20)}<span>Account</span></a><div class="foot">${sel ? esc(sel.name) : 'No school chosen'}</div></aside>
-  <div class="main"><header class="top"><a class="brand" href="#/">${logoMark(32)}</a><div class="ttl">${esc(v.title || (sel ? sel.name : 'DIVIRO'))}</div>${acct}</header>
+  <div class="main"><header class="top"><a class="brand" href="#/">${logoMark(32)}</a><div class="ttl">${esc(v.title || (sel ? sel.name : 'DIVIRO'))}</div>${accountReturn}${acct}</header>
   <main id="view" class="view${v.wide ? ' wide' : ''}">${v.html}</main></div><nav class="bottom" aria-label="Main">${bottom}</nav></div>`;
 }
 
