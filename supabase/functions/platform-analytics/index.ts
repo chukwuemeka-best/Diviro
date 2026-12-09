@@ -25,7 +25,7 @@ Deno.serve(async (req: Request) => {
       const user = await who.json();
       userId = typeof user.id === "string" ? user.id : null;
     }
-    const tracked = await fetch(url + "/rest/v1/rpc/platform_track_device", {
+    const tracked = await fetch(url + "/rest/v1/rpc/platform_count_device", {
       method: "POST", headers: { apikey: service, Authorization: "Bearer " + service, "Content-Type": "application/json" },
       body: JSON.stringify({ p_device_id: device, p_user_id: userId }),
     });
