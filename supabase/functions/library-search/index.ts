@@ -26,16 +26,19 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return reply({ error: "METHOD_NOT_ALLOWED" }, 405);
 
   try {
+    const projectUrl = Deno.env.get("SUPABASE_URL");
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    if (!projectUrl || !anonKey) return reply({ error: "SERVER_CONFIG", message: "Library search is not configured yet." }, 500);
+
+    // Public guest access is intentional; require the project's public API key.
+    if (req.headers.get("apikey") !== anonKey) return reply({ error: "UNAUTHORIZED" }, 401);
+
     const body = await req.json();
     const sourceId = String(body?.source_id || "");
     const query = String(body?.query || "").trim();
     if (!/^[0-9a-f-]{36}$/i.test(sourceId) || !query || query.length > 80) {
       return reply({ error: "INVALID_SEARCH", message: "Choose a library and enter 1–80 characters." }, 400);
     }
-
-    const projectUrl = Deno.env.get("SUPABASE_URL");
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-    if (!projectUrl || !anonKey) return reply({ error: "SERVER_CONFIG", message: "Library search is not configured yet." }, 500);
 
     const sourceUrl = new URL("/rest/v1/library_sources", projectUrl);
     sourceUrl.searchParams.set("select", "id,name,url,enabled,school_id");
@@ -82,7 +85,7 @@ Deno.serve(async (req: Request) => {
       return reply({ error: "PROVIDER_BAD_RESPONSE", message: "The book provider returned unreadable data." }, 502);
     }
     return reply({ provider: source.name, data });
-  } catch (error) {
+  } catch {
     return reply({ error: "SEARCH_FAILED", message: "The library search could not be completed." }, 500);
   }
 });
