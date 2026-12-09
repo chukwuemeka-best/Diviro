@@ -28,8 +28,8 @@ async function start() {
   const hashRes = api.readAuthHash();
   if (hashRes && hashRes.error) toast(hashRes.error, 'err');
   await Promise.all([loadMe(), loadSettings()]);
-  // Record one app-open per launch; failure must never block app startup.
-  api.fn('platform-analytics', { action: 'track', device_id: deviceId() }).catch(() => {});
+  // Count one app open per launch; this never blocks app startup.
+  api.fn('platform-analytics', { action: 'count', device_id: deviceId() }).catch(() => {});
   if (hashRes && hashRes.type === 'recovery') { location.hash = '#/newpass'; }
   else if (hashRes && !hashRes.error && me.user) { location.hash = me.profile || me.owner ? '#' + homePath() : '#/onboard'; }
   window.addEventListener('hashchange', route);
