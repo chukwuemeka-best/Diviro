@@ -13,24 +13,17 @@ function reply(body: unknown, status = 200) {
   });
 }
 
-function eligibleAuthor(person: any, cutoff: number) {
-  return Number.isInteger(person?.death_year) && person.death_year <= cutoff;
-}
-
-function eligibleGutenbergBook(book: any, cutoff: number) {
-  const authors = Array.isArray(book?.authors) ? book.authors : [];
-  const translators = Array.isArray(book?.translators) ? book.translators : [];
+function eligibleGutenbergBook(book: any) {
   const formats = book?.formats || {};
   const html = formats["text/html; charset=utf-8"] || formats["text/html"];
+  // Gutendex's copyright=false flag is the catalogue's public-domain classification.
+  // Do not reject books merely because author death-year metadata is missing.
   return book?.copyright === false &&
-    authors.length > 0 &&
-    authors.every((person: any) => eligibleAuthor(person, cutoff)) &&
-    translators.every((person: any) => eligibleAuthor(person, cutoff)) &&
     typeof html === "string" && html.startsWith("https://") &&
     Number.isInteger(book?.id);
 }
 
-async function searchGutenberg(query: string, cutoff: number) {
+async function searchGutenberg(query: string) {
   const url = new URL("https://gutendex.com/books");
   url.searchParams.set("search", query);
   url.searchParams.set("copyright", "false");
@@ -42,7 +35,7 @@ async function searchGutenberg(query: string, cutoff: number) {
   if (!response.ok) throw new Error("GUTENBERG_UNAVAILABLE");
   const data = await response.json();
   const books = Array.isArray(data?.results) ? data.results : [];
-  return books.filter((book: any) => eligibleGutenbergBook(book, cutoff)).slice(0, 16).map((book: any) => {
+  return books.filter((book: any) => eligibleGutenbergBook(book)).slice(0, 16).map((book: any) => {
     const formats = book.formats || {};
     return {
       title: String(book.title || "Untitled"),
@@ -57,7 +50,7 @@ async function searchGutenberg(query: string, cutoff: number) {
 
 async function searchOpenLibrary(query: string) {
   const url = new URL("https://openlibrary.org/search.json");
-  url.searchParams.set("q", query + " AND ebook_access:public AND public_scan_b:true");
+  url.searchParams.set("q", query + " AND ebook_access:public");
   url.searchParams.set("fields", "key,title,author_name,language,ebook_access,public_scan_b,ia");
   url.searchParams.set("limit", "30");
   const response = await fetch(url, {
@@ -69,7 +62,6 @@ async function searchOpenLibrary(query: string) {
   const docs = Array.isArray(data?.docs) ? data.docs : [];
   return docs.filter((book: any) =>
     book?.ebook_access === "public" &&
-    book?.public_scan_b === true &&
     Array.isArray(book?.ia) &&
     book.ia.some((id: unknown) => typeof id === "string" && /^[a-zA-Z0-9_.-]+$/.test(id))
   ).slice(0, 16).map((book: any) => {
@@ -96,10 +88,8 @@ Deno.serve(async (req: Request) => {
       return reply({ error: "INVALID_SEARCH", message: "Enter a search between 2 and 80 characters." }, 400);
     }
 
-    // Keep the existing conservative Nigeria-focused Gutenberg eligibility rule.
-    const cutoff = new Date().getUTCFullYear() - 71;
     const [gutenberg, openLibrary] = await Promise.allSettled([
-      searchGutenberg(query, cutoff),
+      searchGutenberg(query),
       searchOpenLibrary(query),
     ]);
 
@@ -123,7 +113,6 @@ Deno.serve(async (req: Request) => {
       source: sources.join(" + ") || "Public book catalogues",
       access: "public",
       stored: false,
-      cutoff_author_death_year: cutoff,
       fallback_used: primary.length === 0 && fallback.length > 0,
     });
   } catch (_error) {
