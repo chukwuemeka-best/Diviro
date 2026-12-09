@@ -78,11 +78,9 @@ export const copyText = async (t) => { try { await navigator.clipboard.writeText
 
 export const shortName = (n) => { const w = String(n || '').trim().split(/\s+/).filter(Boolean); return w.length ? (w.length > 1 ? w[0] + ' ' + w[w.length - 1][0].toUpperCase() + '.' : w[0]) : 'Student'; };
 
-// ----- account-scoped profile picture cache (never shared between signed-in users) -----
-export const avatarCacheKey = (userId) => userId ? 'avatar:' + userId : null;
-export const myAvatar = (name, size = 40, userId = null) => {
-  const key = avatarCacheKey(userId);
-  const a = key ? lsGet(key, null) : null;
+// ----- profile picture: kept on this device (like WhatsApp), so it still shows offline -----
+export const myAvatar = (name, size = 40) => {
+  const a = lsGet('avatar', null);
   const base = `width:${size}px;height:${size}px;border-radius:50%;flex:none;`;
   if (typeof a === 'string' && /^data:image\/(jpeg|png|webp);base64,/i.test(a)) return `<img class="ava" src="${esc(a)}" alt="" style="${base}object-fit:cover">`;
   return `<span class="ava" style="${base}font-size:${Math.round(size * 0.38)}px">${esc(String(name || '?').slice(0, 2).toUpperCase())}</span>`;
@@ -93,7 +91,7 @@ export function setAvatarFile(file) {
     im.onload = () => {
       const S = 256; const c = document.createElement('canvas'); c.width = S; c.height = S; const k = Math.max(S / im.width, S / im.height); const w = im.width * k, h = im.height * k;
       c.getContext('2d').drawImage(im, (S - w) / 2, (S - h) / 2, w, h); URL.revokeObjectURL(url);
-      res(c.toDataURL('image/jpeg', 0.82));
+      const d = c.toDataURL('image/jpeg', 0.82); lsSet('avatar', d); if (lsGet('avatar', null) !== d) rej(new Error('This device has no room to keep that picture.')); else res(d);
     };
     im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('That picture could not be opened.')); };
     im.src = url;
