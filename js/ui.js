@@ -12,7 +12,7 @@ export function ago(d) {
 }
 export const daysLeft = (d) => (d ? Math.ceil((new Date(d).getTime() - Date.now()) / 86400000) : null);
 export const initials = (n) => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
-export const deviceId = () => { try { let d = localStorage.getItem('diviro.device'); if (!d) { d = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()); localStorage.setItem('diviro.device', d); } return d; } catch (_) { return 'device-' + Math.random().toString(36).slice(2, 12); } };
+export const deviceId = () => { const make = () => { if (crypto.randomUUID) return crypto.randomUUID(); const a = new Uint8Array(16); crypto.getRandomValues(a); a[6] = (a[6] & 15) | 64; a[8] = (a[8] & 63) | 128; const h = [...a].map((x) => x.toString(16).padStart(2, '0')).join(''); return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20); }; try { let d = localStorage.getItem('diviro.device'); if (!/^[0-9a-f-]{36}$/i.test(d || '')) { d = make(); localStorage.setItem('diviro.device', d); } return d; } catch (_) { return make(); } };
 export const lsGet = (k, d = null) => { try { const v = localStorage.getItem('diviro.' + k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } };
 export const lsSet = (k, v) => { try { localStorage.setItem('diviro.' + k, JSON.stringify(v)); } catch (_) { /* ignore */ } };
 
