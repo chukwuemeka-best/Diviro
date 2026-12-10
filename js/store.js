@@ -35,13 +35,12 @@ const kobo = (k) => Number(k || 0) / 100;
 // ---------- gallery slideshow (school home page) ----------
 export async function gallerySlideshow(schoolId) {
   let rows = [];
-  try { rows = await api.from('school_gallery').select('*').eq('school_id', schoolId).order('sort').limit(GALLERY_MAX); } catch (_) { rows = []; }
-  rows = (rows || []).filter((r) => r && r.image_path).slice(0, GALLERY_MAX);
+  try { rows = await api.from('school_gallery').select('*').eq('school_id', schoolId).order('sort').limit(GALLERY_MAX); rows = (rows || []).filter((r) => r && r.image_path).slice(0, GALLERY_MAX); try { localStorage.setItem('diviro-gallery-rows:' + schoolId, JSON.stringify(rows)); } catch (_) {} } catch (_) { try { rows = JSON.parse(localStorage.getItem('diviro-gallery-rows:' + schoolId) || '[]'); } catch (_) { rows = []; } }
   if (!rows.length) return { html: '', after() {} };
   const saver = window.__datasaver === true;
   const calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const auto = !calm && rows.length > 1;
-  const html = `<div class="gal" id="gal" role="region" aria-roledescription="carousel" aria-label="School pictures">${rows.map((r, i) => `<img class="gs${i === 0 && !saver ? ' on' : ''}" data-path="${esc(r.image_path)}" alt="School picture ${i + 1}" ${i ? 'aria-hidden="true"' : ''}>`).join('')}${saver ? `<button class="gl" type="button" data-gal-load>Tap to load pictures</button>` : ''}${rows.length > 1 ? `<div class="gd">${rows.map((_, i) => `<button type="button" data-gal-dot="${i}" class="${i === 0 ? 'on' : ''}" aria-label="Picture ${i + 1}"></button>`).join('')}</div>` : ''}</div>`;
+  const html = `<div class="gal" id="gal" role="region" aria-roledescription="carousel" aria-label="School pictures">${rows.map((r, i) => `<img class="gs${i === 0 ? ' on' : ''}" data-path="${esc(r.image_path)}" alt="School picture ${i + 1}" ${i ? 'aria-hidden="true"' : ''}>`).join('')}${rows.length > 1 ? `<div class="gd">${rows.map((_, i) => `<button type="button" data-gal-dot="${i}" class="${i === 0 ? 'on' : ''}" aria-label="Picture ${i + 1}"></button>`).join('')}</div>` : ''}</div>`;
   const after = () => {
     const box = document.getElementById('gal'); if (!box) return;
     const imgs = $$('.gs', box), dots = $$('[data-gal-dot]', box);
@@ -52,7 +51,6 @@ export async function gallerySlideshow(schoolId) {
     const start = () => { if (!auto || timer || document.hidden) return; timer = setInterval(() => { if (!box.isConnected) { stop(); document.removeEventListener('visibilitychange', vis); return; } if (!document.hidden) show((cur + 1) % imgs.length); }, 5000); };
     const vis = () => { if (!box.isConnected) { stop(); document.removeEventListener('visibilitychange', vis); return; } document.hidden ? stop() : start(); };
     box.addEventListener('click', (e) => {
-      if (e.target.closest('[data-gal-load]')) { e.target.closest('[data-gal-load]').remove(); load(); show(0); return; }
       const d = e.target.closest('[data-gal-dot]'); if (d) { stop(); load(); show(Number(d.dataset.galDot)); start(); }
     });
     load(); document.addEventListener('visibilitychange', vis); start();
