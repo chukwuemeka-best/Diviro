@@ -37,23 +37,94 @@ export async function gallerySlideshow(schoolId) {
   let rows = [];
   try { rows = await api.from('school_gallery').select('*').eq('school_id', schoolId).order('sort').limit(GALLERY_MAX); rows = (rows || []).filter((r) => r && r.image_path).slice(0, GALLERY_MAX); try { localStorage.setItem('diviro-gallery-rows:' + schoolId, JSON.stringify(rows)); } catch (_) {} } catch (_) { try { rows = JSON.parse(localStorage.getItem('diviro-gallery-rows:' + schoolId) || '[]'); } catch (_) { rows = []; } }
   if (!rows.length) return { html: '', after() {} };
-  const saver = window.__datasaver === true;
-  const calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const auto = !calm && rows.length > 1;
   const html = `<div class="gal" id="gal" role="region" aria-roledescription="carousel" aria-label="School pictures">${rows.map((r, i) => `<img class="gs${i === 0 ? ' on' : ''}" data-path="${esc(r.image_path)}" alt="School picture ${i + 1}" ${i ? 'aria-hidden="true"' : ''}>`).join('')}${rows.length > 1 ? `<div class="gd">${rows.map((_, i) => `<button type="button" data-gal-dot="${i}" class="${i === 0 ? 'on' : ''}" aria-label="Picture ${i + 1}"></button>`).join('')}</div>` : ''}</div>`;
   const after = () => {
-    const box = document.getElementById('gal'); if (!box) return;
-    const imgs = $$('.gs', box), dots = $$('[data-gal-dot]', box);
-    let cur = 0, timer = null, loaded = false;
-    const load = async () => { if (loaded) return; loaded = true; const cache = ('caches' in window) ? await caches.open('diviro-school-gallery-v1').catch(() => null) : null; await Promise.all(imgs.map(async (im) => { const key = new Request(new URL('/__diviro-school-gallery__/' + encodeURIComponent(im.dataset.path), location.origin).href); try { if (navigator.onLine) { const url = await api.fileUrl(im.dataset.path); const response = await fetch(url); if (!response.ok) throw new Error('Picture download failed'); if (cache) await cache.put(key, response.clone()).catch(() => {}); im.src = URL.createObjectURL(await response.blob()); return; } const cached = cache && await cache.match(key); if (!cached) throw new Error('Picture is not saved offline yet'); im.src = URL.createObjectURL(await cached.blob()); } catch (_) { const cached = cache && await cache.match(key).catch(() => null); if (cached) im.src = URL.createObjectURL(await cached.blob()); else im.remove(); } })); };
-    const show = (n) => { cur = n; imgs.forEach((im, i) => { im.classList.toggle('on', i === n); im.setAttribute('aria-hidden', i === n ? 'false' : 'true'); }); dots.forEach((d, i) => d.classList.toggle('on', i === n)); };
-    const stop = () => { if (timer) { clearInterval(timer); timer = null; } };
-    const start = () => { if (!auto || timer || document.hidden) return; timer = setInterval(() => { if (!box.isConnected) { stop(); document.removeEventListener('visibilitychange', vis); return; } if (!document.hidden) show((cur + 1) % imgs.length); }, 5000); };
-    const vis = () => { if (!box.isConnected) { stop(); document.removeEventListener('visibilitychange', vis); return; } document.hidden ? stop() : start(); };
+    const box = document.getElementById('gal');
+    if (!box) return;
+    const allImgs = $$('.gs', box), dots = $$('[data-gal-dot]', box);
+    let activeImgs = [], cur = 0, timer = null, destroyed = false;
+    const show = (n) => {
+      if (!activeImgs.length) return;
+      cur = ((n % activeImgs.length) + activeImgs.length) % activeImgs.length;
+      activeImgs.forEach((im, i) => {
+        im.classList.toggle('on', i === cur);
+        im.setAttribute('aria-hidden', i === cur ? 'false' : 'true');
+      });
+      dots.forEach((d, i) => d.classList.toggle('on', Number(d.dataset.galDot) === Number(activeImgs[cur]?.dataset.index)));
+    };
+    const stop = () => {
+      if (timer) { clearInterval(timer); timer = null; }
+    };
+    const start = () => {
+      if (destroyed || timer || document.hidden || activeImgs.length < 2) return;
+      timer = setInterval(() => {
+        if (!box.isConnected) {
+          destroyed = true; stop(); document.removeEventListener('visibilitychange', vis); return;
+        }
+        if (!document.hidden) show(cur + 1);
+      }, 5000);
+    };
+    const vis = () => {
+      if (!box.isConnected) {
+        destroyed = true; stop(); document.removeEventListener('visibilitychange', vis); return;
+      }
+      document.hidden ? stop() : start();
+    };
+    const load = async () => {
+      const cache = ('caches' in window) ? await caches.open('diviro-school-gallery-v1').catch(() => null) : null;
+      await Promise.all(allImgs.map(async (im, index) => {
+        const key = new Request(new URL('/__diviro-school-gallery__/' + encodeURIComponent(im.dataset.path), location.origin).href);
+        try {
+          if (navigator.onLine) {
+            const url = await api.fileUrl(im.dataset.path);
+            const response = await fetch(url);
+            if (!response.ok) throw new Error('Picture download failed');
+            if (cache) await cache.put(key, response.clone()).catch(() => {});
+            im.src = URL.createObjectURL(await response.blob());
+          } else {
+            const cached = cache && await cache.match(key);
+            if (!cached) throw new Error('Picture is not saved offline yet');
+            im.src = URL.createObjectURL(await cached.blob());
+          }
+          await new Promise((resolve, reject) => {
+            if (im.complete && im.naturalWidth > 0) return resolve();
+            im.addEventListener('load', resolve, { once: true });
+            im.addEventListener('error', reject, { once: true });
+          });
+          im.dataset.index = String(index);
+          activeImgs.push(im);
+        } catch (_) {
+          const cached = cache && await cache.match(key).catch(() => null);
+          if (cached) {
+            try {
+              im.src = URL.createObjectURL(await cached.blob());
+              await new Promise((resolve, reject) => {
+                if (im.complete && im.naturalWidth > 0) return resolve();
+                im.addEventListener('load', resolve, { once: true });
+                im.addEventListener('error', reject, { once: true });
+              });
+              im.dataset.index = String(index);
+              activeImgs.push(im);
+              return;
+            } catch (_) {}
+          }
+          im.remove();
+        }
+      }));
+      activeImgs.sort((a, b) => Number(a.dataset.index) - Number(b.dataset.index));
+      if (!activeImgs.length) { box.remove(); return; }
+      if (activeImgs.length < 2) box.querySelector('.gd')?.remove();
+      show(0);
+      start();
+    };
     box.addEventListener('click', (e) => {
-      const d = e.target.closest('[data-gal-dot]'); if (d) { stop(); load(); show(Number(d.dataset.galDot)); start(); }
+      const d = e.target.closest('[data-gal-dot]');
+      if (!d) return;
+      const target = activeImgs.findIndex((im) => Number(im.dataset.index) === Number(d.dataset.galDot));
+      if (target >= 0) show(target);
     });
-    load(); document.addEventListener('visibilitychange', vis); start();
+    document.addEventListener('visibilitychange', vis);
+    load();
   };
   return { html, after };
 }
