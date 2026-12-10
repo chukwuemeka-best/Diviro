@@ -136,7 +136,7 @@ addRoute('/showcase', async () => {
 export async function loadPostImages() { for (const im of $$('img.pimg')) { api.fileUrl(im.dataset.path).then((u) => { im.src = u; }).catch(() => { im.remove(); }); } }
 acts.comments = async (el) => {
   const projectId = el.dataset.id;
-  if (!me.user) { sheet('<h3>Join the conversation</h3><p class="muted">Anyone can read public Showcase posts. Sign in or create a Diviro account to comment.</p><a class="btn block" href="#/signin">Sign in</a><a class="btn soft block" href="#/register">Create account</a>'); return; }
+  if (!me.user) { sheet('<h3>Join the conversation</h3><p class="muted">Anyone can read public Showcase posts. Sign in or create a Diviro account to comment.</p><a class="btn block" href="#/signin">Sign in</a><a class="btn soft block" href="#/signup">Create account</a>'); return; }
   const rows = await api.from('project_comments').select('*').eq('project_id', projectId).order('created_at', true).limit(100);
   const list = rows.length ? rows.map((r) => `<div class="comment-item"><b>${esc(shortName(r.author_name))}</b><small class="muted"> · ${ago(r.created_at)}</small><p>${esc(r.body)}</p></div>`).join('') : '<p class="muted">No comments yet. Start the conversation.</p>';
   sheet(`<h3>Comments</h3><div class="comment-list">${list}</div><form data-form="addshowcasecomment"><input type="hidden" name="project_id" value="${esc(projectId)}"><label class="fld">Write a comment<textarea class="in" name="body" rows="3" maxlength="2000" required placeholder="Add your comment…"></textarea></label><button class="btn block" type="submit">Post comment</button></form>`);
