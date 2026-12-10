@@ -200,6 +200,40 @@ forms.checkres = async (f, d) => {
   out.innerHTML = (r.sets.length ? r.sets.map((s) => renderResult(s, r.student, r.school)).join('') + `<div class="center noprint"><button class="btn ghost" onclick="window.print()">${ic('print', 18)} Print or save as PDF</button></div>` : `<div class="empty">${ic('chart', 34)}<h3>No result published yet</h3><p class="muted">Hello ${esc(r.student.name)}. Your school has not published a result for you yet.</p></div>`);
   out.scrollIntoView({ behavior: 'smooth' });
 };
+addRoute('/school-profile/:code', async ({ params }) => {
+  const school = await api.from('schools').select('*').eq('code', params.code.toUpperCase()).eq('status', 'active').first();
+  if (!school) return { title: 'School profile', html: `<div class="empty"><h3>School not found</h3><a class="btn" href="#/schools">Find another school</a></div>` };
+  const [settings, gallery] = await Promise.all([
+    schoolSettings(school.id),
+    api.from('school_gallery').select('*').eq('school_id', school.id).order('sort').limit(3).catch(() => []),
+  ]);
+  const cover = gallery[0]?.image_path || null;
+  return {
+    title: 'School Profile',
+    html: `<section class="school-profile">
+      <div class="school-profile-cover">${cover ? `<img data-profile-cover="${esc(cover)}" alt="">` : `<div class="school-profile-cover-placeholder">${school.logo_path ? `<span data-logo="${esc(school.logo_path)}">${esc(school.name.slice(0,2).toUpperCase())}</span>` : ic('school',48)}</div>`}</div>
+      <div class="school-profile-card">
+        <div class="school-profile-title"><span class="school-profile-pin">${ic('map-pin',23)}</span><h1>${esc(school.name)}</h1></div>
+        ${[school.town, school.state].filter(Boolean).length ? `<p class="school-profile-location">${esc([school.town, school.state].filter(Boolean).join(', '))}</p>` : ''}
+        ${school.phone && settings.show_contact ? `<p class="school-profile-detail">${ic('phone',20)} <span>Contact number: ${esc(school.phone)}</span></p>` : ''}
+        ${settings.motto ? `<p class="school-profile-detail">${ic('quote',20)} <span>Motto: ${esc(settings.motto)}</span></p>` : ''}
+        <button class="btn block school-enter" data-act="enterschool" data-code="${esc(school.code)}">${ic('school',19)} Enter School</button>
+      </div>
+      <a class="school-profile-change" href="#/schools">Change School</a>
+    </section>`,
+    after() {
+      const img = document.querySelector('[data-profile-cover]');
+      if (img) api.fileUrl(img.dataset.profileCover).then((url) => { img.src = url; }).catch(() => { img.parentElement.classList.add('is-empty'); img.remove(); });
+      hydrateLogos();
+    },
+  };
+});
+acts.enterschool = async (el) => {
+  const school = await api.from('schools').select('*').eq('code', el.dataset.code).eq('status', 'active').first();
+  if (!school) throw new Error('This school is no longer available.');
+  setSel(school); go('/home');
+};
+
 addRoute('/result', async () => ({ redirect: '/results' }));
 
 // ----- home -----
