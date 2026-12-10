@@ -34,7 +34,7 @@ addRoute('/upload', async () => {
   const u = await usage().catch(() => null);
   const ro = u && !u.can_write;
   return {
-    title: 'Upload', html: `${planBanner(sel)}${ro ? `<div class="banner bad">${ic('lock')}<div>Uploads are paused because the school plan has ended.</div></div>` : ''}<form class="card" data-form="upnote"><h3>Upload a note</h3>
+    title: 'Upload', html: `${planBanner(sel)}${ro ? `<div class="banner ${sel.status === 'pending' ? 'warn' : 'bad'}">${ic(sel.status === 'pending' ? 'clock' : 'lock')}<div>${sel.status === 'pending' ? 'Your school is registered. Uploads will be available after its first payment activates the school.' : 'Uploads are paused because the school plan has ended.'}</div></div>` : ''}<form class="card" data-form="upnote"><h3>Upload a note</h3>
     <label class="fld">Title<input class="in" name="title" required minlength="3" maxlength="120" placeholder="e.g. Algebra: simple equations"></label>
     <div class="row2" style="margin:0"><label class="fld">Class<select class="in" name="cls" required><option value="">Choose</option>${cls.map((c) => `<option>${c}</option>`).join('')}</select></label><label class="fld">Subject<input class="in" name="subject" required list="subs" maxlength="60" autocomplete="off"><datalist id="subs">${SUBJECTS.map((s) => `<option>${s}</option>`).join('')}</datalist></label></div>
     <div class="row2" style="margin:0"><label class="fld">Term<select class="in" name="term">${TERMS.map((t) => `<option${t === ss.term ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label class="fld">Session<select class="in" name="session">${sessions().map((x) => `<option${x === ss.session ? ' selected' : ''}>${x}</option>`).join('')}</select></label></div>
