@@ -171,7 +171,7 @@ addRoute('/showcase', async () => {
       </section>
       <section class="showcase-feed">
         <div class="showcase-section-heading"><div><span>THE COMMUNITY FEED</span><h2>Discover</h2></div><small>Latest posts</small></div>
-        ${posts.length ? `<div class="showcase-post-list">${posts.map((p) => postCard(p, canDelete(p))).join('')}</div>` : `<div class="showcase-empty"><span>${ic('sparkles',30)}</span><h3>Your community starts here</h3><p>Creative work, ideas and stories from every school will appear here.</p></div>`}
+        ${posts.length ? `<div class="showcase-post-list">${posts.map((p) => postCard(p, canDelete(p))).join('')}</div>` : `<div class="showcase-empty"><span>${ic('star',30)}</span><h3>Your community starts here</h3><p>Creative work, ideas and stories from every school will appear here.</p></div>`}
       </section>
       ${!me.user ? '<p class="showcase-footer-note">Everyone can explore public posts. Sign in or create a Diviro account to comment.</p>' : '<p class="showcase-footer-note">One Diviro community. Many schools. Shared inspiration.</p>'}
     </section>`,
@@ -201,8 +201,8 @@ acts.like = async (el) => {
   el.className = 'btn s soft'; el.querySelector('span').textContent = n;
 };
 acts.report = async (el) => {
-  if (!(await confirmBox({ title: 'Report this post?', msg: 'The Diviro team will review this report.', ok: 'Report' }))) return;
-  await api.rpc('report_project', { p_project: el.dataset.id, p_device: deviceId(), p_reason: '' }); toast('Thank you. The post has been reported.');
+  if (!(await confirmBox({ title: 'Report this post?', msg: 'This post will be sent for review.', ok: 'Report' }))) return;
+  await api.rpc('report_project', { p_project: el.dataset.id, p_device: deviceId(), p_reason: '' }); toast('Thank you. Your report has been sent.');
 };
 acts.delpost = async (el) => { if (!(await confirmBox({ title: 'Delete this post?', ok: 'Delete', danger: true }))) return; await api.from('projects').del().eq('id', el.dataset.id); toast('Post deleted'); rerender(); };
 acts.newpost = () => sheet(`<h3>Share with Diviro</h3><p class="muted small">Your post will appear in the shared Diviro Showcase under your school's name.</p><form data-form="newpost"><label class="fld">Title<input class="in" name="title" required minlength="3" maxlength="120"></label><label class="fld">Category<select class="in" name="type">${TYPES.map((t) => `<option>${t}</option>`).join('')}</select></label><label class="fld">Your work<textarea class="in" name="body" rows="5" maxlength="8000" placeholder="Share your idea or story…"></textarea></label><label class="fld">A picture (optional)<input class="in" name="img" type="file" accept="image/*"></label><p class="muted small">Posting as ${esc(me.school?.name || 'your school')}.</p><button class="btn block" type="submit">Publish to Diviro Showcase</button></form>`);
