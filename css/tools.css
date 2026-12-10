@@ -7,8 +7,8 @@
 .nrow.on{border-color:var(--blue)}.nrow b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nrow small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ebar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.ebar .grow{flex:1}
 .tbar{display:flex;gap:4px;overflow-x:auto;padding:6px;border-radius:12px;background:var(--soft,#EEF2FF);margin-bottom:8px;-webkit-overflow-scrolling:touch}
-.tb{border:0;background:#fff;border-radius:9px;min-width:40px;height:40px;padding:0 10px;font:inherit;cursor:pointer;color:var(--ink);flex:none}
-.ned{min-height:50vh;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;outline:none;overflow-wrap:anywhere;line-height:1.6;margin:8px 0}
+ .tb{border:0;background:var(--card,#fff);border-radius:9px;min-width:40px;height:40px;padding:0 10px;font:inherit;cursor:pointer;color:var(--ink);flex:none}
+ .ned{min-height:50vh;background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;padding:16px;outline:none;overflow-wrap:anywhere;line-height:1.6;margin:8px 0}
 .ned:focus{border-color:var(--blue)}.ned h2{margin:.4em 0}
 .ck{position:relative;padding-left:30px;min-height:24px}.ck::before{content:"";position:absolute;left:4px;top:4px;width:16px;height:16px;border:2px solid var(--blue);border-radius:5px;background:#fff}
 .ck.done{text-decoration:line-through;color:var(--muted)}.ck.done::before{background:var(--blue)}
@@ -21,7 +21,7 @@
 .chist{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:.8rem}.chist button{background:none;border:0;color:#9FB2E6;font:inherit;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cexp{text-align:right;font-size:1.5rem;overflow-wrap:anywhere;word-break:break-all}.cres{text-align:right;font-size:1.1rem;color:#9FD0FF;min-height:1.4em}.cerr{color:#FCA5A5}
 .ckeys{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
-.ckeys button{min-height:48px;border:0;border-radius:14px;font:inherit;font-size:1.05rem;font-weight:600;background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(15,23,42,.12);cursor:pointer;touch-action:manipulation;padding:0;min-width:0}
+.ckeys button{min-height:48px;border:0;border-radius:14px;font:inherit;font-size:1.05rem;font-weight:600;background:var(--card,#fff);color:var(--ink);box-shadow:0 1px 3px rgba(15,23,42,.12);cursor:pointer;touch-action:manipulation;padding:0;min-width:0}
 .ckeys .ck-fn{background:var(--soft,#EEF2FF);font-size:.9rem}.ckeys .ck-op{background:#DCE6FF;color:var(--blue)}.ckeys .ck-clr{background:#FEE2E2;color:#B91C1C}.ckeys .ck-mem{background:#F1F5F9;font-size:.85rem}
 .ckeys .ck-eq{grid-column:1/-1;background:linear-gradient(135deg,#1D4ED8,#2F6BFF);color:#fff;min-height:54px}
 @media(max-width:340px){.ckeys{gap:5px}.ckeys button{font-size:.9rem}}
