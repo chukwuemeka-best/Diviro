@@ -119,7 +119,7 @@ acts.opensaved = async (el) => { await openOffline(el.dataset.id); };
 // ----- Showcase -----
 const TYPES = ['Story', 'Poem', 'Art', 'Science', 'Project', 'Sports', 'Other'];
 const liked = () => lsGet('liked', {});
-const postCard = (p, canDel) => `<div class="card post" data-id="${esc(p.id)}">${p.image_path ? `<img class="pimg" data-path="${esc(p.image_path)}" alt="" loading="lazy">` : ''}<div class="row" style="margin-top:${p.image_path ? 10 : 0}px"><span class="ava">${esc(initials(p.author_name))}</span><div class="grow"><b>${esc(shortName(p.author_name))}</b><br><small class="muted">${esc(p.type)} · ${ago(p.created_at)}</small></div></div><h4 style="margin:10px 0 4px">${esc(p.title)}</h4><p class="small" style="white-space:pre-wrap;margin:0">${esc(p.body)}</p><div class="row" style="margin-top:12px"><button class="btn s ${liked()[p.id] ? 'soft' : 'ghost'}" data-act="like" data-id="${esc(p.id)}">${ic('heart', 16)} <span>${p.likes || 0}</span></button><button class="btn s ghost" data-act="comments" data-id="${esc(p.id)}">${ic('users', 16)} Comments</button><button class="btn s ghost" data-act="report" data-id="${esc(p.id)}">${ic('flag', 16)} Report</button>${canDel ? `<button class="btn s ghost" data-act="delpost" data-id="${esc(p.id)}">${ic('trash', 16)}</button>` : ''}</div></div>`;
+const postCard = (p, canDel) => `<div class="card post" data-id="${esc(p.id)}">${p.image_path ? `<img class="pimg" data-path="${esc(p.image_path)}" alt="" loading="lazy">` : ''}<div class="row" style="margin-top:${p.image_path ? 10 : 0}px"><span class="ava">${esc(initials(p.author_name))}</span><div class="grow"><b>${esc(shortName(p.author_name))}</b><br><small class="muted">${esc(p.type)} · ${ago(p.created_at)}</small></div></div><h4 style="margin:10px 0 4px">${esc(p.title)}</h4><p class="small" style="white-space:pre-wrap;margin:0">${esc(p.body)}</p><div class="row" style="margin-top:12px"><button class="btn s ${liked()[p.id] ? 'soft' : 'ghost'}" data-act="like" data-id="${esc(p.id)}">${ic('heart', 16)} <span>${p.likes || 0}</span></button><button class="btn s ghost" data-act="comments" data-id="${esc(p.id)}">${ic('message-circle', 16)} Comments</button><button class="btn s ghost" data-act="report" data-id="${esc(p.id)}">${ic('flag', 16)} Report</button>${canDel ? `<button class="btn s ghost" data-act="delpost" data-id="${esc(p.id)}">${ic('trash', 16)}</button>` : ''}</div></div>`;
 addRoute('/showcase', async () => {
   if (!sel) return needSchool();
   const posts = await api.from('projects').select('*').eq('school_id', sel.id).eq('hidden', false).order('created_at', false).limit(100);
@@ -128,12 +128,25 @@ addRoute('/showcase', async () => {
   return {
     title: 'Showcase', wide: true,
     html: `${planBanner(sel)}<div class="hero"><small>${esc(sel.name)}</small><h2>Showcase</h2><p>Stories, art and projects by students.</p></div>
-    ${isMember() && !ss.showcase_on ? `<div class="banner">${ic('lock')}<div>Your school has switched off new Showcase posts for now.</div></div>` : isMember() ? `<div class="row" style="margin-bottom:12px"><button class="btn" data-act="newpost">${ic('plus', 18)} Share something</button></div>` : `<div class="banner">${ic('user')}<div>${me.user ? 'Join this school to share your work.' : '<a href="#/signin">Sign in</a> to share your work. Anyone can read and like.'}</div></div>`}
+    ${isMember() && !ss.showcase_on ? `<div class="banner">${ic('lock')}<div>Your school has switched off new Showcase posts for now.</div></div>` : isMember() ? `<div class="row" style="margin-bottom:12px"><button class="btn" data-act="newpost">${ic('plus', 18)} Share something</button></div>` : `<div class="banner">${ic('user')}<div>${me.user ? 'You can comment on any post. Join this school only if you want to publish a Showcase post.' : '<a href="#/signin">Sign in</a> or create a Diviro account to comment. Anyone can read public posts.'}</div></div>`}
     ${posts.length ? `<div class="grid">${posts.map((p) => postCard(p, can(p))).join('')}</div>` : `<div class="empty">${ic('grid', 34)}<h3>No posts yet</h3><p class="muted">Be the first to share.</p></div>`}`,
     after: loadPostImages,
   };
 });
 export async function loadPostImages() { for (const im of $$('img.pimg')) { api.fileUrl(im.dataset.path).then((u) => { im.src = u; }).catch(() => { im.remove(); }); } }
+acts.comments = async (el) => {
+  const projectId = el.dataset.id;
+  if (!me.user) { sheet('<h3>Join the conversation</h3><p class="muted">Anyone can read public Showcase posts. Sign in or create a Diviro account to comment.</p><a class="btn block" href="#/signin">Sign in</a><a class="btn soft block" href="#/register">Create account</a>'); return; }
+  const rows = await api.from('project_comments').select('*').eq('project_id', projectId).order('created_at', true).limit(100);
+  const list = rows.length ? rows.map((r) => `<div class="comment-item"><b>${esc(shortName(r.author_name))}</b><small class="muted"> · ${ago(r.created_at)}</small><p>${esc(r.body)}</p></div>`).join('') : '<p class="muted">No comments yet. Start the conversation.</p>';
+  sheet(`<h3>Comments</h3><div class="comment-list">${list}</div><form data-form="addshowcasecomment"><input type="hidden" name="project_id" value="${esc(projectId)}"><label class="fld">Write a comment<textarea class="in" name="body" rows="3" maxlength="2000" required placeholder="Add your comment…"></textarea></label><button class="btn block" type="submit">Post comment</button></form>`);
+};
+forms.addshowcasecomment = async (_f, d) => {
+  if (!me.user || !me.profile) throw new Error('Please sign in to comment.');
+  const body = (d.body || '').trim(); if (!body) throw new Error('Write a comment first.');
+  await api.from('project_comments').insert({ project_id: d.project_id, author_id: me.user.id, author_name: me.profile.full_name, body });
+  closeSheet(); toast('Comment posted'); rerender();
+};
 acts.like = async (el) => {
   const id = el.dataset.id; const l = liked(); if (l[id]) { toast('You already liked this'); return; }
   const n = await api.rpc('like_project', { p_project: id, p_device: deviceId() }); l[id] = 1; lsSet('liked', l);
