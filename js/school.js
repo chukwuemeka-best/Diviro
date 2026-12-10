@@ -321,7 +321,7 @@ addRoute('/home', async () => {
         ${!me.user ? `<a class="student-school-change" href="#/schools">Change</a>` : ''}
       </section>
       <section class="student-highlights" aria-label="School highlights">
-        <div class="student-section-heading"><h2>School Highlights</h2><a href="#/admin/gallery" class="student-see-all" ${!isAdmin() ? 'hidden' : ''}>Manage ${ic('chevron-right',16)}</a></div>
+        <div class="student-section-heading"><h2>School Highlights</h2><a href="#/admin/gallery" class="student-see-all" ${!isAdmin() ? 'hidden' : ''}>Manage ›</a></div>
         ${gal.html || '<div class="school-highlights-empty">School pictures will appear here when the school adds them.</div>'}
       </section>
       <section class="student-feature-grid" aria-label="School resources">
@@ -333,8 +333,8 @@ addRoute('/home', async () => {
       <section class="student-home-details" aria-label="School updates">
         <div class="student-mini-stats"><div><b>${nCount}</b><span>Notes</span></div><div><b>${notices.length}</b><span>Notices</span></div>${ss.show_code ? `<div><b>${esc(sel.code)}</b><span>School code</span></div>` : ss.session || ss.term ? `<div><b>${esc((ss.term || '').replace(' term',''))}</b><span>${esc(ss.session || 'Current term')}</span></div>` : ''}</div>
         ${notices.length ? `<div class="student-section-heading"><h2>Notices</h2></div><div class="card">${notices.map((n) => `<div class="li" style="align-items:flex-start"><span class="ava">${ic('bell',18)}</span><div class="grow"><b>${esc(n.title)}</b><br><small class="muted">${ago(n.created_at)}</small>${n.body ? `<p class="small" style="margin:6px 0 0;white-space:pre-wrap">${esc(n.body)}</p>` : ''}${n.image_path ? `<img class="pimg" data-path="${esc(n.image_path)}" alt="" style="margin-top:8px;border-radius:12px">` : ''}</div></div>`).join('')}</div>` : ''}
-        ${notes.length ? `<div class="student-section-heading"><h2>Latest notes</h2><a href="#/notes" class="student-see-all">See all ${ic('chevron-right',16)}</a></div><div class="grid">${notes.map((n) => noteRow(n)).join('')}</div>` : ''}
-        ${posts.length ? `<div class="student-section-heading"><h2>From the Showcase</h2><a href="#/showcase" class="student-see-all">See all ${ic('chevron-right',16)}</a></div><div class="grid">${posts.map((p) => postCard(p, false)).join('')}</div>` : ''}
+        ${notes.length ? `<div class="student-section-heading"><h2>Latest notes</h2><a href="#/notes" class="student-see-all">See all ›</a></div><div class="grid">${notes.map((n) => noteRow(n)).join('')}</div>` : ''}
+        ${posts.length ? `<div class="student-section-heading"><h2>From the Showcase</h2><a href="#/showcase" class="student-see-all">See all ›</a></div><div class="grid">${posts.map((p) => postCard(p, false)).join('')}</div>` : ''}
         ${Object.keys(saved()).length ? `<div class="sec">Saved on this device</div><div class="card">${Object.values(saved()).map((s) => `<div class="li"><span class="ava">${ic('wifi',18)}</span><div class="grow"><b>${esc(s.title)}</b><br><small class="muted">${esc(s.subject || '')}</small></div><a class="btn s" href="#/note/${esc(s.id)}">Open</a></div>`).join('')}</div>` : ''}
       </section>
     </div>`,
