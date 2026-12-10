@@ -1,6 +1,6 @@
 // Reader and student screens: home, notes, library, Showcase, results.
 import * as api from './api.js';
-import { addRoute, go, me, sel, isStaff, isAdmin, rerender, refreshSel } from './core.js';
+import { addRoute, go, me, sel, setSel, isStaff, isAdmin, rerender, refreshSel } from './core.js';
 import { aiPanel, aiAfter } from './ai.js';
 import { gallerySlideshow, hydrateLogos } from './store.js';
 import { schoolSettings } from './settings.js';
