@@ -116,27 +116,73 @@ acts.opensaved = async (el) => { await openOffline(el.dataset.id); };
 
 // Offline library is registered in offline-library.js.
 
-// ----- Showcase -----
+// ----- Diviro-wide Showcase -----
 const TYPES = ['Story', 'Poem', 'Art', 'Science', 'Project', 'Sports', 'Other'];
 const liked = () => lsGet('liked', {});
-const postCard = (p, canDel) => `<div class="card post" data-id="${esc(p.id)}">${p.image_path ? `<img class="pimg" data-path="${esc(p.image_path)}" alt="" loading="lazy">` : ''}<div class="row" style="margin-top:${p.image_path ? 10 : 0}px"><span class="ava">${esc(initials(p.author_name))}</span><div class="grow"><b>${esc(shortName(p.author_name))}</b><br><small class="muted">${esc(p.type)} · ${ago(p.created_at)}</small></div></div><h4 style="margin:10px 0 4px">${esc(p.title)}</h4><p class="small" style="white-space:pre-wrap;margin:0">${esc(p.body)}</p><div class="row" style="margin-top:12px"><button class="btn s ${liked()[p.id] ? 'soft' : 'ghost'}" data-act="like" data-id="${esc(p.id)}">${ic('heart', 16)} <span>${p.likes || 0}</span></button><button class="btn s ghost" data-act="comments" data-id="${esc(p.id)}">${ic('message-circle', 16)} Comments</button><button class="btn s ghost" data-act="report" data-id="${esc(p.id)}">${ic('flag', 16)} Report</button>${canDel ? `<button class="btn s ghost" data-act="delpost" data-id="${esc(p.id)}">${ic('trash', 16)}</button>` : ''}</div></div>`;
+const postCard = (p, canDel) => {
+  const schoolName = p.school_name || 'Diviro school';
+  return `<article class="card post showcase-post" id="showcase-post-${esc(p.id)}" data-id="${esc(p.id)}">
+    <div class="showcase-post-head">
+      <span class="showcase-school-mark">${esc(initials(schoolName))}</span>
+      <div class="grow"><b>${esc(schoolName)}</b><small class="muted showcase-byline">${esc(shortName(p.author_name))} · ${ago(p.created_at)}</small></div>
+      <span class="showcase-type">${esc(p.type)}</span>
+    </div>
+    ${p.image_path ? `<img class="pimg showcase-post-image" data-path="${esc(p.image_path)}" alt="" loading="lazy">` : ''}
+    <div class="showcase-post-copy"><h3>${esc(p.title)}</h3><p>${esc(p.body)}</p></div>
+    <div class="showcase-post-actions">
+      <button class="btn s ${liked()[p.id] ? 'soft' : 'ghost'}" data-act="like" data-id="${esc(p.id)}">${ic('heart',16)} <span>${p.likes || 0}</span></button>
+      <button class="btn s ghost" data-act="comments" data-id="${esc(p.id)}">${ic('message-circle',16)} Comments</button>
+      <button class="btn s ghost" data-act="report" data-id="${esc(p.id)}">${ic('flag',16)} Report</button>
+      ${canDel ? `<button class="btn s ghost" data-act="delpost" data-id="${esc(p.id)}">${ic('trash',16)}</button>` : ''}
+    </div>
+  </article>`;
+};
 addRoute('/showcase', async () => {
-  if (!sel) return needSchool();
-  const posts = await api.from('projects').select('*').eq('school_id', sel.id).eq('hidden', false).order('created_at', false).limit(100);
-  const ss = await schoolSettings(sel.id);
-  const can = (p) => !!me.profile && (p.author_id === me.profile.id || isAdmin());
+  const posts = await api.from('projects').select('*').eq('hidden', false).order('created_at', false).limit(100);
+  const schoolIds = [...new Set(posts.map((p) => p.school_id).filter(Boolean))];
+  const schools = schoolIds.length ? await api.from('schools').select('id,name').in('id', schoolIds) : [];
+  const schoolMap = Object.fromEntries(schools.map((s) => [s.id, s.name]));
+  posts.forEach((p) => { p.school_name = schoolMap[p.school_id] || 'Diviro school'; });
+  const stories = posts.filter((p) => p.type === 'Story').slice(0, 18);
+  const canDelete = (p) => !!me.profile && p.author_id === me.profile.id;
+  const ownSchoolId = me.profile?.school_id || null;
+  let canPublish = false, publishSchoolName = '';
+  if (me.user && me.profile && ownSchoolId) {
+    const ownSchool = await api.from('schools').select('*').eq('id', ownSchoolId).first();
+    if (ownSchool && ownSchool.status === 'active') {
+      const ownSettings = await schoolSettings(ownSchool.id);
+      canPublish = !!ownSettings.showcase_on;
+      publishSchoolName = ownSchool.name;
+    }
+  }
   return {
-    title: 'Showcase', wide: true,
-    html: `${planBanner(sel)}<div class="hero"><small>${esc(sel.name)}</small><h2>Showcase</h2><p>Stories, art and projects by students.</p></div>
-    ${isMember() && !ss.showcase_on ? `<div class="banner">${ic('lock')}<div>Your school has switched off new Showcase posts for now.</div></div>` : isMember() ? `<div class="row" style="margin-bottom:12px"><button class="btn" data-act="newpost">${ic('plus', 18)} Share something</button></div>` : `<div class="banner">${ic('user')}<div>${me.user ? 'You can comment on any post. Join this school only if you want to publish a Showcase post.' : '<a href="#/signin">Sign in</a> or create a Diviro account to comment. Anyone can read public posts.'}</div></div>`}
-    ${posts.length ? `<div class="grid">${posts.map((p) => postCard(p, can(p))).join('')}</div>` : `<div class="empty">${ic('grid', 34)}<h3>No posts yet</h3><p class="muted">Be the first to share.</p></div>`}`,
+    title: 'Diviro Showcase', wide: true,
+    html: `<section class="showcase-page">
+      <div class="showcase-hero">
+        <div class="showcase-hero-orb"></div>
+        <span class="showcase-eyebrow">THE DIVIRO COMMUNITY</span>
+        <h1>Ideas deserve<br>to be seen.</h1>
+        <p>A shared space for creativity, projects and stories from schools across Diviro.</p>
+        ${canPublish ? `<button class="btn showcase-share" data-act="newpost">${ic('plus',18)} Share with Diviro</button><small class="showcase-publish-school">Posting as ${esc(publishSchoolName)}</small>` : me.user ? '<p class="showcase-join-note">Your school can enable Showcase publishing for its members.</p>' : '<a class="btn showcase-share" href="#/signin">Sign in to join the conversation</a>'}
+      </div>
+      <section class="showcase-stories">
+        <div class="showcase-section-heading"><div><span>FROM ACROSS DIVIRO</span><h2>Stories</h2></div><small>${stories.length} recent</small></div>
+        ${stories.length ? `<div class="showcase-story-rail">${stories.map((p) => `<button class="showcase-story" data-act="storyopen" data-id="${esc(p.id)}"><span class="showcase-story-ring"><span>${esc(initials(p.school_name))}</span></span><b>${esc(p.school_name)}</b><small>${esc(p.title)}</small></button>`).join('')}</div>` : '<p class="showcase-muted">Stories shared by schools will appear here.</p>'}
+      </section>
+      <section class="showcase-feed">
+        <div class="showcase-section-heading"><div><span>THE COMMUNITY FEED</span><h2>Discover</h2></div><small>Latest posts</small></div>
+        ${posts.length ? `<div class="showcase-post-list">${posts.map((p) => postCard(p, canDelete(p))).join('')}</div>` : `<div class="showcase-empty"><span>${ic('sparkles',30)}</span><h3>Your community starts here</h3><p>Creative work, ideas and stories from every school will appear here.</p></div>`}
+      </section>
+      ${!me.user ? '<p class="showcase-footer-note">Everyone can explore public posts. Sign in or create a Diviro account to comment.</p>' : '<p class="showcase-footer-note">One Diviro community. Many schools. Shared inspiration.</p>'}
+    </section>`,
     after: loadPostImages,
   };
 });
 export async function loadPostImages() { for (const im of $$('img.pimg')) { api.fileUrl(im.dataset.path).then((u) => { im.src = u; }).catch(() => { im.remove(); }); } }
+acts.storyopen = (el) => { const target = document.getElementById('showcase-post-' + el.dataset.id); if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
 acts.comments = async (el) => {
   const projectId = el.dataset.id;
-  if (!me.user) { sheet('<h3>Join the conversation</h3><p class="muted">Anyone can read public Showcase posts. Sign in or create a Diviro account to comment.</p><a class="btn block" href="#/signin">Sign in</a><a class="btn soft block" href="#/signup">Create account</a>'); return; }
+  if (!me.user) { sheet('<h3>Join the conversation</h3><p class="muted">Anyone can explore public Showcase posts. Sign in or create a Diviro account to comment.</p><a class="btn block" href="#/signin">Sign in</a><a class="btn soft block" href="#/signup">Create account</a>'); return; }
   const rows = await api.from('project_comments').select('*').eq('project_id', projectId).order('created_at', true).limit(100);
   const list = rows.length ? rows.map((r) => `<div class="comment-item"><b>${esc(shortName(r.author_name))}</b><small class="muted"> · ${ago(r.created_at)}</small><p>${esc(r.body)}</p></div>`).join('') : '<p class="muted">No comments yet. Start the conversation.</p>';
   sheet(`<h3>Comments</h3><div class="comment-list">${list}</div><form data-form="addshowcasecomment"><input type="hidden" name="project_id" value="${esc(projectId)}"><label class="fld">Write a comment<textarea class="in" name="body" rows="3" maxlength="2000" required placeholder="Add your comment…"></textarea></label><button class="btn block" type="submit">Post comment</button></form>`);
@@ -144,7 +190,9 @@ acts.comments = async (el) => {
 forms.addshowcasecomment = async (_f, d) => {
   if (!me.user || !me.profile) throw new Error('Please sign in to comment.');
   const body = (d.body || '').trim(); if (!body) throw new Error('Write a comment first.');
-  await api.from('project_comments').insert({ project_id: d.project_id, school_id: sel.id, author_id: me.user.id, author_name: me.profile.full_name, body });
+  const post = await api.from('projects').select('school_id,hidden').eq('id', d.project_id).first();
+  if (!post || post.hidden) throw new Error('This post is no longer available.');
+  await api.from('project_comments').insert({ project_id: d.project_id, school_id: post.school_id, author_id: me.user.id, author_name: me.profile.full_name, body });
   closeSheet(); toast('Comment posted'); rerender();
 };
 acts.like = async (el) => {
@@ -153,17 +201,22 @@ acts.like = async (el) => {
   el.className = 'btn s soft'; el.querySelector('span').textContent = n;
 };
 acts.report = async (el) => {
-  if (!(await confirmBox({ title: 'Report this post?', msg: 'Your school admin will take a look.', ok: 'Report' }))) return;
-  await api.rpc('report_project', { p_project: el.dataset.id, p_device: deviceId(), p_reason: '' }); toast('Thank you. The school will review it.');
+  if (!(await confirmBox({ title: 'Report this post?', msg: 'The Diviro team will review this report.', ok: 'Report' }))) return;
+  await api.rpc('report_project', { p_project: el.dataset.id, p_device: deviceId(), p_reason: '' }); toast('Thank you. The post has been reported.');
 };
 acts.delpost = async (el) => { if (!(await confirmBox({ title: 'Delete this post?', ok: 'Delete', danger: true }))) return; await api.from('projects').del().eq('id', el.dataset.id); toast('Post deleted'); rerender(); };
-acts.newpost = () => sheet(`<h3>Share something</h3><form data-form="newpost"><label class="fld">Title<input class="in" name="title" required minlength="3" maxlength="120"></label><label class="fld">What is it?<select class="in" name="type">${TYPES.map((t) => `<option>${t}</option>`).join('')}</select></label><label class="fld">Your work<textarea class="in" name="body" rows="5" maxlength="8000" placeholder="Write here"></textarea></label><label class="fld">A picture (optional)<input class="in" name="img" type="file" accept="image/*"></label><p class="muted small">Your post goes live at once. Your school can remove it if needed.</p><button class="btn block" type="submit">Post</button></form>`);
+acts.newpost = () => sheet(`<h3>Share with Diviro</h3><p class="muted small">Your post will appear in the shared Diviro Showcase under your school's name.</p><form data-form="newpost"><label class="fld">Title<input class="in" name="title" required minlength="3" maxlength="120"></label><label class="fld">Category<select class="in" name="type">${TYPES.map((t) => `<option>${t}</option>`).join('')}</select></label><label class="fld">Your work<textarea class="in" name="body" rows="5" maxlength="8000" placeholder="Share your idea or story…"></textarea></label><label class="fld">A picture (optional)<input class="in" name="img" type="file" accept="image/*"></label><p class="muted small">Posting as ${esc(me.school?.name || 'your school')}.</p><button class="btn block" type="submit">Publish to Diviro Showcase</button></form>`);
 forms.newpost = async (f, d) => {
+  if (!me.user || !me.profile?.school_id) throw new Error('Join a school before publishing to Showcase.');
+  const ownSchool = await api.from('schools').select('*').eq('id', me.profile.school_id).first();
+  if (!ownSchool || ownSchool.status !== 'active') throw new Error('Your school must be active to publish.');
+  const ownSettings = await schoolSettings(ownSchool.id);
+  if (!ownSettings.showcase_on) throw new Error('Your school has disabled Showcase publishing for now.');
   let up = null; const file = f.img.files[0];
-  if (file) { const c = await api.compressImage(file); up = await api.uploadFile(c, { school_id: sel.id, kind: 'project' }); }
+  if (file) { const c = await api.compressImage(file); up = await api.uploadFile(c, { school_id: ownSchool.id, kind: 'project' }); }
   if (!d.body.trim() && !up) throw new Error('Write something or add a picture.');
-  await api.from('projects').insert({ school_id: sel.id, author_id: me.user.id, author_name: me.profile.full_name, title: d.title.trim(), type: d.type, body: d.body.trim(), image_path: up ? up.path : null, image_bytes: up ? up.bytes : 0 });
-  closeSheet(); toast('Posted!'); rerender();
+  await api.from('projects').insert({ school_id: ownSchool.id, author_id: me.user.id, author_name: me.profile.full_name, title: d.title.trim(), type: d.type, body: d.body.trim(), image_path: up ? up.path : null, image_bytes: up ? up.bytes : 0 });
+  closeSheet(); toast('Published to Diviro Showcase'); rerender();
 };
 
 // ----- results (student side) -----
