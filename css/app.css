@@ -375,3 +375,117 @@ html,body{max-width:100%;min-height:100%;overflow-x:clip;overflow-y:auto;overscr
   .showcase-post-copy{padding:17px 20px 6px}
   .showcase-post-actions{padding:13px 16px 15px}
 }
+
+
+/* ===== Diviro visual refinement: consistent premium finish, no feature changes ===== */
+:root{
+  --r:20px;
+  --surface-raised:var(--card);
+  --surface-soft:var(--soft2);
+  --ui-border:color-mix(in srgb,var(--line) 82%,transparent);
+  --ui-shadow:0 8px 26px -19px rgba(var(--glow),.38);
+  --ui-shadow-hover:0 16px 34px -20px rgba(var(--glow),.48);
+}
+body{background:var(--bg);color:var(--ink);line-height:1.52}
+h1,h2,h3,h4{letter-spacing:-.035em;text-wrap:balance}
+p{line-height:1.58}
+a{ text-underline-offset:3px }
+::selection{background:var(--soft);color:var(--ink)}
+.view{padding-top:20px}
+.view.wide{max-width:1240px}
+.sec{margin:26px 4px 12px;letter-spacing:.105em;font-size:.7rem}
+.card{
+  border:1px solid var(--ui-border);
+  border-radius:var(--r);
+  box-shadow:var(--ui-shadow);
+  padding:18px;
+}
+.grid{gap:16px}
+.tiles{gap:12px}
+.tile{
+  border:1px solid var(--ui-border);
+  border-radius:18px;
+  padding:18px 12px;
+  gap:10px;
+  box-shadow:var(--ui-shadow);
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,background .18s ease;
+}
+.tile .ic{border-radius:13px;background:var(--soft);color:var(--blue)}
+.stat{
+  border:1px solid var(--ui-border);
+  border-radius:18px;
+  box-shadow:var(--ui-shadow);
+  padding:16px 12px;
+}
+.stat b{letter-spacing:-.045em}
+.btn{
+  border-radius:13px;
+  font-weight:750;
+  letter-spacing:-.012em;
+  box-shadow:0 7px 18px -11px rgba(var(--glow),.85);
+  transition:transform .18s ease,box-shadow .18s ease,filter .18s ease,background .18s ease;
+}
+.btn.ghost,.btn.soft{box-shadow:none}
+.btn.ghost{background:var(--card);border-color:var(--ui-border)}
+.btn.soft{background:var(--soft);color:var(--blue)}
+.in,select.in,textarea.in{
+  border:1px solid var(--ui-border);
+  border-radius:13px;
+  background:var(--card);
+  transition:border-color .18s ease,box-shadow .18s ease;
+}
+.in:focus,select.in:focus,textarea.in:focus{
+  border-color:var(--blue2);
+  box-shadow:0 0 0 4px rgba(var(--glow),.13);
+}
+.chip{border-color:var(--ui-border);border-radius:999px}
+.pill{letter-spacing:.005em}
+.banner{border-radius:15px}
+.hero{border-radius:26px;padding:24px}
+.li{gap:13px;padding:14px 0}
+.ava{box-shadow:0 5px 14px -8px rgba(var(--glow),.7)}
+.top{
+  min-height:var(--app-top-height);
+  box-shadow:0 5px 20px -16px rgba(var(--glow),.65);
+}
+.bottom{
+  background:color-mix(in srgb,var(--card) 91%,transparent);
+  border-top-color:var(--ui-border);
+}
+.bottom a{transition:background .18s ease,color .18s ease}
+.bottom a.on{font-weight:800}
+.sh{
+  background:var(--card);
+  border:1px solid var(--ui-border);
+  box-shadow:0 24px 70px -30px rgba(4,12,35,.42);
+}
+.ov{background:rgba(5,12,32,.48);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+.tmsg{border-radius:13px}
+.tbar{background:var(--soft2);border:1px solid var(--ui-border)}
+.tb{border:1px solid var(--ui-border);border-radius:10px}
+.ned{border-color:var(--ui-border);border-radius:16px;background:var(--card)}
+.nrow{border-color:var(--ui-border);border-radius:15px;box-shadow:var(--ui-shadow)}
+@media(hover:hover) and (pointer:fine){
+  .card.link:hover,.tile:hover{transform:translateY(-2px);box-shadow:var(--ui-shadow-hover);border-color:color-mix(in srgb,var(--blue) 28%,var(--line))}
+  .btn:not([disabled]):hover{box-shadow:0 12px 24px -12px rgba(var(--glow),.9);filter:saturate(1.06)}
+}
+@media(min-width:680px){
+  .view{padding:24px 24px 52px}
+  .card{padding:20px}
+  .tiles{gap:14px}
+}
+@media(min-width:900px){
+  .side{border-right:1px solid rgba(255,255,255,.07)}
+  .side .brand{margin-bottom:24px}
+  .side a.nv{border-radius:13px;transition:background .18s ease,transform .18s ease}
+  .side a.nv:hover{transform:translateX(2px)}
+  .top{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+}
+@media(max-width:380px){
+  .view{padding-left:13px;padding-right:13px}
+  .card{padding:15px}
+  .hero{padding:19px;border-radius:21px}
+}
+@media(prefers-reduced-motion:reduce){
+  .tile,.btn,.card.link,.bottom a,.side a.nv{transition:none!important}
+}
