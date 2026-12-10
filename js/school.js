@@ -144,7 +144,7 @@ acts.comments = async (el) => {
 forms.addshowcasecomment = async (_f, d) => {
   if (!me.user || !me.profile) throw new Error('Please sign in to comment.');
   const body = (d.body || '').trim(); if (!body) throw new Error('Write a comment first.');
-  await api.from('project_comments').insert({ project_id: d.project_id, author_id: me.user.id, author_name: me.profile.full_name, body });
+  await api.from('project_comments').insert({ project_id: d.project_id, school_id: sel.id, author_id: me.user.id, author_name: me.profile.full_name, body });
   closeSheet(); toast('Comment posted'); rerender();
 };
 acts.like = async (el) => {
