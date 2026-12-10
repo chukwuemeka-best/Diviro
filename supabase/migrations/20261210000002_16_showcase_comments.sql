@@ -18,7 +18,7 @@ create policy project_comments_read on public.project_comments
   for select to anon, authenticated
   using (exists (
     select 1 from public.projects p
-    where p.id = project_id and not p.hidden
+    where p.id = project_id and not p.hidden and app.can_read(p.school_id)
   ));
 
 create policy project_comments_insert on public.project_comments
