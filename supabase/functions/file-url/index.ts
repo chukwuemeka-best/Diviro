@@ -4,7 +4,7 @@ import { presign, encodePath } from './s3.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-school-key',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 const j = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
@@ -22,7 +22,8 @@ export async function handle(req: Request, env: Record<string, string | undefine
     if (!PATH.test(path) || path.includes('..')) return j(400, { error: 'Bad file' });
     const r = await f(`${env.SUPABASE_URL}/rest/v1/rpc/file_access`, {
       method: 'POST',
-      headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY || '', Authorization: 'Bearer ' + env.SUPABASE_SERVICE_ROLE_KEY, 'Content-Type': 'application/json' },
+      // Ask the database as the visitor (their own sign-in and school key), so school passwords and membership are honoured.
+      headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY || '', Authorization: req.headers.get('authorization') || ('Bearer ' + env.SUPABASE_SERVICE_ROLE_KEY), 'x-school-key': req.headers.get('x-school-key') || '', 'Content-Type': 'application/json' },
       body: JSON.stringify({ p_path: path }),
     });
     if (!r.ok || (await r.json()) !== true) return j(404, { error: 'This file is not available' });

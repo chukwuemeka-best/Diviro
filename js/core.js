@@ -4,7 +4,9 @@ import { $, esc, ic, logoMark, lsGet, lsSet, toast, closeSheet, initials, myAvat
 
 export const me = { user: null, profile: null, school: null, owner: false, worker: false, loaded: false };
 export let sel = null; // the school a visitor is reading (a member's own school once signed in)
-export const setSel = (s) => { sel = s; if (s) { lsSet('school', s.code); lsSet('schoolRow', s); } };
+export const setSel = (s) => { sel = s; if (s) { lsSet('school', s.code); lsSet('schoolRow', s); } api.setSchoolKey(s ? lsGet('skey:' + s.id, '') : ''); };
+// A hook that can replace a page with a "school password" screen (set by gate.js).
+let gateFn = null; export const setGate = (f) => { gateFn = f; };
 export const clearSel = () => { sel = null; lsSet('school', null); lsSet('schoolRow', null); };
 export const role = () => (me.profile ? me.profile.role : me.owner ? 'owner' : 'guest');
 export const isStaff = () => !!me.profile && (me.profile.role === 'teacher' || me.profile.role === 'admin');
@@ -32,7 +34,7 @@ export async function loadMe() {
 }
 function restoreSel() {
   const row = lsGet('schoolRow');
-  if (row && !sel) sel = row;
+  if (row && !sel) { sel = row; api.setSchoolKey(lsGet('skey:' + row.id, '')); }
 }
 export async function refreshSel() {
   if (!sel) return;
@@ -68,7 +70,7 @@ export function shell(v, path) {
   const links = (cls) => nav.map(([h, l, i, m]) => `<a class="${cls}${onNav(path, m) ? ' on' : ''}" href="#${h}">${ic(i, 20)}<span>${esc(l)}</span></a>`).join('');
   const bottom = nav.slice(0, 5).map(([h, l, i, m]) => `<a class="${onNav(path, m) ? 'on' : ''}" href="#${h}">${ic(i, 22)}<span>${esc(l)}</span></a>`).join('');
   const name = me.profile ? me.profile.full_name : '';
-  const acct = me.user ? `<a class="iconbtn" href="#/account" aria-label="My account">${myAvatar(name || me.user.email, 40, me.user.id)}</a>` : `<a class="iconbtn" href="#/signin" aria-label="Sign in">${ic('user', 20)}</a>`;
+  const acct = me.user ? `<a class="iconbtn" href="#/account" aria-label="My account">${myAvatar(name || '?', 40, me.user.id)}</a>` : `<a class="iconbtn" href="#/signin" aria-label="Sign in">${ic('user', 20)}</a>`;
   const returnHome = me.owner || me.worker ? ['/owner', 'Console'] : me.profile && me.profile.role === 'admin' ? ['/admin', 'School'] : me.profile && me.profile.role === 'teacher' ? ['/mine', 'My notes'] : ['/home', 'Home'];
   const accountReturn = path === '/account' && me.user ? `<a class="topreturn" href="#${returnHome[0]}">${esc(returnHome[1])}</a>` : '';
   const extra = [];
@@ -111,6 +113,10 @@ async function doRoute(soft) {
     }
   }
   if (!o.full && !sel && o.needSchool !== false && !['/account'].includes(path)) { /* pages that need a school handle it themselves */ }
+  if (!o.full && gateFn && sel && /^\/(home|notes|note\/.*|library|showcase)$/.test(path)) {
+    const g = await gateFn(); if (my !== navId) return;
+    if (g) { root.innerHTML = shell(g, path); root.dataset.shell = '1'; if (g.after) { try { g.after(); } catch (e) { console.error(e); } } return; }
+  }
   const keep = !o.full && !!root.querySelector('.app') && root.dataset.shell === '1';
   if (soft && !keep) return;
   if (!keep) root.innerHTML = o.full ? '' : shell({ html: '<div class="skel"></div><div class="skel"></div><div class="skel"></div>' }, path);

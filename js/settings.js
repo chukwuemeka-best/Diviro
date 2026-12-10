@@ -4,7 +4,7 @@ import { addRoute, sel, setSel, rerender, refreshSel } from './core.js';
 import { esc, ic, acts, forms, toast, confirmBox, copyText, $ } from './ui.js';
 import { TERMS, sessions, planBanner } from './school.js';
 
-export const DEFAULTS = { listed: true, show_code: true, join_mode: 'open', show_contact: true, showcase_on: true, showcase_comments: true, push_on_upload: true, motto: '', session: '', term: '', join_code: '' };
+export const DEFAULTS = { listed: true, show_code: true, join_mode: 'open', show_contact: true, showcase_on: true, showcase_comments: true, push_on_upload: true, motto: '', session: '', term: '', reading_locked: false };
 const cache = new Map();
 // What the school has chosen. Never throws: if it cannot be read, the safe defaults apply.
 export async function schoolSettings(schoolId, fresh = false) {
@@ -25,6 +25,7 @@ const phoneOk = (p) => String(p || '').replace(/\D/g, '').length >= 10;
 addRoute('/admin/settings', async () => {
   const [ss, school] = [await schoolSettings(sel.id, true), await api.from('schools').select('*').eq('id', sel.id).first().catch(() => sel)];
   const s = school || sel;
+  const pw = await api.rpc('school_password_status', { p_school: sel.id }).catch(() => ({ student: false, teacher: false }));
   const link = location.origin + location.pathname + '#/s/' + s.code;
   return {
     title: 'School settings', wide: true,
@@ -38,14 +39,21 @@ addRoute('/admin/settings', async () => {
       <label class="fld">Motto or short welcome (optional)<span class="hint">Shown under your school name. Up to 120 letters.</span><input class="in" name="motto" maxlength="120" value="${esc(ss.motto || '')}"></label>
       <button class="btn" type="submit">Save profile</button></form>
 
-    <form class="card" data-form="setaccess"><h3>Who can find and join your school</h3>
+    <form class="card" data-form="setaccess"><h3>Who can find your school</h3>
       ${sw('listed', 'Show my school in the school list', 'Turn off if you do not want strangers to find the school. Students can still open your school with the link below.', ss.listed)}
-      <div class="fld" style="margin-top:12px"><b>Who can create a student account</b>
-        <label class="row" style="gap:10px;margin-top:8px"><input type="radio" name="join_mode" value="open" ${ss.join_mode !== 'invite' ? 'checked' : ''}><span>Any student who picks the school <small class="muted">(simple)</small></span></label>
-        <label class="row" style="gap:10px;margin-top:6px"><input type="radio" name="join_mode" value="invite" ${ss.join_mode === 'invite' ? 'checked' : ''}><span>Only students with my join code <small class="muted">(safer)</small></span></label></div>
-      <div class="card flat" style="margin:10px 0;background:var(--soft,#EEF2FF)"><small class="muted">Student join code</small><div class="row"><b style="font-size:1.3rem;letter-spacing:.1em" class="grow">${esc(ss.join_code || '—')}</b><button type="button" class="btn s ghost" data-act="copytxt" data-t="${esc(ss.join_code || '')}">Copy</button><button type="button" class="btn s ghost" data-act="newjoin">New code</button></div><small class="muted">Only needed when you choose the second option. Reading notes never needs a code or an account.</small></div>
       <div class="fld"><b>Link for students</b><div class="row"><input class="in grow" readonly value="${esc(link)}"><button type="button" class="btn s" data-act="copytxt" data-t="${esc(link)}">Copy</button></div><span class="hint">Post it on your school WhatsApp group.</span></div>
       <button class="btn" type="submit">Save</button></form>
+
+    <div class="card"><h3>Passwords</h3><p class="muted small">Two separate passwords. Share each one only with the right people.</p>
+      <form data-form="setstudentpw" style="margin-top:10px"><b>Student password</b> <span class="pill ${pw.student ? 'ok' : ''}">${pw.student ? 'Locked: password needed' : 'Not set: anyone can read'}</span>
+        <p class="muted small" style="margin:6px 0">Set one to make your school private. Only people who know it can read your notes or create a student account. Give it to your students. Changing it signs everyone out of reading until they type the new one.</p>
+        <label class="fld"><input class="in" name="pw" type="text" minlength="6" maxlength="40" autocomplete="off" placeholder="${pw.student ? 'New student password' : 'Choose a student password'}" required></label>
+        <div class="row"><button class="btn s" type="submit">${pw.student ? 'Change student password' : 'Lock my school'}</button>${pw.student ? '<button type="button" class="btn s ghost" data-act="rmpw" data-k="student">Make school open again</button>' : ''}</div></form>
+      <hr style="border:0;border-top:1px solid var(--line,#e5e7eb);margin:16px 0">
+      <form data-form="setteacherpw"><b>Teacher password</b> <span class="pill ${pw.teacher ? 'ok' : ''}">${pw.teacher ? 'Set' : 'Not set'}</span>
+        <p class="muted small" style="margin:6px 0">Teachers type your school short name and this password to join and write notes. A teacher can join many schools. When you change it, the old password stops working at once. Teachers already inside stay until you remove them under Team.</p>
+        <label class="fld"><input class="in" name="pw" type="text" minlength="6" maxlength="40" autocomplete="off" placeholder="${pw.teacher ? 'New teacher password' : 'Choose a teacher password'}" required></label>
+        <div class="row"><button class="btn s" type="submit">${pw.teacher ? 'Change teacher password' : 'Set teacher password'}</button>${pw.teacher ? '<button type="button" class="btn s ghost" data-act="rmpw" data-k="teacher">Remove it</button>' : ''}</div></form></div>
 
     <form class="card" data-form="setsee"><h3>What students see</h3>
       ${sw('show_code', 'Show the school short name', 'The short letters like ' + esc(s.code) + ' appear on the school page and in the school list. Result checking still works either way.', ss.show_code)}
@@ -89,10 +97,9 @@ forms.setprofile = async (f, d) => {
   await api.from('schools').update({ town: d.town.trim() || null, state: d.state.trim() || null, phone: d.phone.trim(), email: d.email.trim() || null }).eq('id', sel.id);
   await saveSettings({ motto: d.motto.trim() || null }); await refreshSel(); toast('Profile saved'); rerender();
 };
-forms.setaccess = async (f, d) => {
-  const msg = d.join_mode === 'invite' ? 'New students will need your join code to create an account.' : 'Any student who picks your school can create an account.';
-  if (!(await sure('Save who can join?', msg + (f.elements.listed.checked ? '' : ' Your school will be hidden from the school list.')))) return;
-  await saveSettings({ listed: f.elements.listed.checked, join_mode: d.join_mode === 'invite' ? 'invite' : 'open' }); toast('Saved'); rerender();
+forms.setaccess = async (f) => {
+  if (!(await sure('Save who can find your school?', f.elements.listed.checked ? 'Your school shows in the school list.' : 'Your school will be hidden from the school list.'))) return;
+  await saveSettings({ listed: f.elements.listed.checked }); toast('Saved'); rerender();
 };
 forms.setsee = async (f, d) => {
   if (!(await sure('Save what students see?', 'This changes the school page for everyone.'))) return;
@@ -102,9 +109,18 @@ forms.setshow = async (f) => {
   if (!(await sure('Save Showcase rules?', 'The new rules apply straight away.'))) return;
   await saveSettings({ showcase_on: f.elements.showcase_on.checked, showcase_comments: f.elements.showcase_comments.checked }); toast('Saved'); rerender();
 };
-acts.newjoin = async () => {
-  if (!(await confirmBox({ title: 'Make a new join code?', msg: 'The old code stops working. Students who already joined are not affected.', ok: 'New code' }))) return;
-  const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), (x) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 32]).join('');
-  await saveSettings({ join_code: code }); toast('New code ready'); rerender();
+const setPw = async (kind, pw, msg) => { await api.rpc('set_school_password', { p_school: sel.id, p_kind: kind, p_password: pw }); toast(msg); rerender(); };
+forms.setstudentpw = async (f, d) => {
+  if (!(await confirmBox({ title: 'Save the student password?', msg: 'Only people with this password can read your notes. Everyone who already unlocked the school must type the new password.', ok: 'Save password' }))) return;
+  await setPw('student', d.pw.trim(), 'Your school is locked');
+};
+forms.setteacherpw = async (f, d) => {
+  if (!(await confirmBox({ title: 'Save the teacher password?', msg: 'The old teacher password stops working at once. Tell your teachers the new one.', ok: 'Save password' }))) return;
+  await setPw('teacher', d.pw.trim(), 'Teacher password saved');
+};
+acts.rmpw = async (el) => {
+  const st = el.dataset.k === 'student';
+  if (!(await confirmBox({ title: st ? 'Open the school again?' : 'Remove the teacher password?', msg: st ? 'Anyone will be able to read your notes without a password.' : 'No new teacher can join with a password until you set one (invite links still work).', ok: 'Yes, remove', danger: true }))) return;
+  await setPw(el.dataset.k, '', st ? 'School is open again' : 'Teacher password removed');
 };
 void setSel; void copyText;

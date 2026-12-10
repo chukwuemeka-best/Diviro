@@ -54,6 +54,9 @@ async function refresh() {
   }
   return refreshing;
 }
+let SKEY = '';
+// The reading key of a school that locked its notes with a student password.
+export function setSchoolKey(k) { SKEY = k || ''; }
 export async function http(path, { method = 'GET', body, headers = {}, auth = true, raw = false } = {}) {
   let tok = CFG.KEY;
   if (auth && S) { if (S.expires_at - nowSec() < 60) await refresh(); if (S) tok = S.access_token; }
@@ -61,7 +64,7 @@ export async function http(path, { method = 'GET', body, headers = {}, auth = tr
   try {
     r = await fetch(CFG.URL + path, {
       method,
-      headers: { apikey: CFG.KEY, Authorization: 'Bearer ' + tok, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...headers },
+      headers: { apikey: CFG.KEY, Authorization: 'Bearer ' + tok, ...(SKEY ? { 'x-school-key': SKEY } : {}), ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...headers },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch (e) { const err = new Error(friendly({ message: String(e.message || e) }, 0)); err.offline = true; throw err; }
@@ -178,7 +181,7 @@ export async function uploadFile(file, { school_id = null, kind, onProgress }) {
   });
   return { path, bytes: file.size, name: file.name };
 }
-const urlCache = new Map();
+export const urlCache = new Map();
 export async function fileUrl(path, download = false) {
   const k = path + (download ? '#d' : '');
   const c = urlCache.get(k);

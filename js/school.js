@@ -175,11 +175,11 @@ addRoute('/results', async () => {
   const last = lsGet(RES_KEY, {});
   return {
     title: 'Results', html: `<div class="hero"><small>Private</small><h2>Check my result</h2><p>Use the school code, your student number and your PIN. Your school gives you these.</p></div>
-    <form class="card" data-form="checkres"><label class="fld">School code<input class="in" name="code" required maxlength="6" value="${esc(last.code || (sel ? sel.code : ''))}" style="text-transform:uppercase" autocomplete="off" placeholder="e.g. BHS"></label><label class="fld">Student number<input class="in" name="no" required value="${esc(last.no || '')}" style="text-transform:uppercase" autocomplete="off" placeholder="e.g. BHS-0012"></label><label class="fld">PIN<input class="in" name="pin" required inputmode="numeric" maxlength="12" type="password" autocomplete="off" placeholder="4 to 6 digits"></label><button class="btn block" type="submit">Show my result</button><p class="muted small center" style="margin-top:10px">${ic('lock', 14)} Only you can see your result. Five wrong tries lock the page for 15 minutes.</p></form><div id="resout"></div>`,
+    <form class="card" data-form="checkres"><label class="fld">School code<input class="in" name="code" required maxlength="16" value="${esc(last.code || (sel ? sel.code : ''))}" autocapitalize="off" autocomplete="off" placeholder="e.g. BHS"></label><label class="fld">Student number<input class="in" name="no" required value="${esc(last.no || '')}" style="text-transform:uppercase" autocomplete="off" placeholder="e.g. BHS-0012"></label><label class="fld">PIN<input class="in" name="pin" required inputmode="numeric" maxlength="12" type="password" autocomplete="off" placeholder="4 to 6 digits"></label><button class="btn block" type="submit">Show my result</button><p class="muted small center" style="margin-top:10px">${ic('lock', 14)} Only you can see your result. Five wrong tries lock the page for 15 minutes.</p></form><div id="resout"></div>`,
   };
 });
 forms.checkres = async (f, d) => {
-  const code = d.code.trim().toUpperCase(), no = d.no.trim().toUpperCase();
+  const code = d.code.trim(), no = d.no.trim().toUpperCase();
   const r = await api.rpc('check_result', { p_school_code: code, p_student_no: no, p_pin: d.pin.trim() });
   const out = $('#resout');
   if (!r.ok) { out.innerHTML = `<div class="banner bad">${ic('alert')}<div>${esc(r.message)}</div></div>`; return; }

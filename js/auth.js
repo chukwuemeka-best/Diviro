@@ -10,6 +10,7 @@ import { CFG } from './config.js';
 import { applyPrefs as applyAll, comfortHtml } from './prefs.js';
 
 const phoneOk = (p) => /^\+?[\d\s-]{10,16}$/.test(String(p || '').trim()) && String(p).replace(/\D/g, '').length >= 10;
+const likeEsc = (v) => String(v || '').trim().replace(/[\\%_]/g, '\\$&');
 const fld = (label, name, o = {}) => `<label class="fld">${esc(label)}${o.hint ? `<span class="hint">${esc(o.hint)}</span>` : ''}<input class="in" name="${name}" type="${o.type || 'text'}" ${o.req === false ? '' : 'required'} ${o.ph ? `placeholder="${esc(o.ph)}"` : ''} ${o.val ? `value="${esc(o.val)}"` : ''} ${o.auto ? `autocomplete="${o.auto}"` : ''} ${o.attrs || ''}></label>`;
 const authPage = (inner) => ({ full: true, html: `<div class="authwrap"><div class="authbox"><a class="brand" href="#/about" style="text-decoration:none;color:inherit">${logoMark(36)}DIVIRO</a>${inner}</div></div>` });
 const GOOGLE = `<button type="button" class="btn gbtn block" data-act="google"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.4 30.4 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 019.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 000 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Continue with Google</button><div class="or">or use your email</div>`;
@@ -59,7 +60,7 @@ addRoute('/schools', async () => {
 });
 acts.pickschool = async (el) => { const s = (await allSchools()).find((x) => x.id === el.dataset.id); if (!s) return; const full = await api.from('schools').select('*').eq('id', s.id).first(); setSel(full || s); go('/library'); };
 addRoute('/s/:code', async ({ params }) => {
-  const s = await api.from('schools').select('*').eq('code', params.code.toUpperCase()).eq('status', 'active').first();
+  const s = await api.from('schools').select('*').ilike('code', likeEsc(params.code)).eq('status', 'active').first();
   if (!s) return { title: 'School', html: `<div class="empty">${ic('search', 34)}<h3>We could not find this school</h3><p class="muted">Check the link with your school.</p><a class="btn" href="#/schools">Find my school</a></div>` };
   setSel(s); return { redirect: '/home' };
 }, { full: false });
@@ -80,58 +81,78 @@ addRoute('/onboard', async ({ query }) => {
     };
   }
   const needPhone = !phoneOk(phone);
-  const common = `${fld('Your full name', 'name', { val: name, auto: 'name' })}`;
+  const common = `${fld('Your full name', 'name', { val: name, auto: 'name' })}${fld('Choose a username', 'uname', { ph: 'e.g. ada_lovelace', hint: 'Others see this instead of your email. 3 to 20 letters, numbers, dot or underscore. You cannot change it later.', attrs: 'minlength="3" maxlength="20" pattern="[A-Za-z0-9][A-Za-z0-9._]{2,19}" autocapitalize="off" autocomplete="off" spellcheck="false"' })}<div class="small" id="unmsg" style="margin:-6px 0 10px"></div>`;
+  const after = bindChecks;
   if (m === 'student') {
     const list = await allSchools().catch(() => []);
     return {
-      title: 'Join your school', html: `${intro}<form class="card" data-form="joinstudent"><h3>I am a student</h3>${common}<label class="fld">Your school<select class="in" name="school" required><option value="">Choose your school</option>${list.map((s) => `<option value="${esc(s.id)}"${sel && sel.id === s.id ? ' selected' : ''}>${esc(s.name)} (${esc(s.town || s.state || s.code)})</option>`).join('')}</select></label>${fld('School join code (only if your school asked for one)', 'jcode', { req: false, ph: 'Leave empty if none', attrs: 'style="text-transform:uppercase" autocomplete="off"' })}<button class="btn block" type="submit">Join school</button><p class="small muted center" style="margin-top:10px"><a href="#/onboard">Back</a></p></form>`,
+      title: 'Join your school', html: `${intro}<form class="card" data-form="joinstudent"><h3>I am a student</h3>${common}<label class="fld">Your school<select class="in" name="school" required><option value="">Choose your school</option>${list.map((s) => `<option value="${esc(s.id)}"${sel && sel.id === s.id ? ' selected' : ''}>${esc(s.name)} (${esc(s.town || s.state || s.code)})</option>`).join('')}</select></label>${fld('School password (only if your school uses one)', 'jcode', { req: false, ph: 'Leave empty if none', attrs: 'autocomplete="off"' })}<button class="btn block" type="submit">Join school</button><p class="small muted center" style="margin-top:10px"><a href="#/onboard">Back</a></p></form>`, after,
     };
   }
   if (m === 'teacher') {
-    return { title: 'Teacher sign-up', html: `${intro}<form class="card" data-form="jointeacher"><h3>I am a teacher</h3>${common}${fld('School short name', 'code', { ph: 'e.g. BHS', hint: 'The 2-6 letters your school admin chose. Ask the admin.', val: query.code || '', attrs: 'style="text-transform:uppercase"' })}${fld('Invite code from your school admin', 'invite', { val: query.invite || '' })}<button class="btn block" type="submit">Join as teacher</button><p class="small muted center" style="margin-top:10px"><a href="#/onboard">Back</a></p></form>` };
+    return { title: 'Teacher sign-up', html: `${intro}<form class="card" data-form="jointeacher"><h3>I am a teacher</h3>${common}${fld('School short name', 'code', { ph: 'e.g. BHS-1', hint: 'The short name your school admin chose. Ask the admin.', val: query.code || '', attrs: 'autocapitalize="off" autocomplete="off"' })}${fld('Teacher password (or invite code)', 'invite', { val: query.invite || '', attrs: 'autocomplete="off"', hint: 'Your school admin gives you this.' })}<button class="btn block" type="submit">Join as teacher</button><p class="small muted center" style="margin-top:10px"><a href="#/onboard">Back</a></p></form>`, after };
   }
   const guess = (n) => (n.match(/[A-Za-z]+/g) || []).filter((w) => !/^(of|the|and|school|schools)$/i.test(w)).map((w) => w[0]).join('').toUpperCase().slice(0, 5);
   return {
     title: 'Register your school', html: `${intro}<form class="card" data-form="regschool"><h3>Register your school</h3>
-    <div class="row2" style="margin:0"><label class="fld">School type<select class="in" name="type" required><option value="">Choose</option><option value="secondary">Secondary</option><option value="primary">Primary</option></select></label>${fld('School short name', 'code', { ph: 'BHS', hint: 'Choose 2-6 letters, like BHS. Students, teachers and result checking use it to find your school.', attrs: 'maxlength="6" style="text-transform:uppercase"' })}</div>
+    <div class="row2" style="margin:0"><label class="fld">School type<select class="in" name="type" required><option value="">Choose</option><option value="secondary">Secondary</option><option value="primary">Primary</option></select></label>${fld('School short name', 'code', { ph: 'BHS', hint: 'Letters, numbers and - . _ @ + (2 to 16). Capitals are fine but not needed. If a name is taken, add a number or dash, like BHS-1.', attrs: 'maxlength="16" autocapitalize="off" autocomplete="off" spellcheck="false"' })}</div><div class="small" id="codemsg" style="margin:-6px 0 10px"></div>
     ${fld('School name', 'sname', { auto: 'organization' })}<div class="row2" style="margin:0">${fld('Town', 'town')}${fld('State', 'state')}</div>
-    ${fld('School phone or WhatsApp', 'sphone', { type: 'tel', hint: 'Students and parents see this.' })}${fld('School email', 'semail', { type: 'email', val: (me.user && me.user.email) || '' })}
+    ${fld('School phone or WhatsApp', 'sphone', { type: 'tel', hint: 'Students and parents see this.' })}${fld('School email (optional)', 'semail', { type: 'email', req: false })}
     <h4 style="margin:8px 0">You, the admin</h4>${common}${fld('Referral code (only if an agent told you about DIVIRO)', 'refcode', { req: false, ph: 'Leave empty if you have none', attrs: 'style="text-transform:uppercase" autocomplete="off"' })}
     <button class="btn block" type="submit">Register school</button><p class="small muted center" style="margin-top:10px">After you register, DIVIRO activates your school once your first payment is confirmed. <a href="#/onboard">Back</a></p></form>`,
-    after() { const n = $('input[name=sname]'), c = $('input[name=code]'); n.addEventListener('input', () => { if (!c.dataset.touched) c.value = guess(n.value); }); c.addEventListener('input', () => { c.dataset.touched = 1; c.value = c.value.toUpperCase().replace(/[^A-Z]/g, ''); }); },
+    after() { const n = $('input[name=sname]'), c = $('input[name=code]'); n.addEventListener('input', () => { if (!c.dataset.touched) c.value = guess(n.value); }); c.addEventListener('input', () => { c.dataset.touched = 1; c.value = c.value.replace(/[^A-Za-z0-9._@+-]/g, ''); }); bindChecks(); },
   };
 }, { need: 'auth', full: false });
+function bindChecks() {
+  const note = (el, ok, t) => { if (el) { el.textContent = t; el.style.color = ok ? 'var(--ok,#15803d)' : 'var(--bad,#b91c1c)'; } };
+  const u = $('input[name=uname]'); if (u) u.addEventListener('blur', async () => { const v = u.value.trim(); if (!/^[A-Za-z0-9][A-Za-z0-9._]{2,19}$/.test(v)) return note($('#unmsg'), false, v ? '3 to 20 letters, numbers, dot or underscore.' : ''); try { const free = await api.rpc('username_free', { p_name: v }); note($('#unmsg'), free, free ? 'Username is free.' : 'That username has already been taken.'); } catch (_) { /* offline */ } });
+  const c = $('input[name=code]'); if (c && $('#codemsg')) c.addEventListener('blur', async () => { const v = c.value.trim(); if (v.length < 2) return; try { const free = await api.rpc('school_code_free', { p_code: v }); note($('#codemsg'), free, free ? 'This short name is free.' : 'This short name has already been taken. Add a number or a dash, like ' + v + '-1.'); } catch (_) { /* offline */ } });
+}
 acts.ob = (el) => go('/onboard?m=' + el.dataset.m);
 const checkId = (d) => { if (d.name.trim().length < 2) throw new Error('Please enter your full name.'); };
-forms.joinstudent = async (f, d) => { checkId(d); if (!d.school) throw new Error('Choose your school.'); await api.rpc('join_school', { p_school: d.school, p_name: d.name.trim(), p_phone: '', p_invite: (d.jcode || '').trim() || null }); toast('Welcome!'); await afterLogin(); };
+forms.joinstudent = async (f, d) => { checkId(d); if (!d.school) throw new Error('Choose your school.'); await api.rpc('join_school', { p_school: d.school, p_name: d.name.trim(), p_phone: '', p_invite: (d.jcode || '').trim() || null, p_username: d.uname.trim() }); toast('Welcome!'); await afterLogin(); };
 forms.jointeacher = async (f, d) => {
   checkId(d);
-  const s = await api.from('schools').select('id,name').eq('code', d.code.trim().toUpperCase()).first();
+  const s = await api.from('schools').select('id,name').ilike('code', likeEsc(d.code)).first();
   if (!s) throw new Error('We could not find a school with that short name.');
-  await api.rpc('join_school', { p_school: s.id, p_name: d.name.trim(), p_phone: '', p_invite: d.invite.trim() });
+  await api.rpc('join_school', { p_school: s.id, p_name: d.name.trim(), p_phone: '', p_invite: d.invite.trim(), p_username: d.uname.trim() });
   toast('Welcome, teacher!'); await afterLogin();
 };
 forms.regschool = async (f, d) => {
   checkId(d);
   if (!phoneOk(d.sphone)) throw new Error('Please enter the school phone number.');
-  if (!/^[A-Za-z]{2,6}$/.test(d.code)) throw new Error('The school short name must be 2 to 6 letters.');
-  await api.rpc('register_school', { p_code: d.code.toUpperCase(), p_name: d.sname.trim(), p_type: d.type, p_town: d.town.trim(), p_state: d.state.trim(), p_phone: d.sphone.trim(), p_email: d.semail.trim() || null, p_admin_name: d.name.trim(), p_admin_phone: '' });
+  if (!/^[A-Za-z0-9][A-Za-z0-9._@+-]{1,15}$/.test(d.code.trim())) throw new Error('The school short name must be 2 to 16 letters or numbers. You may also use - . _ @ +');
+  await api.rpc('register_school', { p_code: d.code.trim(), p_name: d.sname.trim(), p_type: d.type, p_town: d.town.trim(), p_state: d.state.trim(), p_phone: d.sphone.trim(), p_email: d.semail.trim() || null, p_admin_name: d.name.trim(), p_admin_phone: '', p_username: d.uname.trim() });
   if ((d.refcode || '').trim()) { try { await api.rpc('apply_referral', { p_code: d.refcode.trim().toUpperCase() }); } catch (e) { toast('School registered, but the referral code was not accepted: ' + e.message, 'err'); } }
   toast('School registered'); await afterLogin();
 };
 
 // ----- account -----
+const mySchoolsHtml = (mine) => {
+  if (!me.profile || me.profile.role === 'student') return '';
+  const cur = me.profile.school_id;
+  return `<div class="sec">My schools</div><div class="card">${(mine || []).map((m) => `<div class="li"><span class="ava">${esc(((m.schools && m.schools.name) || '?').slice(0, 2).toUpperCase())}</span><span class="grow"><b>${esc(m.schools ? m.schools.name : 'School')}</b><br><small class="muted">${esc(m.role)}</small></span>${m.school_id === cur ? '<span class="pill ok">Open now</span>' : `<button class="btn s" data-act="switchschool" data-id="${esc(m.school_id)}">Open</button>`}</div>`).join('') || '<p class="muted small">Your school will show here.</p>'}
+  <form data-form="joinanother" style="margin-top:12px"><b>Teach at another school?</b><p class="muted small" style="margin:4px 0 8px">Type its short name and its teacher password.</p>${fld('School short name', 'code', { attrs: 'autocapitalize="off" autocomplete="off"' })}${fld('Teacher password', 'invite', { attrs: 'autocomplete="off"' })}<button class="btn s" type="submit">Add this school</button></form></div>`;
+};
+acts.switchschool = async (el) => { await api.rpc('switch_school', { p_school: el.dataset.id }); await loadMe(); toast('School changed'); go(homePath()); };
+forms.joinanother = async (f, d) => {
+  const s = await api.from('schools').select('id,name').ilike('code', likeEsc(d.code)).first();
+  if (!s) throw new Error('We could not find a school with that short name.');
+  await api.rpc('join_school', { p_school: s.id, p_name: me.profile.full_name, p_phone: '', p_invite: d.invite.trim() });
+  toast('Added ' + s.name); rerender();
+};
 export const applyPrefs = applyAll;
 addRoute('/account', async () => {
   const prefs = `<div class="sec">Tools</div><div class="card"><a class="li" href="#/tools/notes" style="text-decoration:none;color:inherit"><span class="ava">${ic('file', 18)}</span><span class="grow"><b>My notes</b><br><small class="muted">Write and print notes on this device</small></span></a><a class="li" href="#/tools/calc" style="text-decoration:none;color:inherit"><span class="ava">${ic('grid', 18)}</span><span class="grow"><b>Calculator</b><br><small class="muted">Scientific calculator</small></span></a></div><div class="sec">Notifications</div><div class="card" id="pushbox"></div>${comfortHtml()}`;
   const tail = `${rateBox()}<div class="sec">Help</div><div class="card"><button class="btn ghost s" data-act="reqopen" data-k="report" data-t="Report a problem" data-h="Tell us what went wrong. We read every message.">Report a problem or send feedback</button></div><div class="sec">Offline</div><div class="card"><p class="muted small">Notes you saved are kept on this device so they open without internet.</p><button class="btn ghost s" data-act="clearoffline">Clear saved notes on this device</button></div><p class="center small muted" style="margin-top:20px">${CFG.SUPPORT_EMAIL || CFG.SUPPORT_PHONE ? 'Help: ' + esc([CFG.SUPPORT_EMAIL, CFG.SUPPORT_PHONE, CFG.SUPPORT_WHATSAPP ? 'WhatsApp ' + CFG.SUPPORT_WHATSAPP : ''].filter(Boolean).join(' · ')) + '<br>' : ''}<a href="#/legal/privacy">Privacy</a> · <a href="#/legal/terms">Terms</a> · <a href="#/diagnose">Check connection</a></p>`;
   const after = () => { fillPushBox(); };
+  const mine = me.user && me.profile && me.profile.role !== 'student' ? await api.from('memberships').select('school_id,role,schools(name,code)').eq('user_id', me.user.id).catch(() => []) : [];
   if (!me.user) return { title: 'Account', html: `<div class="card"><h3>You are reading as a guest</h3><p class="muted">${sel ? 'School: <b>' + esc(sel.name) + '</b>. ' : ''}Reading needs no account. An account lets you post projects and comment.</p><div class="row"><a class="btn" href="#/signin">Sign in</a><a class="btn ghost" href="#/signup">Create account</a><a class="btn ghost" href="#/schools">Change school</a></div></div>${prefs}${tail}`, after };
   const p = me.profile;
   return {
-    title: 'Account', after, html: `<div class="card"><div class="row">${myAvatar(p ? p.full_name : me.user.email, 64, me.user.id)}<div class="grow"><h3>${esc(p ? p.full_name : me.user.email)}</h3><small class="muted">${esc(me.user.email)}</small><br>${p ? `<span class="pill">${esc(p.role)}</span> ` : ''}${me.owner ? '<span class="pill ok">DIVIRO owner</span>' : ''}${me.school ? `<br><small class="muted">${esc(me.school.name)}</small>` : ''}</div></div><div class="row" style="margin-top:12px"><label class="btn s ghost" style="cursor:pointer">${ic('cam', 16)} ${lsGet('avatar:' + me.user.id) ? 'Change photo' : 'Add a photo'}<input type="file" accept="image/*" id="avfile" hidden></label>${lsGet('avatar:' + me.user.id) ? '<button class="btn s ghost" data-act="avremove">Remove photo</button>' : ''}</div><p class="muted small" style="margin:8px 0 0">Your photo is kept on this device, like WhatsApp, so it shows even without internet.</p></div>
+    title: 'Account', after, html: `<div class="card"><div class="row">${myAvatar(p ? p.full_name : '?', 64, me.user.id)}<div class="grow"><h3>${esc(p ? p.full_name : 'New account')}</h3>${p && p.username ? `<small class="muted">@${esc(p.username)}</small><br>` : ''}${p ? `<span class="pill">${esc(p.role)}</span> ` : ''}${me.owner ? '<span class="pill ok">DIVIRO owner</span>' : ''}${me.school ? `<br><small class="muted">${esc(me.school.name)}</small>` : ''}</div></div><div class="row" style="margin-top:12px"><label class="btn s ghost" style="cursor:pointer">${ic('cam', 16)} ${lsGet('avatar:' + me.user.id) ? 'Change photo' : 'Add a photo'}<input type="file" accept="image/*" id="avfile" hidden></label>${lsGet('avatar:' + me.user.id) ? '<button class="btn s ghost" data-act="avremove">Remove photo</button>' : ''}</div><p class="muted small" style="margin:8px 0 0">Your photo is kept on this device, like WhatsApp, so it shows even without internet.</p></div>
     ${p ? `<div class="sec">Your name</div><form class="card" data-form="profile">${fld('Your full name', 'name', { val: p.full_name })}${fld('Phone or WhatsApp (optional)', 'phone', { type: 'tel', val: p.phone, req: false })}<button class="btn s" type="submit">Save</button></form>` : `<div class="banner warn">${ic('alert')}<div>Your account does not belong to a school yet. <a href="#/onboard">Choose your school</a></div></div>`}
-    ${prefs}${tail}<div class="sec">Sign out or delete</div><div class="card"><div class="row"><button class="btn ghost" data-act="signout">${ic('logout', 18)} Sign out</button><button class="btn danger" data-act="delacct">${ic('trash', 18)} Delete my account</button></div><p class="muted small" style="margin-top:10px">Deleting removes your login, your details and your Showcase posts for good.</p></div>`,
+    ${mySchoolsHtml(mine)}${prefs}${tail}<div class="sec">Sign out or delete</div><div class="card"><div class="row"><button class="btn ghost" data-act="signout">${ic('logout', 18)} Sign out</button><button class="btn danger" data-act="delacct">${ic('trash', 18)} Delete my account</button></div><p class="muted small" style="margin-top:10px">Deleting removes your login, your details and your Showcase posts for good.</p></div>`,
   };
 });
 acts.clearoffline = async () => { if ('caches' in window) { await caches.delete('diviro-files'); } toast('Saved notes cleared from this device'); };
