@@ -20,7 +20,7 @@ html[data-theme="graphite"]{--blue:#334155;--blue2:#475569;--violet:#64748B;--cy
 .fold{padding:0}.fold>summary{list-style:none;cursor:pointer;padding:16px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}.fold>summary::-webkit-details-marker{display:none}
 .fold>summary::after{content:"";width:9px;height:9px;border-right:2.5px solid var(--muted);border-bottom:2.5px solid var(--muted);transform:rotate(45deg);transition:transform .2s;flex:none;margin-right:4px}.fold[open]>summary::after{transform:rotate(-135deg)}
 .fold .opts{display:grid;gap:8px;padding:0 16px 16px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
-.fopt,.topt{display:grid;gap:2px;text-align:left;border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:14px;padding:11px 14px;cursor:pointer;min-height:44px;min-width:0}
+ .fopt,.topt{display:grid;gap:2px;text-align:left;border:1.5px solid var(--line);background:var(--card,#fff);color:var(--ink);border-radius:14px;padding:11px 14px;cursor:pointer;min-height:44px;min-width:0}
 .fopt span{font-weight:700;font-size:1.05rem}.fopt small{color:var(--muted);font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fopt.on,.topt.on{border-color:var(--blue);box-shadow:0 0 0 3px rgba(var(--glow),.18)}
 .fopt[data-f="default"]{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
