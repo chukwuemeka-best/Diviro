@@ -68,7 +68,7 @@ export function shell(v, path) {
   const links = (cls) => nav.map(([h, l, i, m]) => `<a class="${cls}${onNav(path, m) ? ' on' : ''}" href="#${h}">${ic(i, 20)}<span>${esc(l)}</span></a>`).join('');
   const bottom = nav.slice(0, 5).map(([h, l, i, m]) => `<a class="${onNav(path, m) ? 'on' : ''}" href="#${h}">${ic(i, 22)}<span>${esc(l)}</span></a>`).join('');
   const name = me.profile ? me.profile.full_name : '';
-  const acct = me.user ? `<a class="iconbtn" href="#/account" aria-label="My account">${myAvatar(name || me.user.email, 40)}</a>` : `<a class="iconbtn" href="#/signin" aria-label="Sign in">${ic('user', 20)}</a>`;
+  const acct = me.user ? `<a class="iconbtn" href="#/account" aria-label="My account">${myAvatar(name || me.user.email, 40, me.user.id)}</a>` : `<a class="iconbtn" href="#/signin" aria-label="Sign in">${ic('user', 20)}</a>`;
   const returnHome = me.owner || me.worker ? ['/owner', 'Console'] : me.profile && me.profile.role === 'admin' ? ['/admin', 'School'] : me.profile && me.profile.role === 'teacher' ? ['/mine', 'My notes'] : ['/home', 'Home'];
   const accountReturn = path === '/account' && me.user ? `<a class="topreturn" href="#${returnHome[0]}">${esc(returnHome[1])}</a>` : '';
   const extra = [];
