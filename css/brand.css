@@ -1,0 +1,66 @@
+/* DIVIRO brand look: deep purple and flame orange, taken from the logo. Loaded after app.css, before the optional themes. */
+:root{--navy:#2A1650;--navy2:#3A2070;--blue:#4A2A86;--blue2:#6B3FB8;--violet:#8453D6;--cyan:#FF9A3D;--orange:#F58220;--orange2:#FF9A3D;--bg:#F5F2FB;--ink:#241545;--muted:#6B6285;--line:#E8E1F4;--brand-a:#3A1F73;--soft:#EFE8FB;--soft2:#F6F1FD;--glow:74,42,134;--side1:#2A1650;--side2:#3A2070;--shadow:0 12px 30px -16px rgba(74,42,134,.38);--r:20px}
+body{background:linear-gradient(180deg,#F8F5FD 0,#F2EEFA 100%) fixed}
+/* header: clean white bar with the purple brand */
+.top{background:rgba(255,255,255,.92);color:var(--ink);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 1px 0 var(--line)}
+.top .brand{color:var(--blue)}.top .ttl{color:var(--blue);font-weight:800}
+.top .iconbtn{background:var(--soft);color:var(--blue)}
+/* buttons */
+.btn{background:linear-gradient(135deg,var(--blue),var(--blue2));box-shadow:0 12px 24px -12px rgba(var(--glow),.85)}
+.btn.soft{background:var(--soft);color:var(--blue)}
+.hero{background:radial-gradient(120% 140% at 100% 0%,rgba(245,130,32,.55) 0%,transparent 55%),linear-gradient(135deg,var(--brand-a),var(--blue) 60%,var(--blue2))}
+.meter i{background:linear-gradient(90deg,var(--blue2),var(--orange))}
+/* cards and tiles get a thin purple-to-orange edge */
+.tile,.stat,.school-identity{border:1.5px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,rgba(245,130,32,.75),rgba(74,42,134,.85)) border-box}
+.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:6px 0 20px}
+.tile{padding:26px 10px 20px;gap:12px;border-radius:22px;font-size:1.1rem;font-weight:800;color:var(--blue);box-shadow:0 14px 26px -18px rgba(var(--glow),.55)}
+.tile .ic{width:56px;height:56px;padding:6px;background:none;color:var(--blue);stroke-width:1.6}
+.tile:nth-child(odd) .ic{color:var(--blue)}.tile:nth-child(even) .ic{color:var(--orange)}
+@media(min-width:760px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* home brand block and school card */
+.home-brand{display:grid;place-items:center;margin:2px 0 12px}
+.home-brand img{width:min(220px,58vw);height:auto;mix-blend-mode:multiply;display:block}
+.school-identity{position:static;margin:0 0 20px;padding:16px;border-radius:22px;box-shadow:0 18px 34px -22px rgba(var(--glow),.6);background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,rgba(245,130,32,.8),rgba(74,42,134,.9)) border-box}
+.school-identity-main{max-width:none;grid-template-columns:64px minmax(0,1fr);column-gap:14px;text-align:left}
+.school-identity-main:not(:has(.school-logo)){grid-template-columns:minmax(0,1fr)}
+.school-logo{width:64px;height:64px;border-radius:16px;background:var(--soft);color:var(--blue)}
+.school-identity-copy{align-items:flex-start}
+.school-identity h2{color:var(--blue);font-size:clamp(1.1rem,4.6vw,1.45rem)}
+.school-meta{display:grid;gap:3px;color:var(--ink);font-size:.9rem}
+.school-location svg,.school-contact svg{color:var(--orange)}
+.school-change-link{grid-column:1 / -1;justify-self:start}
+/* highlights strip */
+.school-highlights{background:none;border:0;box-shadow:none;padding:0;margin:0 0 20px}
+.school-highlights>h2{display:flex;justify-content:space-between;align-items:baseline;color:var(--blue);font-weight:800;margin:0 0 12px}
+.school-highlights>h2 a{font-size:.95rem;font-weight:700;color:var(--orange);text-decoration:none}
+.gal{border-radius:22px;box-shadow:0 18px 32px -22px rgba(var(--glow),.7)}
+.gal .gd button{width:10px;height:10px;border:0;background:rgba(255,255,255,.7)}
+.gal .gd button.on{background:var(--orange);width:22px;border-radius:99px;transform:none}
+/* floating bottom navigation */
+.bottom{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:8px 8px;border-radius:28px;background:rgba(255,255,255,.97);border:1px solid var(--line);box-shadow:0 18px 40px -14px rgba(var(--glow),.55)}
+.bottom a{color:#8B82A5;font-size:.72rem;padding:8px 2px}
+.bottom a.on{background:none;color:var(--orange)}
+.bottom a.on .ic{filter:drop-shadow(0 4px 6px rgba(245,130,32,.45))}
+.view{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
+/* sections and chips */
+.sec{color:var(--blue);letter-spacing:.07em}
+.chip.on{background:var(--blue);border-color:var(--blue)}
+.pill{background:var(--soft);color:var(--blue)}
+@media(min-width:900px){.bottom{display:none}.top{background:#fff}.view{padding-bottom:48px}}
+/* the school card reads on white, not on the old dark banner */
+.school-identity{color:var(--ink);overflow:visible;margin:0 0 20px}
+.school-identity:before,.school-identity:after{display:none}
+.school-identity-main{max-width:none;grid-template-columns:64px minmax(0,1fr);gap:0 14px;text-align:left}
+.school-identity-main:not(:has(.school-logo)){grid-template-columns:minmax(0,1fr)}
+.school-logo{width:64px;height:64px;border-radius:16px;background:var(--soft);border:1px solid var(--line);box-shadow:none;color:var(--blue)}
+.school-logo-fallback{color:var(--blue)}
+.school-identity-copy{align-items:flex-start;gap:4px}
+.school-identity h2{color:var(--blue)}
+.school-motto{color:var(--ink);font-size:.9rem}
+.school-motto span{color:var(--orange)}
+.school-meta{align-items:flex-start}
+.school-location,.school-contact{color:var(--ink);font-size:.88rem;font-weight:600}
+.home-brand img{filter:brightness(1.05) contrast(1.06)}
+.school-change-link{color:var(--blue)!important;background:var(--soft)!important;border:1px solid var(--line)!important;justify-self:start;margin-top:10px}
+.school-identity-main{align-items:start}
+@media(min-width:600px){.school-change-link{grid-column:2}}
