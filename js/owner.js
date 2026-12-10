@@ -29,7 +29,7 @@ addRoute('/owner', async () => {
 
 addRoute('/owner/schools', async () => {
   const list = await api.from('schools').select('*').order('created_at', false).limit(2000);
-  const row = (s) => `<a class="li" href="#/owner/school/${esc(s.id)}" style="text-decoration:none;color:inherit"><span class="ava">${esc(s.code)}</span><span class="grow" style="min-width:0"><b>${esc(s.name)}</b><br><small class="muted">${esc([s.town, s.state].filter(Boolean).join(', '))} · ${s.type}${s.plan_end ? ' · ends ' + fmtDate(s.plan_end) : ''}</small></span><span class="pill ${ST[s.status]}">${esc(s.status)}</span></a>`;
+  const row = (s) => `<a class="li" href="#/owner/school/${esc(s.id)}" style="text-decoration:none;color:inherit"><span class="ava">${esc(s.code)}</span><span class="grow" style="min-width:0"><b>${esc(s.name)}</b><br><small class="muted">${esc([s.town, s.state].filter(Boolean).join(', '))} · ${s.type}${s.phone ? ' · Contact/WhatsApp: ' + esc(s.phone) : ''}${s.status === 'pending' ? ' · Pending for ' + esc(ago(s.created_at)) : s.plan_end ? ' · ends ' + fmtDate(s.plan_end) : ''}</small></span><span class="pill ${ST[s.status]}">${s.status === 'active' ? 'Activated' : esc(s.status)}</span></a>`;
   return {
     title: 'Schools', wide: true,
     html: `<input class="in" id="oq" placeholder="Search schools" style="margin-bottom:12px" autocomplete="off"><div class="card" id="ol"></div>`,
@@ -46,7 +46,7 @@ addRoute('/owner/school/:id', async ({ params }) => {
   return {
     title: s.name, wide: true,
     html: `<a class="small" href="#/owner/schools">← All schools</a><div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(s.name)}</h2><span class="pill ${ST[s.status]}">${esc(s.status)}</span></div>
-    <p class="muted">${esc(s.code)} · ${s.type} · ${esc([s.town, s.state].filter(Boolean).join(', '))}<br>${esc(s.phone)}${s.email ? ' · ' + esc(s.email) : ''}</p>
+    <p class="muted">${esc(s.code)} · ${s.type} · ${esc([s.town, s.state].filter(Boolean).join(', '))}<br>School contact / WhatsApp: <b>${esc(s.phone || 'Not provided')}</b>${s.email ? ' · ' + esc(s.email) : ''}${s.status === 'pending' ? '<br>Pending for ' + esc(ago(s.created_at)) : ''}</p>
     <div class="stats"><div class="stat"><b style="font-size:1rem">${s.plan_end ? fmtDate(s.plan_end) : '-'}</b><small>Plan ends${d !== null && d >= 0 ? ' (' + d + 'd)' : ''}</small></div><div class="stat"><b style="font-size:1rem">${fmtBytes(u.used_bytes)}</b><small>of ${fmtBytes(u.limit_bytes)}</small></div><div class="stat"><b style="font-size:1rem">${s.free_first_year ? 'Yes' : 'No'}</b><small>Free first year</small></div></div>
     ${admins.length ? `<p class="small"><b>Admin${admins.length > 1 ? 's' : ''}:</b> ${admins.map((a) => esc(a.full_name) + ' (' + esc(a.phone) + ')').join(', ')}</p>` : ''}</div>
     ${me.owner ? `<div class="card"><h4>Actions</h4><div class="row">
