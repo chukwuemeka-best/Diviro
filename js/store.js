@@ -14,7 +14,7 @@ const kobo = (k) => Number(k || 0) / 100;
   if (document.getElementById('store-css')) return;
   const s = document.createElement('style'); s.id = 'store-css';
   s.textContent = `
-.gal{position:relative;width:100%;max-width:720px;margin:0 auto 14px;aspect-ratio:16/9;border-radius:20px;overflow:hidden;background:#E3E9F4}
+.gal{position:relative;width:calc(100% - 24px);max-width:640px;margin:12px auto 16px;aspect-ratio:16/7.5;border-radius:20px;overflow:hidden;background:#E3E9F4}
 .gal .gs{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 4s ease-in-out}
 .gal .gs.on{opacity:1}
 .gal .gd{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;gap:2px}
@@ -40,22 +40,22 @@ export async function gallerySlideshow(schoolId) {
   if (!rows.length) return { html: '', after() {} };
   const saver = window.__datasaver === true;
   const calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const auto = !saver && !calm && rows.length > 1;
+  const auto = !calm && rows.length > 1;
   const html = `<div class="gal" id="gal" role="region" aria-roledescription="carousel" aria-label="School pictures">${rows.map((r, i) => `<img class="gs${i === 0 && !saver ? ' on' : ''}" data-path="${esc(r.image_path)}" alt="School picture ${i + 1}" ${i ? 'aria-hidden="true"' : ''}>`).join('')}${saver ? `<button class="gl" type="button" data-gal-load>Tap to load pictures</button>` : ''}${rows.length > 1 ? `<div class="gd">${rows.map((_, i) => `<button type="button" data-gal-dot="${i}" class="${i === 0 ? 'on' : ''}" aria-label="Picture ${i + 1}"></button>`).join('')}</div>` : ''}</div>`;
   const after = () => {
     const box = document.getElementById('gal'); if (!box) return;
     const imgs = $$('.gs', box), dots = $$('[data-gal-dot]', box);
     let cur = 0, timer = null, loaded = false;
-    const load = () => { if (loaded) return; loaded = true; imgs.forEach((im) => { api.fileUrl(im.dataset.path).then((u) => { im.src = u; }).catch(() => { im.remove(); }); }); };
+    const load = async () => { if (loaded) return; loaded = true; const cache = ('caches' in window) ? await caches.open('diviro-school-gallery-v1').catch(() => null) : null; await Promise.all(imgs.map(async (im) => { const key = new Request(new URL('/__diviro-school-gallery__/' + encodeURIComponent(im.dataset.path), location.origin).href); try { if (navigator.onLine) { const url = await api.fileUrl(im.dataset.path); const response = await fetch(url); if (!response.ok) throw new Error('Picture download failed'); if (cache) await cache.put(key, response.clone()).catch(() => {}); im.src = URL.createObjectURL(await response.blob()); return; } const cached = cache && await cache.match(key); if (!cached) throw new Error('Picture is not saved offline yet'); im.src = URL.createObjectURL(await cached.blob()); } catch (_) { const cached = cache && await cache.match(key).catch(() => null); if (cached) im.src = URL.createObjectURL(await cached.blob()); else im.remove(); } })); };
     const show = (n) => { cur = n; imgs.forEach((im, i) => { im.classList.toggle('on', i === n); im.setAttribute('aria-hidden', i === n ? 'false' : 'true'); }); dots.forEach((d, i) => d.classList.toggle('on', i === n)); };
     const stop = () => { if (timer) { clearInterval(timer); timer = null; } };
-    const start = () => { if (!auto || timer || document.hidden) return; timer = setInterval(() => { if (!box.isConnected) { stop(); document.removeEventListener('visibilitychange', vis); return; } if (!document.hidden) show((cur + 1) % imgs.length); }, 7000); };
+    const start = () => { if (!auto || timer || document.hidden) return; timer = setInterval(() => { if (!box.isConnected) { stop(); document.removeEventListener('visibilitychange', vis); return; } if (!document.hidden) show((cur + 1) % imgs.length); }, 5000); };
     const vis = () => { if (!box.isConnected) { stop(); document.removeEventListener('visibilitychange', vis); return; } document.hidden ? stop() : start(); };
     box.addEventListener('click', (e) => {
       if (e.target.closest('[data-gal-load]')) { e.target.closest('[data-gal-load]').remove(); load(); show(0); return; }
       const d = e.target.closest('[data-gal-dot]'); if (d) { stop(); load(); show(Number(d.dataset.galDot)); start(); }
     });
-    if (!saver) { load(); document.addEventListener('visibilitychange', vis); start(); }
+    load(); document.addEventListener('visibilitychange', vis); start();
   };
   return { html, after };
 }
