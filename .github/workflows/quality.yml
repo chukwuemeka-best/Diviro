@@ -13,21 +13,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  node-tests:
-    name: Server and unit tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Test server functions
-        run: node --experimental-strip-types tests/functions.test.mjs
-      - name: Test UI helpers
-        run: node tests/ui.test.mjs
-
-  browser-smoke:
-    name: Real Chromium UI smoke tests
+  quality:
+    name: Server, unit and Chromium UI tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -38,7 +25,9 @@ jobs:
         run: |
           npm install --no-save --package-lock=false playwright
           npx playwright install --with-deps chromium
-      - name: Test tools and calculator
+      - name: Test server functions
+        run: node --experimental-strip-types tests/functions.test.mjs
+      - name: Test notes writer and calculator
         run: node tests/tools.test.mjs
-      - name: Test screens on phone and laptop
+      - name: Test every screen on phone and laptop
         run: node tests/ui.test.mjs
