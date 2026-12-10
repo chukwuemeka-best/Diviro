@@ -119,7 +119,7 @@ acts.opensaved = async (el) => { await openOffline(el.dataset.id); };
 // ----- Showcase -----
 const TYPES = ['Story', 'Poem', 'Art', 'Science', 'Project', 'Sports', 'Other'];
 const liked = () => lsGet('liked', {});
-const postCard = (p, canDel) => `<div class="card post" data-id="${esc(p.id)}">${p.image_path ? `<img class="pimg" data-path="${esc(p.image_path)}" alt="" loading="lazy">` : ''}<div class="row" style="margin-top:${p.image_path ? 10 : 0}px"><span class="ava">${esc(initials(p.author_name))}</span><div class="grow"><b>${esc(shortName(p.author_name))}</b><br><small class="muted">${esc(p.type)} · ${ago(p.created_at)}</small></div></div><h4 style="margin:10px 0 4px">${esc(p.title)}</h4><p class="small" style="white-space:pre-wrap;margin:0">${esc(p.body)}</p><div class="row" style="margin-top:12px"><button class="btn s ${liked()[p.id] ? 'soft' : 'ghost'}" data-act="like" data-id="${esc(p.id)}">${ic('heart', 16)} <span>${p.likes || 0}</span></button><button class="btn s ghost" data-act="comments" data-id="${esc(p.id)}">${ic('users', 16)} Comments</button><button class="btn s ghost" data-act="report" data-id="${esc(p.id)}">${ic('flag', 16)} Report</button>${canDel ? `<button class="btn s ghost" data-act="delpost" data-id="${esc(p.id)}">${ic('trash', 16)}</button>` : ''}</div></div>`;
+const postCard = (p, canDel) => `<div class="card post" data-id="${esc(p.id)}">${p.image_path ? `<img class="pimg" data-path="${esc(p.image_path)}" alt="" loading="lazy">` : ''}<div class="row" style="margin-top:${p.image_path ? 10 : 0}px"><span class="ava">${esc(initials(p.author_name))}</span><div class="grow"><b>${esc(shortName(p.author_name))}</b><br><small class="muted">${esc(p.type)} · ${ago(p.created_at)}</small></div></div><h4 style="margin:10px 0 4px">${esc(p.title)}</h4><p class="small" style="white-space:pre-wrap;margin:0">${esc(p.body)}</p><div class="row" style="margin-top:12px"><button class="btn s ${liked()[p.id] ? 'soft' : 'ghost'}" data-act="like" data-id="${esc(p.id)}">${ic('heart', 16)} <span>${p.likes || 0}</span></button><button class="btn s ghost" data-act="comments" data-id="${esc(p.id)}">${ic('message-circle', 16)} Comments</button><button class="btn s ghost" data-act="report" data-id="${esc(p.id)}">${ic('flag', 16)} Report</button>${canDel ? `<button class="btn s ghost" data-act="delpost" data-id="${esc(p.id)}">${ic('trash', 16)}</button>` : ''}</div></div>`;
 addRoute('/showcase', async () => {
   if (!sel) return needSchool();
   const posts = await api.from('projects').select('*').eq('school_id', sel.id).eq('hidden', false).order('created_at', false).limit(100);
@@ -128,12 +128,25 @@ addRoute('/showcase', async () => {
   return {
     title: 'Showcase', wide: true,
     html: `${planBanner(sel)}<div class="hero"><small>${esc(sel.name)}</small><h2>Showcase</h2><p>Stories, art and projects by students.</p></div>
-    ${isMember() && !ss.showcase_on ? `<div class="banner">${ic('lock')}<div>Your school has switched off new Showcase posts for now.</div></div>` : isMember() ? `<div class="row" style="margin-bottom:12px"><button class="btn" data-act="newpost">${ic('plus', 18)} Share something</button></div>` : `<div class="banner">${ic('user')}<div>${me.user ? 'Join this school to share your work.' : '<a href="#/signin">Sign in</a> to share your work. Anyone can read and like.'}</div></div>`}
+    ${isMember() && !ss.showcase_on ? `<div class="banner">${ic('lock')}<div>Your school has switched off new Showcase posts for now.</div></div>` : isMember() ? `<div class="row" style="margin-bottom:12px"><button class="btn" data-act="newpost">${ic('plus', 18)} Share something</button></div>` : `<div class="banner">${ic('user')}<div>${me.user ? 'You can comment on any post. Join this school only if you want to publish a Showcase post.' : '<a href="#/signin">Sign in</a> or create a Diviro account to comment. Anyone can read public posts.'}</div></div>`}
     ${posts.length ? `<div class="grid">${posts.map((p) => postCard(p, can(p))).join('')}</div>` : `<div class="empty">${ic('grid', 34)}<h3>No posts yet</h3><p class="muted">Be the first to share.</p></div>`}`,
     after: loadPostImages,
   };
 });
 export async function loadPostImages() { for (const im of $$('img.pimg')) { api.fileUrl(im.dataset.path).then((u) => { im.src = u; }).catch(() => { im.remove(); }); } }
+acts.comments = async (el) => {
+  const projectId = el.dataset.id;
+  if (!me.user) { sheet('<h3>Join the conversation</h3><p class="muted">Anyone can read public Showcase posts. Sign in or create a Diviro account to comment.</p><a class="btn block" href="#/signin">Sign in</a><a class="btn soft block" href="#/signup">Create account</a>'); return; }
+  const rows = await api.from('project_comments').select('*').eq('project_id', projectId).order('created_at', true).limit(100);
+  const list = rows.length ? rows.map((r) => `<div class="comment-item"><b>${esc(shortName(r.author_name))}</b><small class="muted"> · ${ago(r.created_at)}</small><p>${esc(r.body)}</p></div>`).join('') : '<p class="muted">No comments yet. Start the conversation.</p>';
+  sheet(`<h3>Comments</h3><div class="comment-list">${list}</div><form data-form="addshowcasecomment"><input type="hidden" name="project_id" value="${esc(projectId)}"><label class="fld">Write a comment<textarea class="in" name="body" rows="3" maxlength="2000" required placeholder="Add your comment…"></textarea></label><button class="btn block" type="submit">Post comment</button></form>`);
+};
+forms.addshowcasecomment = async (_f, d) => {
+  if (!me.user || !me.profile) throw new Error('Please sign in to comment.');
+  const body = (d.body || '').trim(); if (!body) throw new Error('Write a comment first.');
+  await api.from('project_comments').insert({ project_id: d.project_id, school_id: sel.id, author_id: me.user.id, author_name: me.profile.full_name, body });
+  closeSheet(); toast('Comment posted'); rerender();
+};
 acts.like = async (el) => {
   const id = el.dataset.id; const l = liked(); if (l[id]) { toast('You already liked this'); return; }
   const n = await api.rpc('like_project', { p_project: id, p_device: deviceId() }); l[id] = 1; lsSet('liked', l);
@@ -204,7 +217,7 @@ addRoute('/home', async () => {
   const hello = me.profile ? `Hello, ${esc(me.profile.full_name.split(' ')[0])}` : 'Welcome';
   return {
     title: sel.name, wide: true,
-    html: `${planBanner(sel)}<section class="school-identity"><div class="school-identity-main">${sel.logo_path ? `<span class="school-logo" data-logo="${esc(sel.logo_path)}">${esc(sel.name.slice(0, 2).toUpperCase())}</span>` : ''}<h2>${esc(sel.name)}</h2>${ss.motto ? `<p class="school-motto"><span>School motto</span><br><i>${esc(ss.motto)}</i></p>` : ''}<p class="school-location">${esc([sel.town, sel.state].filter(Boolean).join(', '))}${sel.phone && ss.show_contact ? ' · Contact number: ' + esc(sel.phone) : ''}</p>${!me.user ? `<p><a class="btn s soft" href="#/schools">Change school</a></p>` : ''}</div></section>${gal.html}
+    html: `${planBanner(sel)}<section class="school-identity"><div class="school-identity-main">${sel.logo_path ? `<span class="school-logo" data-logo="${esc(sel.logo_path)}">${esc(sel.name.slice(0, 2).toUpperCase())}</span>` : ''}<h2>${esc(sel.name)}</h2>${ss.motto ? `<p class="school-motto"><span>School motto</span><br><i>${esc(ss.motto)}</i></p>` : ''}<p class="school-location">${esc([sel.town, sel.state].filter(Boolean).join(', '))}</p>${sel.phone && ss.show_contact ? `<p class="school-contact">Contact number: ${esc(sel.phone)}</p>` : ''}${!me.user ? `<p><a class="btn s soft" href="#/schools">Change school</a></p>` : ''}</div></section>${gal.html}
     <div class="stats"><div class="stat"><b>${nCount}</b><small>Notes</small></div><div class="stat"><b>${notices.length}</b><small>Notices</small></div>${ss.show_code ? `<div class="stat"><b>${esc(sel.code)}</b><small>School short name</small></div>` : ss.session || ss.term ? `<div class="stat"><b>${esc((ss.term || '').replace(' term', ''))}</b><small>${esc(ss.session || 'Current term')}</small></div>` : ''}</div>
     <div class="tiles"><a class="tile" href="#/notes">${ic('book', 22)}Notes</a><a class="tile" href="#/library">${ic('lib', 22)}Library</a><a class="tile" href="#/showcase">${ic('grid', 22)}Showcase</a><a class="tile" href="#/results">${ic('chart', 22)}Results</a></div>
     ${notices.length ? `<div class="sec">Notices</div><div class="card">${notices.map((n) => `<div class="li" style="align-items:flex-start"><span class="ava">${ic('bell', 18)}</span><div class="grow"><b>${esc(n.title)}</b><br><small class="muted">${ago(n.created_at)}</small>${n.body ? `<p class="small" style="margin:6px 0 0;white-space:pre-wrap">${esc(n.body)}</p>` : ''}${n.image_path ? `<img class="pimg" data-path="${esc(n.image_path)}" alt="" style="margin-top:8px;border-radius:12px">` : ''}</div></div>`).join('')}</div>` : ''}
