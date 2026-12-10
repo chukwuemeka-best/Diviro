@@ -149,3 +149,14 @@ export async function nextYearCard(school, usage) {
     <p class="muted small" style="margin:0">After the end date you have 14 days of grace to renew. After that your school is read-only for 90 days: everything can be read, but nothing new can be added. Your data is yours at any time: use <b>Download all data</b> further down this page. Group discounts, if any, are applied when you pay.</p></div>`;
   } catch (_) { return ''; }
 }
+
+// School logos: draw the logo inside any element marked data-logo="<path>" (falls back to the letters already there).
+const logoUrls = new Map();
+export function hydrateLogos(root = document) {
+  root.querySelectorAll('[data-logo]').forEach((el) => {
+    const path = el.dataset.logo; if (!path || el.dataset.done) return; el.dataset.done = '1';
+    const put = (u) => { el.innerHTML = `<img src="${u}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">`; };
+    if (logoUrls.has(path)) return put(logoUrls.get(path));
+    api.fileUrl(path).then((u) => { logoUrls.set(path, u); if (el.isConnected) put(u); }).catch(() => {});
+  });
+}

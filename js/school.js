@@ -2,7 +2,7 @@
 import * as api from './api.js';
 import { addRoute, go, me, sel, isStaff, isAdmin, rerender, refreshSel } from './core.js';
 import { aiPanel, aiAfter } from './ai.js';
-import { gallerySlideshow } from './store.js';
+import { gallerySlideshow, hydrateLogos } from './store.js';
 import { schoolSettings } from './settings.js';
 import { shortName, esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtBytes, fmtDate, ago, daysLeft, lsGet, lsSet, deviceId, debounce, $, $$, initials } from './ui.js';
 
@@ -204,13 +204,13 @@ addRoute('/home', async () => {
   const hello = me.profile ? `Hello, ${esc(me.profile.full_name.split(' ')[0])}` : 'Welcome';
   return {
     title: sel.name, wide: true,
-    html: `${planBanner(sel)}${gal.html}<div class="hero"><small>${hello}</small><h2>${esc(sel.name)}</h2><p>${esc([sel.town, sel.state].filter(Boolean).join(', '))}${sel.phone && ss.show_contact ? ' · ' + esc(sel.phone) : ''}</p>${ss.motto ? `<p><i>${esc(ss.motto)}</i></p>` : ''}${!me.user ? `<p><a class="btn s soft" href="#/schools">Change school</a></p>` : ''}</div>
+    html: `${planBanner(sel)}${gal.html}<div class="hero">${sel.logo_path ? `<span class="ava" data-logo="${esc(sel.logo_path)}" style="width:56px;height:56px;overflow:hidden;margin-bottom:8px;display:inline-flex">${esc(sel.name.slice(0, 2).toUpperCase())}</span>` : ''}<small>${hello}</small><h2>${esc(sel.name)}</h2><p>${esc([sel.town, sel.state].filter(Boolean).join(', '))}${sel.phone && ss.show_contact ? ' · ' + esc(sel.phone) : ''}</p>${ss.motto ? `<p><i>${esc(ss.motto)}</i></p>` : ''}${!me.user ? `<p><a class="btn s soft" href="#/schools">Change school</a></p>` : ''}</div>
     <div class="stats"><div class="stat"><b>${nCount}</b><small>Notes</small></div><div class="stat"><b>${notices.length}</b><small>Notices</small></div>${ss.show_code ? `<div class="stat"><b>${esc(sel.code)}</b><small>School short name</small></div>` : ss.session || ss.term ? `<div class="stat"><b>${esc((ss.term || '').replace(' term', ''))}</b><small>${esc(ss.session || 'Current term')}</small></div>` : ''}</div>
     <div class="tiles"><a class="tile" href="#/notes">${ic('book', 22)}Notes</a><a class="tile" href="#/library">${ic('lib', 22)}Library</a><a class="tile" href="#/showcase">${ic('grid', 22)}Showcase</a><a class="tile" href="#/results">${ic('chart', 22)}Results</a></div>
     ${notices.length ? `<div class="sec">Notices</div><div class="card">${notices.map((n) => `<div class="li" style="align-items:flex-start"><span class="ava">${ic('bell', 18)}</span><div class="grow"><b>${esc(n.title)}</b><br><small class="muted">${ago(n.created_at)}</small>${n.body ? `<p class="small" style="margin:6px 0 0;white-space:pre-wrap">${esc(n.body)}</p>` : ''}${n.image_path ? `<img class="pimg" data-path="${esc(n.image_path)}" alt="" style="margin-top:8px;border-radius:12px">` : ''}</div></div>`).join('')}</div>` : ''}
     ${notes.length ? `<div class="sec">Latest notes</div><div class="grid">${notes.map((n) => noteRow(n)).join('')}</div><p><a href="#/notes">See all notes →</a></p>` : ''}
     ${posts.length ? `<div class="sec">From the Showcase</div><div class="grid">${posts.map((p) => postCard(p, false)).join('')}</div>` : ''}
     ${Object.keys(saved()).length ? `<div class="sec">Saved on this device</div><div class="card">${Object.values(saved()).map((s) => `<div class="li"><span class="ava">${ic('wifi', 18)}</span><div class="grow"><b>${esc(s.title)}</b><br><small class="muted">${esc(s.subject || '')}</small></div><a class="btn s" href="#/note/${esc(s.id)}">Open</a></div>`).join('')}</div>` : ''}`,
-    after() { loadPostImages(); gal.after(); },
+    after() { loadPostImages(); gal.after(); hydrateLogos(); },
   };
 });
