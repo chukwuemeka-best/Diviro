@@ -140,8 +140,8 @@ const KEYS = [
 ];
 let C = { expr: '', deg: true, ans: 0, mem: 0, hist: [], shown: '', err: '' };
 function calcHtml() {
-  return `<a class="small" href="#/tools">← Tools</a><div class="calc" id="calc"><div class="cscr"><div class="chist" id="chist">${C.hist.slice(-3).map((h) => `<button data-act="chreuse" data-v="${esc(h.e)}">${esc(h.e)} = ${esc(h.r)}</button>`).join('')}</div><div class="cexp" id="cexp" aria-live="polite">${esc(C.expr) || '0'}</div><div class="cres" id="cres">${C.err ? `<span class="cerr">${esc(C.err)}</span>` : esc(C.shown)}</div></div>
-  <div class="ckeys">${KEYS.map(([v, l, k]) => `<button type="button" class="ck-${k}" data-act="ckey" data-v="${esc(v)}">${v === 'mode' ? (C.deg ? 'DEG' : 'RAD') : esc(l)}</button>`).join('')}<button type="button" class="ck-eq" data-act="ckey" data-v="=">=</button></div><div class="row" style="margin-top:10px"><button class="btn s ghost" data-act="ccopy">Copy result</button><span class="muted small grow" id="cmem">${C.mem ? 'Memory: ' + C.mem : ''}</span></div></div>`;
+  return `<a class="small" href="#/tools">← Tools</a><div class="calc-shell"><div class="calc" id="calc"><div class="cscr"><div class="chist" id="chist">${C.hist.slice(-3).map((h) => `<button data-act="chreuse" data-v="${esc(h.e)}">${esc(h.e)} = ${esc(h.r)}</button>`).join('')}</div><div class="cexp" id="cexp" aria-live="polite">${esc(C.expr) || '0'}</div><div class="cres" id="cres">${C.err ? `<span class="cerr">${esc(C.err)}</span>` : esc(C.shown)}</div></div>
+  <div class="ckeys">${KEYS.map(([v, l, k]) => `<button type="button" class="ck-${k}" data-act="ckey" data-v="${esc(v)}">${v === 'mode' ? (C.deg ? 'DEG' : 'RAD') : esc(l)}</button>`).join('')}<button type="button" class="ck-eq" data-act="ckey" data-v="=">=</button></div><div class="row ctools"><button class="btn s ghost" data-act="ccopy">Copy result</button><span class="muted small grow" id="cmem">${C.mem ? 'Memory: ' + C.mem : ''}</span></div></div></div>`;
 }
 function cshow() { const e = $('#cexp'); if (!e) return; e.textContent = C.expr || '0'; const r = $('#cres'); r.innerHTML = C.err ? `<span class="cerr">${esc(C.err)}</span>` : esc(C.shown); const m = $('#cmem'); if (m) m.textContent = C.mem ? 'Memory: ' + C.mem : ''; const h = $('#chist'); if (h) h.innerHTML = C.hist.slice(-3).map((x) => `<button data-act="chreuse" data-v="${esc(x.e)}">${esc(x.e)} = ${esc(x.r)}</button>`).join(''); }
 function live() { if (!C.expr) { C.shown = ''; C.err = ''; return; } const r = evaluate(C.expr.replace(/Ans/g, '(' + C.ans + ')'), { deg: C.deg }); C.err = ''; C.shown = r.ok ? '= ' + r.text : ''; }
@@ -157,7 +157,7 @@ function press(v) {
   else { if (C.err) { C.err = ''; } C.expr += v; live(); }
   cshow();
 }
-addRoute('/tools/calc', async () => ({ title: 'Calculator', html: calcHtml(), after() { window.__calc = { press }; } }));
+addRoute('/tools/calc', async () => ({ title: 'Calculator', wide: true, html: calcHtml(), after() { window.__calc = { press }; } }));
 acts.ckey = (el) => press(el.dataset.v);
 acts.chreuse = (el) => { C.expr = el.dataset.v; live(); cshow(); };
 acts.ccopy = async () => { const r = evaluate(C.expr.replace(/Ans/g, '(' + C.ans + ')'), { deg: C.deg }); const t = r.ok ? r.text : String(C.ans); try { await navigator.clipboard.writeText(t); toast('Copied ' + t); } catch (_) { toast(t); } };
