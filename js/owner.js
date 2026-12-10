@@ -23,9 +23,47 @@ addRoute('/owner', async () => {
     html: `<div class="hero"><small>DIVIRO owner</small><h2>Console</h2><p>Everything across all schools.</p></div>
     <div class="stats"><div class="stat"><b>${by('active')}</b><small>Active schools</small></div><div class="stat"><b>${by('pending')}</b><small>Waiting to pay</small></div><div class="stat"><b>${soon}</b><small>Ending in 30 days</small></div>${me.owner ? `<div class="stat"><b>${naira(month)}</b><small>This month</small></div><div class="stat"><b>${naira(total)}</b><small>All time</small></div>` : ''}</div>
     ${alerts.length ? `<div class="banner warn">${ic('alert')}<div><b>${alerts.length} thing${alerts.length === 1 ? '' : 's'} need your attention.</b> <a href="#/owner/alerts">Open alerts</a></div></div>` : `<div class="banner ok">${ic('check')}<div>All good. Nothing needs your attention.</div></div>`}
-    <div class="tiles"><a class="tile" href="#/owner/schools">${ic('layers', 22)}Schools</a><a class="tile" href="#/owner/payments">${ic('cash', 22)}Payments</a><a class="tile" href="#/owner/alerts">${ic('alert', 22)}Alerts</a><a class="tile" href="#/owner/library">${ic('lib', 22)}Library</a><a class="tile" href="#/owner/requests">${ic('bell', 22)}Requests</a><a class="tile" href="#/owner/audit">${ic('clock', 22)}Activity</a>${me.owner ? `<a class="tile" href="#/owner/analytics">${ic('users', 22)}Users</a><a class="tile" href="#/owner/groups">${ic('layers', 22)}Groups</a><a class="tile" href="#/owner/products">${ic('cash', 22)}Products</a><a class="tile" href="#/owner/ratings">${ic('star', 22)}Ratings</a><a class="tile" href="#/owner/referrals">${ic('users', 22)}Referrals</a><a class="tile" href="#/owner/team">${ic('user', 22)}Team</a><a class="tile" href="#/owner/ai">${ic('spk', 22)}AI</a><a class="tile" href="#/owner/settings">${ic('shield', 22)}Settings</a>` : ''}</div>`,
+    <div class="tiles"><a class="tile" href="#/owner/schools">${ic('layers', 22)}Schools</a><a class="tile" href="#/owner/payments">${ic('cash', 22)}Payments</a><a class="tile" href="#/owner/alerts">${ic('alert', 22)}Alerts</a><a class="tile" href="#/owner/library">${ic('lib', 22)}Library</a><a class="tile" href="#/owner/requests">${ic('bell', 22)}Requests</a><a class="tile" href="#/owner/audit">${ic('clock', 22)}Activity</a>${me.owner ? `<a class="tile" href="#/owner/analytics">${ic('users', 22)}Users</a><a class="tile" href="#/owner/groups">${ic('layers', 22)}Groups</a><a class="tile" href="#/owner/products">${ic('cash', 22)}Products</a><a class="tile" href="#/owner/ratings">${ic('star', 22)}Ratings</a><a class="tile" href="#/owner/referrals">${ic('users', 22)}Referrals</a><a class="tile" href="#/owner/team">${ic('user', 22)}Team</a><a class="tile" href="#/owner/ai">${ic('spk', 22)}AI</a><a class="tile" href="#/owner/settings">${ic('shield', 22)}Settings</a><a class="tile" href="#/owner/usage">${ic('database', 22)}Data usage</a>` : ''}</div>`,
   };
 }, { need: 'console' });
+
+
+const usageBytes = (n) => {
+  const v = Math.max(0, Number(n) || 0);
+  if (v < 1024) return v + ' B';
+  const units = ['KB', 'MB', 'GB', 'TB']; let x = v / 1024; let i = 0;
+  while (x >= 1024 && i < units.length - 1) { x /= 1024; i++; }
+  return x.toFixed(x >= 100 ? 0 : x >= 10 ? 1 : 2) + ' ' + units[i];
+};
+const usageMeter = (label, used, limit, note) => {
+  const pct = limit > 0 ? Math.min(100, Math.max(0, used / limit * 100)) : 0;
+  const tone = pct >= 90 ? 'bad' : pct >= 75 ? 'warn' : 'ok';
+  const color = tone === 'bad' ? '#dc2626' : tone === 'warn' ? '#d97706' : '#16a34a';
+  return `<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px"><div><b>${label}</b><div class="muted small">${usageBytes(used)} used of ${usageBytes(limit)}</div></div><b>${pct.toFixed(1)}%</b></div><div role="progressbar" aria-label="${label} usage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct.toFixed(1)}" style="height:9px;background:var(--line,#e5e7eb);border-radius:99px;overflow:hidden;margin:12px 0"><div style="height:100%;width:${pct}%;background:${color};border-radius:99px"></div></div><div class="row" style="justify-content:space-between"><small class="muted">${note}</small><span class="pill ${tone}">${pct >= 90 ? 'Near limit' : pct >= 75 ? 'Watch usage' : 'Healthy'}</span></div></div>`;
+};
+
+addRoute('/owner/usage', async () => {
+  let u;
+  try { u = await api.rpc('owner_platform_usage', {}); }
+  catch (e) { return { title: 'Data usage', wide: true, html: `<a class="small" href="#/owner">← Console</a><div class="card" style="margin-top:12px"><h3>Usage data unavailable</h3><p class="muted">${esc(e.message || 'Could not load Supabase usage.')}</p><button class="btn" data-act="refreshusage">Try again</button></div>` }; }
+  const db = Number(u.database_bytes || 0);
+  const storage = Number(u.storage_bytes || 0);
+  const dbLimit = 500 * 1024 * 1024;
+  const storageLimit = 1024 * 1024 * 1024;
+  const when = u.measured_at ? new Date(u.measured_at).toLocaleString() : 'Just now';
+  return {
+    title: 'Data usage', wide: true,
+    html: `<a class="small" href="#/owner">← Console</a>
+      <div class="hero" style="margin-top:10px"><small>DIVIRO PLATFORM</small><h2>Supabase data usage</h2><p>Monitor database and Supabase file storage capacity before you reach your plan limits.</p></div>
+      <div class="banner ok"><div><b>Current plan: Free</b><br><span class="small">These are the included Free-plan quotas for this project.</span></div></div>
+      ${usageMeter('Postgres database', db, dbLimit, '500 MB included · Actual database size')}
+      ${usageMeter('Supabase Storage', storage, storageLimit, '1 GB included · Stored object files')}
+      <div class="card"><h4>Storage details</h4><div class="li"><span class="grow">Files stored in Supabase</span><b>${Number(u.storage_objects || 0).toLocaleString()}</b></div><div class="li"><span class="grow">Database used</span><b>${usageBytes(db)}</b></div><div class="li"><span class="grow">Supabase Storage used</span><b>${usageBytes(storage)}</b></div><small class="muted">Last measured: ${esc(when)}</small></div>
+      <div class="banner warn"><div><b>Important</b><br><span class="small">This monitor reports Postgres database size and Supabase Storage objects. It does not include Backblaze B2 files, network egress, bandwidth, compute, or provisioned disk usage. Those are separate usage and billing measurements.</span></div></div>
+      <div class="row" style="justify-content:space-between"><a class="btn ghost" target="_blank" rel="noopener noreferrer" href="https://supabase.com/dashboard/org/pudbbsaeulgkxxllvblf/usage">Open Supabase usage & billing</a><button class="btn" data-act="refreshusage">${ic('refresh-cw',16)} Refresh</button></div>`,
+  };
+}, { need: 'owner' });
+acts.refreshusage = () => rerender();
 
 addRoute('/owner/schools', async () => {
   const list = await api.from('schools').select('*').order('created_at', false).limit(2000);
