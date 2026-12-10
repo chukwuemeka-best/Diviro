@@ -14,6 +14,7 @@ import { loadSettings } from './extras.js';
 import './store.js';
 import './owner-store.js';
 import './tools.js';
+import './settings.js';
 import './prefs.js';
 import { startLive } from './live.js';
 window.__diviroBooted = true;

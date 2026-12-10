@@ -2,6 +2,7 @@
 import * as api from './api.js';
 import { CFG } from './config.js';
 import { addRoute, me, sel, rerender, isAdmin } from './core.js';
+import { schoolSettings } from './settings.js';
 import { shortName, esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtDate, ago, naira, deviceId, $ } from './ui.js';
 
 // ---------- settings used everywhere ----------
@@ -85,7 +86,7 @@ forms.sendreq = async (f, d) => { await api.rpc('submit_request', { p_kind: d.ki
 
 // ---------- showcase comments ----------
 acts.comments = async (el) => {
-  const id = el.dataset.id; const canPost = !!me.profile && sel && me.profile.school_id === sel.id;
+  const id = el.dataset.id; const ssx = await schoolSettings(sel.id); const canPost = !!me.profile && sel && me.profile.school_id === sel.id && ssx.showcase_on && ssx.showcase_comments;
   sheet(`<h3>Comments</h3><div id="cmlist"><p class="muted">Loading…</p></div>${canPost ? `<form data-form="cmadd" style="margin-top:12px"><input type="hidden" name="pid" value="${esc(id)}"><div class="row"><input class="in grow" name="body" maxlength="500" placeholder="Write a kind comment" required><button class="btn" type="submit">Send</button></div></form>` : '<p class="muted small">Members of this school can comment. Everyone can read.</p>'}`);
   await drawComments(id);
 };

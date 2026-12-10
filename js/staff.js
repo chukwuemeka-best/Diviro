@@ -5,6 +5,7 @@ import { sendPush } from './push.js';
 import { addRoute, go, me, sel, isAdmin, rerender, refreshSel, loadMe } from './core.js';
 import { esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtBytes, fmtDate, ago, daysLeft, naira, copyText, $, $$ } from './ui.js';
 import { nextYearCard } from './store.js';
+import { schoolSettings } from './settings.js';
 import { TERMS, sessions, classesFor, SUBJECTS, noteRow, planBanner, loadPostImages } from './school.js';
 
 const usage = async () => api.rpc('school_usage', { p_school: sel.id });
@@ -29,16 +30,17 @@ addRoute('/mine', async () => {
 // ----- upload note -----
 addRoute('/upload', async () => {
   const cls = classesFor(sel.type);
+  const ss = await schoolSettings(sel.id);
   const u = await usage().catch(() => null);
   const ro = u && !u.can_write;
   return {
     title: 'Upload', html: `${planBanner(sel)}${ro ? `<div class="banner bad">${ic('lock')}<div>Uploads are paused because the school plan has ended.</div></div>` : ''}<form class="card" data-form="upnote"><h3>Upload a note</h3>
     <label class="fld">Title<input class="in" name="title" required minlength="3" maxlength="120" placeholder="e.g. Algebra: simple equations"></label>
     <div class="row2" style="margin:0"><label class="fld">Class<select class="in" name="cls" required><option value="">Choose</option>${cls.map((c) => `<option>${c}</option>`).join('')}</select></label><label class="fld">Subject<input class="in" name="subject" required list="subs" maxlength="60" autocomplete="off"><datalist id="subs">${SUBJECTS.map((s) => `<option>${s}</option>`).join('')}</datalist></label></div>
-    <div class="row2" style="margin:0"><label class="fld">Term<select class="in" name="term">${TERMS.map((t) => `<option>${t}</option>`).join('')}</select></label><label class="fld">Session<select class="in" name="session">${sessions().map((s) => `<option>${s}</option>`).join('')}</select></label></div>
+    <div class="row2" style="margin:0"><label class="fld">Term<select class="in" name="term">${TERMS.map((t) => `<option${t === ss.term ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label class="fld">Session<select class="in" name="session">${sessions().map((x) => `<option${x === ss.session ? ' selected' : ''}>${x}</option>`).join('')}</select></label></div>
     <label class="fld">Short description (optional)<input class="in" name="desc" maxlength="200"></label>
     <label class="fld">File<span class="hint">PDF, Word, PowerPoint or a photo</span><input class="in" name="file" type="file" required accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,image/*"></label>
-    <label class="row" style="gap:8px;margin:8px 0"><input type="checkbox" name="tell" checked> Tell students on their phones</label><div class="bar" id="upbar" hidden><i></i></div><button class="btn block" type="submit" ${ro ? 'disabled' : ''}>Upload note</button></form>`,
+    <label class="row" style="gap:8px;margin:8px 0"><input type="checkbox" name="tell" ${ss.push_on_upload ? 'checked' : ''}> Tell students on their phones</label><div class="bar" id="upbar" hidden><i></i></div><button class="btn block" type="submit" ${ro ? 'disabled' : ''}>Upload note</button></form>`,
   };
 }, { need: 'staff' });
 forms.upnote = async (f, d) => {
@@ -67,7 +69,7 @@ addRoute('/admin', async () => {
     <div class="stats"><div class="stat"><b>${nN}</b><small>Notes</small></div><div class="stat"><b>${teachers}</b><small>Teachers</small></div><div class="stat"><b>${nS}</b><small>Students with results</small></div><div class="stat"><b>${sets}</b><small>Result sets</small></div></div>
     <div class="card"><h4>Storage</h4>${meter(u)}<p><a href="#/admin/plan">Plan and storage →</a></p></div>
     ${flagged ? `<div class="banner warn">${ic('flag')}<div><b>${flagged}</b> Showcase post${flagged === 1 ? ' was' : 's were'} reported. <a href="#/admin/showcase">Review</a></div></div>` : ''}
-    <div class="tiles"><a class="tile" href="#/admin/results">${ic('chart', 22)}Publish results</a><a class="tile" href="#/upload">${ic('up', 22)}Upload note</a><a class="tile" href="#/admin/notices">${ic('bell', 22)}Post notice</a><a class="tile" href="#/admin/team">${ic('users', 22)}Teachers</a><a class="tile" href="#/admin/showcase">${ic('grid', 22)}Showcase</a><a class="tile" href="#/admin/plan">${ic('cash', 22)}Plan</a></div>
+    <div class="tiles"><a class="tile" href="#/admin/results">${ic('chart', 22)}Publish results</a><a class="tile" href="#/upload">${ic('up', 22)}Upload note</a><a class="tile" href="#/admin/notices">${ic('bell', 22)}Post notice</a><a class="tile" href="#/admin/settings">${ic('gear', 22)}Settings</a><a class="tile" href="#/admin/team">${ic('users', 22)}Teachers</a><a class="tile" href="#/admin/showcase">${ic('grid', 22)}Showcase</a><a class="tile" href="#/admin/plan">${ic('cash', 22)}Plan</a></div>
     <div class="card"><h4>Share with your students</h4><p class="muted small">Students open this link, then read notes without an account.</p><div class="row"><input class="in grow" readonly value="${esc(location.origin + location.pathname + '#/s/' + sel.code)}" id="sl"><button class="btn s" data-act="copyel" data-el="sl">Copy</button></div></div>`,
   };
 }, { need: 'admin' });

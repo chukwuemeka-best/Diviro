@@ -3,6 +3,7 @@ import * as api from './api.js';
 import { addRoute, go, me, sel, isStaff, isAdmin, rerender, refreshSel } from './core.js';
 import { aiPanel, aiAfter } from './ai.js';
 import { gallerySlideshow } from './store.js';
+import { schoolSettings } from './settings.js';
 import { shortName, esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtBytes, fmtDate, ago, daysLeft, lsGet, lsSet, deviceId, debounce, $, $$, initials } from './ui.js';
 
 export const TERMS = ['First term', 'Second term', 'Third term'];
@@ -122,11 +123,12 @@ const postCard = (p, canDel) => `<div class="card post" data-id="${esc(p.id)}">$
 addRoute('/showcase', async () => {
   if (!sel) return needSchool();
   const posts = await api.from('projects').select('*').eq('school_id', sel.id).eq('hidden', false).order('created_at', false).limit(100);
+  const ss = await schoolSettings(sel.id);
   const can = (p) => !!me.profile && (p.author_id === me.profile.id || isAdmin());
   return {
     title: 'Showcase', wide: true,
     html: `${planBanner(sel)}<div class="hero"><small>${esc(sel.name)}</small><h2>Showcase</h2><p>Stories, art and projects by students.</p></div>
-    ${isMember() ? `<div class="row" style="margin-bottom:12px"><button class="btn" data-act="newpost">${ic('plus', 18)} Share something</button></div>` : `<div class="banner">${ic('user')}<div>${me.user ? 'Join this school to share your work.' : '<a href="#/signin">Sign in</a> to share your work. Anyone can read and like.'}</div></div>`}
+    ${isMember() && !ss.showcase_on ? `<div class="banner">${ic('lock')}<div>Your school has switched off new Showcase posts for now.</div></div>` : isMember() ? `<div class="row" style="margin-bottom:12px"><button class="btn" data-act="newpost">${ic('plus', 18)} Share something</button></div>` : `<div class="banner">${ic('user')}<div>${me.user ? 'Join this school to share your work.' : '<a href="#/signin">Sign in</a> to share your work. Anyone can read and like.'}</div></div>`}
     ${posts.length ? `<div class="grid">${posts.map((p) => postCard(p, can(p))).join('')}</div>` : `<div class="empty">${ic('grid', 34)}<h3>No posts yet</h3><p class="muted">Be the first to share.</p></div>`}`,
     after: loadPostImages,
   };
@@ -198,11 +200,12 @@ addRoute('/home', async () => {
   ]);
   const nCount = await api.from('notes').select('id').eq('school_id', sel.id).count().catch(() => 0);
   const gal = await gallerySlideshow(sel.id).catch(() => ({ html: '', after() {} }));
+  const ss = await schoolSettings(sel.id);
   const hello = me.profile ? `Hello, ${esc(me.profile.full_name.split(' ')[0])}` : 'Welcome';
   return {
     title: sel.name, wide: true,
-    html: `${planBanner(sel)}${gal.html}<div class="hero"><small>${hello}</small><h2>${esc(sel.name)}</h2><p>${esc([sel.town, sel.state].filter(Boolean).join(', '))}${sel.phone ? ' · ' + esc(sel.phone) : ''}</p>${!me.user ? `<p><a class="btn s soft" href="#/schools">Change school</a></p>` : ''}</div>
-    <div class="stats"><div class="stat"><b>${nCount}</b><small>Notes</small></div><div class="stat"><b>${notices.length}</b><small>Notices</small></div><div class="stat"><b>${esc(sel.code)}</b><small>School code</small></div></div>
+    html: `${planBanner(sel)}${gal.html}<div class="hero"><small>${hello}</small><h2>${esc(sel.name)}</h2><p>${esc([sel.town, sel.state].filter(Boolean).join(', '))}${sel.phone && ss.show_contact ? ' · ' + esc(sel.phone) : ''}</p>${ss.motto ? `<p><i>${esc(ss.motto)}</i></p>` : ''}${!me.user ? `<p><a class="btn s soft" href="#/schools">Change school</a></p>` : ''}</div>
+    <div class="stats"><div class="stat"><b>${nCount}</b><small>Notes</small></div><div class="stat"><b>${notices.length}</b><small>Notices</small></div>${ss.show_code ? `<div class="stat"><b>${esc(sel.code)}</b><small>School short name</small></div>` : ss.session || ss.term ? `<div class="stat"><b>${esc((ss.term || '').replace(' term', ''))}</b><small>${esc(ss.session || 'Current term')}</small></div>` : ''}</div>
     <div class="tiles"><a class="tile" href="#/notes">${ic('book', 22)}Notes</a><a class="tile" href="#/library">${ic('lib', 22)}Library</a><a class="tile" href="#/showcase">${ic('grid', 22)}Showcase</a><a class="tile" href="#/results">${ic('chart', 22)}Results</a></div>
     ${notices.length ? `<div class="sec">Notices</div><div class="card">${notices.map((n) => `<div class="li" style="align-items:flex-start"><span class="ava">${ic('bell', 18)}</span><div class="grow"><b>${esc(n.title)}</b><br><small class="muted">${ago(n.created_at)}</small>${n.body ? `<p class="small" style="margin:6px 0 0;white-space:pre-wrap">${esc(n.body)}</p>` : ''}${n.image_path ? `<img class="pimg" data-path="${esc(n.image_path)}" alt="" style="margin-top:8px;border-radius:12px">` : ''}</div></div>`).join('')}</div>` : ''}
     ${notes.length ? `<div class="sec">Latest notes</div><div class="grid">${notes.map((n) => noteRow(n)).join('')}</div><p><a href="#/notes">See all notes →</a></p>` : ''}

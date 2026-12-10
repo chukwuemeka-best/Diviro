@@ -1,0 +1,5 @@
+-- Applied live as migrations 15_school_settings and 16_join_code.
+-- Table school_settings (listed, show_code, join_mode open|invite, join_code, show_contact, showcase_on, showcase_comments,
+-- push_on_upload, motto, session, term) with RLS (admin edits own school, anyone who can read the school can read it),
+-- a row created automatically for every school, triggers that enforce the Showcase switches in the database,
+-- and join_school() that requires the school's join code when the school is invite-only.
