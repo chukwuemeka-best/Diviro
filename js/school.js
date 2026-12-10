@@ -1,6 +1,6 @@
 // Reader and student screens: home, notes, library, Showcase, results.
 import * as api from './api.js';
-import { addRoute, go, me, sel, isStaff, isAdmin, rerender, refreshSel } from './core.js';
+import { addRoute, go, me, sel, setSel, isStaff, isAdmin, rerender, refreshSel } from './core.js';
 import { aiPanel, aiAfter } from './ai.js';
 import { gallerySlideshow, hydrateLogos } from './store.js';
 import { schoolSettings } from './settings.js';
@@ -200,6 +200,40 @@ forms.checkres = async (f, d) => {
   out.innerHTML = (r.sets.length ? r.sets.map((s) => renderResult(s, r.student, r.school)).join('') + `<div class="center noprint"><button class="btn ghost" onclick="window.print()">${ic('print', 18)} Print or save as PDF</button></div>` : `<div class="empty">${ic('chart', 34)}<h3>No result published yet</h3><p class="muted">Hello ${esc(r.student.name)}. Your school has not published a result for you yet.</p></div>`);
   out.scrollIntoView({ behavior: 'smooth' });
 };
+addRoute('/school-profile/:code', async ({ params }) => {
+  const school = await api.from('schools').select('*').eq('code', params.code.toUpperCase()).eq('status', 'active').first();
+  if (!school) return { title: 'School profile', html: `<div class="empty"><h3>School not found</h3><a class="btn" href="#/schools">Find another school</a></div>` };
+  const [settings, gallery] = await Promise.all([
+    schoolSettings(school.id),
+    api.from('school_gallery').select('*').eq('school_id', school.id).order('sort').limit(3).catch(() => []),
+  ]);
+  const cover = gallery[0]?.image_path || null;
+  return {
+    title: 'School Profile',
+    html: `<section class="school-profile">
+      <div class="school-profile-cover">${cover ? `<img data-profile-cover="${esc(cover)}" alt="">` : `<div class="school-profile-cover-placeholder">${school.logo_path ? `<span data-logo="${esc(school.logo_path)}">${esc(school.name.slice(0,2).toUpperCase())}</span>` : ic('school',48)}</div>`}</div>
+      <div class="school-profile-card">
+        <div class="school-profile-title"><span class="school-profile-pin">${ic('map-pin',23)}</span><h1>${esc(school.name)}</h1></div>
+        ${[school.town, school.state].filter(Boolean).length ? `<p class="school-profile-location">${esc([school.town, school.state].filter(Boolean).join(', '))}</p>` : ''}
+        ${school.phone && settings.show_contact ? `<p class="school-profile-detail">${ic('phone',20)} <span>Contact number: ${esc(school.phone)}</span></p>` : ''}
+        ${settings.motto ? `<p class="school-profile-detail">${ic('quote',20)} <span>Motto: ${esc(settings.motto)}</span></p>` : ''}
+        <button class="btn block school-enter" data-act="enterschool" data-code="${esc(school.code)}">${ic('school',19)} Enter School</button>
+      </div>
+      <a class="school-profile-change" href="#/schools">Change School</a>
+    </section>`,
+    after() {
+      const img = document.querySelector('[data-profile-cover]');
+      if (img) api.fileUrl(img.dataset.profileCover).then((url) => { img.src = url; }).catch(() => { img.parentElement.classList.add('is-empty'); img.remove(); });
+      hydrateLogos();
+    },
+  };
+});
+acts.enterschool = async (el) => {
+  const school = await api.from('schools').select('*').eq('code', el.dataset.code).eq('status', 'active').first();
+  if (!school) throw new Error('This school is no longer available.');
+  setSel(school); go('/home');
+};
+
 addRoute('/result', async () => ({ redirect: '/results' }));
 
 // ----- home -----
@@ -217,7 +251,7 @@ addRoute('/home', async () => {
   const hello = me.profile ? `Hello, ${esc(me.profile.full_name.split(' ')[0])}` : 'Welcome';
   return {
     title: sel.name, wide: true,
-    html: `${planBanner(sel)}<section class="school-identity"><div class="school-identity-main">${sel.logo_path ? `<span class="school-logo" data-logo="${esc(sel.logo_path)}">${esc(sel.name.slice(0, 2).toUpperCase())}</span>` : ''}<div class="school-identity-copy"><h2>${esc(sel.name)}</h2>${ss.motto ? `<p class="school-motto"><span>School motto</span><i>${esc(ss.motto)}</i></p>` : ''}<div class="school-meta">${[sel.town, sel.state].filter(Boolean).length ? `<span class="school-location">${esc([sel.town, sel.state].filter(Boolean).join(', '))}</span>` : ''}${sel.phone && ss.show_contact ? `<span class="school-contact">Contact: ${esc(sel.phone)}</span>` : ''}</div></div>${!me.user ? `<a class="school-change-link" href="#/schools">Change school</a>` : ''}</div></section>${gal.html}
+    html: `${planBanner(sel)}<section class="school-identity"><div class="school-identity-main">${sel.logo_path ? `<span class="school-logo" data-logo="${esc(sel.logo_path)}">${esc(sel.name.slice(0, 2).toUpperCase())}</span>` : `<span class="school-logo school-logo-fallback">${ic('school', 25)}</span>`}<div class="school-identity-copy"><h2>${esc(sel.name)}</h2>${ss.motto ? `<p class="school-motto"><span>Motto</span><i>${esc(ss.motto)}</i></p>` : ''}<div class="school-meta">${sel.phone && ss.show_contact ? `<span class="school-contact">${ic('phone', 14)} Contact: ${esc(sel.phone)}</span>` : ''}${[sel.town, sel.state].filter(Boolean).length ? `<span class="school-location">${ic('map-pin', 14)} Location: ${esc([sel.town, sel.state].filter(Boolean).join(', '))}, Nigeria</span>` : ''}</div></div>${!me.user ? `<a class="school-change-link" href="#/schools">Change school</a>` : ''}</div></section><section class="school-highlights"><h2>School Highlights</h2>${gal.html || '<div class="school-highlights-empty">School pictures will appear here when the school adds them.</div>'}</section>
     <div class="stats"><div class="stat"><b>${nCount}</b><small>Notes</small></div><div class="stat"><b>${notices.length}</b><small>Notices</small></div>${ss.show_code ? `<div class="stat"><b>${esc(sel.code)}</b><small>School short name</small></div>` : ss.session || ss.term ? `<div class="stat"><b>${esc((ss.term || '').replace(' term', ''))}</b><small>${esc(ss.session || 'Current term')}</small></div>` : ''}</div>
     <div class="tiles"><a class="tile" href="#/notes">${ic('book', 22)}Notes</a><a class="tile" href="#/library">${ic('lib', 22)}Library</a><a class="tile" href="#/showcase">${ic('grid', 22)}Showcase</a><a class="tile" href="#/results">${ic('chart', 22)}Results</a></div>
     ${notices.length ? `<div class="sec">Notices</div><div class="card">${notices.map((n) => `<div class="li" style="align-items:flex-start"><span class="ava">${ic('bell', 18)}</span><div class="grow"><b>${esc(n.title)}</b><br><small class="muted">${ago(n.created_at)}</small>${n.body ? `<p class="small" style="margin:6px 0 0;white-space:pre-wrap">${esc(n.body)}</p>` : ''}${n.image_path ? `<img class="pimg" data-path="${esc(n.image_path)}" alt="" style="margin-top:8px;border-radius:12px">` : ''}</div></div>`).join('')}</div>` : ''}
