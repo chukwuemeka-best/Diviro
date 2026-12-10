@@ -4,7 +4,7 @@ import { addRoute, go, me, sel, setSel, isStaff, isAdmin, rerender, refreshSel }
 import { aiPanel, aiAfter } from './ai.js';
 import { gallerySlideshow, hydrateLogos } from './store.js';
 import { schoolSettings } from './settings.js';
-import { shortName, esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtBytes, fmtDate, ago, daysLeft, lsGet, lsSet, deviceId, debounce, $, $$, initials } from './ui.js';
+import { shortName, esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtBytes, fmtDate, ago, daysLeft, lsGet, lsSet, deviceId, debounce, $, $$, initials, logoMark } from './ui.js';
 
 export const TERMS = ['First term', 'Second term', 'Third term'];
 export const sessions = () => { const d = new Date(), y = d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1; return [0, 1, 2, 3].map((i) => `${y - i}/${y - i + 1}`); };
@@ -304,13 +304,40 @@ addRoute('/home', async () => {
   const hello = me.profile ? `Hello, ${esc(me.profile.full_name.split(' ')[0])}` : 'Welcome';
   return {
     title: sel.name, wide: true,
-    html: `${planBanner(sel)}<div class="home-brand"><img src="icons/logo.jpg" alt="DIVIRO"></div><section class="school-identity"><div class="school-identity-main">${sel.logo_path ? `<span class="school-logo" data-logo="${esc(sel.logo_path)}">${esc(sel.name.slice(0, 2).toUpperCase())}</span>` : `<span class="school-logo school-logo-fallback">${ic('school', 25)}</span>`}<div class="school-identity-copy"><h2>${esc(sel.name)}</h2>${ss.motto ? `<p class="school-motto"><span>Motto</span><i>${esc(ss.motto)}</i></p>` : ''}<div class="school-meta">${sel.phone && ss.show_contact ? `<span class="school-contact">${ic('phone', 14)} Contact: ${esc(sel.phone)}</span>` : ''}${[sel.town, sel.state].filter(Boolean).length ? `<span class="school-location">${ic('map-pin', 14)} Location: ${esc([sel.town, sel.state].filter(Boolean).join(', '))}, Nigeria</span>` : ''}</div></div>${!me.user ? `<a class="school-change-link" href="#/schools">Change school</a>` : ''}</div></section><section class="school-highlights"><h2><span>School Highlights</span><a href="#/school-profile/${encodeURIComponent(sel.code)}">See all ›</a></h2>${gal.html || '<div class="school-highlights-empty">School pictures will appear here when the school adds them.</div>'}</section>
-    <div class="tiles"><a class="tile" href="#/notes">${ic('book', 22)}Notes</a><a class="tile" href="#/library">${ic('lib', 22)}Library</a><a class="tile" href="#/showcase">${ic('grid', 22)}Showcase</a><a class="tile" href="#/results">${ic('chart', 22)}Results</a></div>
-    <div class="stats"><div class="stat"><b>${nCount}</b><small>Notes</small></div><div class="stat"><b>${notices.length}</b><small>Notices</small></div>${ss.show_code ? `<div class="stat"><b>${esc(sel.code)}</b><small>School short name</small></div>` : ss.session || ss.term ? `<div class="stat"><b>${esc((ss.term || '').replace(' term', ''))}</b><small>${esc(ss.session || 'Current term')}</small></div>` : ''}</div>
-    ${notices.length ? `<div class="sec">Notices</div><div class="card">${notices.map((n) => `<div class="li" style="align-items:flex-start"><span class="ava">${ic('bell', 18)}</span><div class="grow"><b>${esc(n.title)}</b><br><small class="muted">${ago(n.created_at)}</small>${n.body ? `<p class="small" style="margin:6px 0 0;white-space:pre-wrap">${esc(n.body)}</p>` : ''}${n.image_path ? `<img class="pimg" data-path="${esc(n.image_path)}" alt="" style="margin-top:8px;border-radius:12px">` : ''}</div></div>`).join('')}</div>` : ''}
-    ${notes.length ? `<div class="sec">Latest notes</div><div class="grid">${notes.map((n) => noteRow(n)).join('')}</div><p><a href="#/notes">See all notes →</a></p>` : ''}
-    ${posts.length ? `<div class="sec">From the Showcase</div><div class="grid">${posts.map((p) => postCard(p, false)).join('')}</div>` : ''}
-    ${Object.keys(saved()).length ? `<div class="sec">Saved on this device</div><div class="card">${Object.values(saved()).map((s) => `<div class="li"><span class="ava">${ic('wifi', 18)}</span><div class="grow"><b>${esc(s.title)}</b><br><small class="muted">${esc(s.subject || '')}</small></div><a class="btn s" href="#/note/${esc(s.id)}">Open</a></div>`).join('')}</div>` : ''}`,
+    html: `<div class="student-home">
+      ${planBanner(sel)}
+      <header class="student-brand" aria-label="Diviro">
+        ${logoMark(76)}
+        <span>DIVIRO</span>
+      </header>
+      <section class="student-school-card" aria-label="School information">
+        ${sel.logo_path ? `<span class="student-school-logo" data-logo="${esc(sel.logo_path)}">${esc(sel.name.slice(0,2).toUpperCase())}</span>` : `<span class="student-school-logo student-school-logo-fallback">${ic('school',34)}</span>`}
+        <div class="student-school-copy">
+          <h1>${esc(sel.name)}</h1>
+          ${ss.motto ? `<p class="student-school-motto"><span>Motto:</span> ${esc(ss.motto)}</p>` : ''}
+          ${[sel.town,sel.state].filter(Boolean).length ? `<p class="student-school-detail">${ic('map-pin',15)} ${esc([sel.town,sel.state].filter(Boolean).join(', '))}</p>` : ''}
+          ${sel.phone && ss.show_contact ? `<p class="student-school-detail">${ic('phone',15)} ${esc(sel.phone)}</p>` : ''}
+        </div>
+        ${!me.user ? `<a class="student-school-change" href="#/schools">Change</a>` : ''}
+      </section>
+      <section class="student-highlights" aria-label="School highlights">
+        <div class="student-section-heading"><h2>School Highlights</h2><a href="#/admin/gallery" class="student-see-all" ${!isAdmin() ? 'hidden' : ''}>Manage ›</a></div>
+        ${gal.html || '<div class="school-highlights-empty">School pictures will appear here when the school adds them.</div>'}
+      </section>
+      <section class="student-feature-grid" aria-label="School resources">
+        <a class="student-feature" href="#/notes"><span class="student-feature-icon">${ic('book',34)}</span><b>Notes</b></a>
+        <a class="student-feature" href="#/library"><span class="student-feature-icon">${ic('lib',34)}</span><b>Library</b></a>
+        <a class="student-feature" href="#/showcase"><span class="student-feature-icon">${ic('grid',34)}</span><b>Showcase</b></a>
+        <a class="student-feature" href="#/results"><span class="student-feature-icon">${ic('chart',34)}</span><b>Results</b></a>
+      </section>
+      <section class="student-home-details" aria-label="School updates">
+        <div class="student-mini-stats"><div><b>${nCount}</b><span>Notes</span></div><div><b>${notices.length}</b><span>Notices</span></div>${ss.session || ss.term ? `<div><b>${esc((ss.term || '').replace(' term',''))}</b><span>${esc(ss.session || 'Current term')}</span></div>` : ''}</div>
+        ${notices.length ? `<div class="student-section-heading"><h2>Notices</h2></div><div class="card">${notices.map((n) => `<div class="li" style="align-items:flex-start"><span class="ava">${ic('bell',18)}</span><div class="grow"><b>${esc(n.title)}</b><br><small class="muted">${ago(n.created_at)}</small>${n.body ? `<p class="small" style="margin:6px 0 0;white-space:pre-wrap">${esc(n.body)}</p>` : ''}${n.image_path ? `<img class="pimg" data-path="${esc(n.image_path)}" alt="" style="margin-top:8px;border-radius:12px">` : ''}</div></div>`).join('')}</div>` : ''}
+        ${notes.length ? `<div class="student-section-heading"><h2>Latest notes</h2><a href="#/notes" class="student-see-all">See all ›</a></div><div class="grid">${notes.map((n) => noteRow(n)).join('')}</div>` : ''}
+        ${posts.length ? `<div class="student-section-heading"><h2>From the Showcase</h2><a href="#/showcase" class="student-see-all">See all ›</a></div><div class="grid">${posts.map((p) => postCard(p, false)).join('')}</div>` : ''}
+        ${Object.keys(saved()).length ? `<div class="sec">Saved on this device</div><div class="card">${Object.values(saved()).map((s) => `<div class="li"><span class="ava">${ic('wifi',18)}</span><div class="grow"><b>${esc(s.title)}</b><br><small class="muted">${esc(s.subject || '')}</small></div><a class="btn s" href="#/note/${esc(s.id)}">Open</a></div>`).join('')}</div>` : ''}
+      </section>
+    </div>`,
     after() { loadPostImages(); gal.after(); hydrateLogos(); },
   };
 });
