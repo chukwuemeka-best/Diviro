@@ -144,7 +144,7 @@ addRoute('/showcase', async () => {
   const schoolMap = Object.fromEntries(schools.map((s) => [s.id, s.name]));
   posts.forEach((p) => { p.school_name = schoolMap[p.school_id] || 'Diviro school'; });
   const stories = posts.filter((p) => p.type === 'Story').slice(0, 18);
-  const canDelete = (p) => !!me.profile && p.author_id === me.profile.id;
+  const canDelete = (p) => !!me.profile && (p.author_id === me.profile.id || (p.school_id === me.profile.school_id && isAdmin()));
   const ownSchoolId = me.profile?.school_id || null;
   let canPublish = false, publishSchoolName = '';
   if (me.user && me.profile && ownSchoolId) {
