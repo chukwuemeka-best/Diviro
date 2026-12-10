@@ -51,7 +51,7 @@ addRoute('/admin/settings', async () => {
         <div class="row"><button class="btn s" type="submit">${pw.student ? 'Change student password' : 'Lock my school'}</button>${pw.student ? '<button type="button" class="btn s ghost" data-act="rmpw" data-k="student">Make school open again</button>' : ''}</div></form>
       <hr style="border:0;border-top:1px solid var(--line,#e5e7eb);margin:16px 0">
       <form data-form="setteacherpw"><b>Teacher password</b> <span class="pill ${pw.teacher ? 'ok' : ''}">${pw.teacher ? 'Set' : 'Not set'}</span>
-        <p class="muted small" style="margin:6px 0">Teachers type your school short name and this password to join and write notes. A teacher can join many schools. When you change it, the old password stops working at once. Teachers already inside stay until you remove them under Team.</p>
+        <p class="muted small" style="margin:6px 0">Teachers type your school short name and this password to join and write notes. A teacher can join many schools. When you change it, the old password stops working at once. Teachers already inside lose access at once and must type the new password.</p>
         <label class="fld"><input class="in" name="pw" type="text" minlength="6" maxlength="40" autocomplete="off" placeholder="${pw.teacher ? 'New teacher password' : 'Choose a teacher password'}" required></label>
         <div class="row"><button class="btn s" type="submit">${pw.teacher ? 'Change teacher password' : 'Set teacher password'}</button>${pw.teacher ? '<button type="button" class="btn s ghost" data-act="rmpw" data-k="teacher">Remove it</button>' : ''}</div></form></div>
 
@@ -115,7 +115,7 @@ forms.setstudentpw = async (f, d) => {
   await setPw('student', d.pw.trim(), 'Your school is locked');
 };
 forms.setteacherpw = async (f, d) => {
-  if (!(await confirmBox({ title: 'Save the teacher password?', msg: 'The old teacher password stops working at once. Tell your teachers the new one.', ok: 'Save password' }))) return;
+  if (!(await confirmBox({ title: 'Save the teacher password?', msg: 'Every teacher of your school loses access at once. They must type the new password to teach here again. Tell them the new one.', ok: 'Save password' }))) return;
   await setPw('teacher', d.pw.trim(), 'Teacher password saved');
 };
 acts.rmpw = async (el) => {

@@ -55,7 +55,8 @@ addRoute('/schools', async () => {
     title: 'Find your school', html: `<div class="hero"><small>Welcome</small><h2>Find your school</h2><p>Pick your school to read its notes. No account needed.</p></div>
     <input class="in" id="sq" placeholder="Search by school name, town or code" autocomplete="off" style="margin-bottom:12px"><div class="card" id="slist">${list.length ? list.map(schoolRow).join('') : `<div class="empty">${ic('search', 32)}<p>No school is open yet.</p></div>`}</div>
     <div class="card"><h4>Is your school not here?</h4><p class="muted small">Ask your principal to register it. It takes two minutes.</p><a class="btn soft s" href="#/signup?as=school">Register a school</a> <button class="btn ghost s" data-act="reqopen" data-k="register" data-t="Ask us to add your school" data-h="Tell us the school name, town and a phone number. We will contact the principal.">Ask us to contact my school</button> <a class="btn ghost s" href="#/results">Check my result</a></div>`,
-    after() { const q = $('#sq'); q.addEventListener('input', debounce(() => { const v = q.value.trim().toLowerCase(); const r = list.filter((s) => !v || (s.name + ' ' + (s.town || '') + ' ' + (s.state || '') + (s.hideCode ? '' : ' ' + s.code)).toLowerCase().includes(v)); $('#slist').innerHTML = r.length ? r.map(schoolRow).join('') : '<div class="empty">No school found.</div>'; hydrateLogos($('#slist')); }, 120)); hydrateLogos($('#slist')); },
+    after() { const q = $('#sq'); q.addEventListener('input', debounce(async () => { const v = q.value.trim().toLowerCase(); const r = list.filter((s) => !v || (s.name + ' ' + (s.town || '') + ' ' + (s.state || '') + (s.hideCode ? '' : ' ' + s.code)).toLowerCase().includes(v)); if (!r.length && v.length >= 2) { try { const hit = await api.from('schools').select('id,name,code,town,state,type,logo_path').ilike('code', likeEsc(v)).eq('status', 'active').first(); if (hit && !list.some((x) => x.id === hit.id)) { list.push({ ...hit, hideCode: false }); r.push(hit); } } catch (_) { /* offline */ } }
+ $('#slist').innerHTML = r.length ? r.map(schoolRow).join('') : '<div class="empty">No school found. If your school is hidden, type its exact short name.</div>'; hydrateLogos($('#slist')); }, 120)); hydrateLogos($('#slist')); },
   };
 });
 acts.pickschool = async (el) => { const s = (await allSchools()).find((x) => x.id === el.dataset.id); if (!s) return; const full = await api.from('schools').select('*').eq('id', s.id).first(); if (!full) return; go('/school-profile/' + encodeURIComponent(full.code)); };
@@ -129,6 +130,7 @@ forms.regschool = async (f, d) => {
 
 // ----- account -----
 const mySchoolsHtml = (mine) => {
+  if (me.profile && me.profile.role === 'student' && me.school) return `<div class="sec">Teacher access</div><div class="card"><form data-form="joinanother"><b>Are you a teacher at ${esc(me.school.name)}?</b><p class="muted small" style="margin:4px 0 8px">Type the teacher password your school gave you.</p><input type="hidden" name="code" value="${esc(me.school.code)}">${fld('Teacher password', 'invite', { attrs: 'autocomplete="off"' })}<button class="btn s" type="submit">Become a teacher here</button></form></div>`;
   if (!me.profile || me.profile.role === 'student') return '';
   const cur = me.profile.school_id;
   return `<div class="sec">My schools</div><div class="card">${(mine || []).map((m) => `<div class="li"><span class="ava">${esc(((m.schools && m.schools.name) || '?').slice(0, 2).toUpperCase())}</span><span class="grow"><b>${esc(m.schools ? m.schools.name : 'School')}</b><br><small class="muted">${esc(m.role)}</small></span>${m.school_id === cur ? '<span class="pill ok">Open now</span>' : `<button class="btn s" data-act="switchschool" data-id="${esc(m.school_id)}">Open</button>`}</div>`).join('') || '<p class="muted small">Your school will show here.</p>'}
@@ -139,7 +141,7 @@ forms.joinanother = async (f, d) => {
   const s = await api.from('schools').select('id,name').ilike('code', likeEsc(d.code)).first();
   if (!s) throw new Error('We could not find a school with that short name.');
   await api.rpc('join_school', { p_school: s.id, p_name: me.profile.full_name, p_phone: '', p_invite: d.invite.trim() });
-  toast('Added ' + s.name); rerender();
+  await loadMe(); toast('Added ' + s.name); go(homePath());
 };
 export const applyPrefs = applyAll;
 addRoute('/account', async () => {
