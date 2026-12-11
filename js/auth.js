@@ -5,7 +5,7 @@ import { fillPushBox } from './push.js';
 import { addRoute, go, me, sel, setSel, clearSel, loadMe, afterLogin, homePath, rerender } from './core.js';
 import { publicRules } from './settings.js';
 import { hydrateLogos } from './store.js';
-import { myAvatar, setAvatarFile, esc, ic, logoMark, acts, forms, toast, confirmBox, lsGet, lsSet, debounce, $, $$, sheet, closeSheet } from './ui.js';
+import { myAvatar, setAvatarFile, esc, ic, logoMark, vbadge, acts, forms, toast, confirmBox, lsGet, lsSet, debounce, $, $$, sheet, closeSheet } from './ui.js';
 import { CFG } from './config.js';
 import { applyPrefs as applyAll, comfortHtml } from './prefs.js';
 
@@ -47,16 +47,22 @@ forms.newpass = async (f, d) => { await api.setPassword(d.password); toast('Pass
 
 // ----- find a school -----
 let schoolCache = null;
-async function allSchools() { if (!schoolCache) { const [rows, rules] = await Promise.all([api.from('schools').select('id,name,code,town,state,type,logo_path').eq('status', 'active').order('name').limit(1000), publicRules()]); schoolCache = rows.filter((x) => !(rules[x.id] && rules[x.id].listed === false)).map((x) => ({ ...x, hideCode: !!(rules[x.id] && rules[x.id].show_code === false) })); } return schoolCache; }
-const schoolRow = (s) => `<button class="li" style="width:100%;background:none;border:0;text-align:left;cursor:pointer;font:inherit;color:inherit" data-act="pickschool" data-id="${esc(s.id)}"><span class="ava" style="overflow:hidden"${s.logo_path ? ` data-logo="${esc(s.logo_path)}"` : ''}>${esc(s.name.slice(0, 2).toUpperCase())}</span><span class="grow"><b>${esc(s.name)}</b><br><small class="muted">${esc([s.town, s.state].filter(Boolean).join(', '))}${s.hideCode ? '' : ' · ' + esc(s.code)}</small></span>${ic('check', 18)}</button>`;
+async function allSchools() { if (!schoolCache) { const [rows, rules] = await Promise.all([api.from('schools').select('id,name,code,town,state,type,logo_path,verified').eq('status', 'active').order('name').limit(1000), publicRules()]); schoolCache = rows.filter((x) => !(rules[x.id] && rules[x.id].listed === false)).map((x) => ({ ...x, hideCode: !!(rules[x.id] && rules[x.id].show_code === false) })); } return schoolCache; }
+const schoolRow = (s) => `<button class="fs-card" data-act="pickschool" data-id="${esc(s.id)}"><span class="fs-logo"${s.logo_path ? ` data-logo="${esc(s.logo_path)}"` : ''}>${esc(s.name.slice(0, 2).toUpperCase())}</span><span class="fs-info"><b>${esc(s.name)}</b><small>${esc([s.town, s.state].filter(Boolean).join(', '))}${s.hideCode ? '' : (s.town || s.state ? ' · ' : '') + esc(s.code)}</small></span>${s.verified ? `<span class="fs-v">${vbadge()}</span>` : ''}</button>`;
 addRoute('/schools', async () => {
   const list = await allSchools().catch(() => []);
   return {
-    title: 'Find your school', html: `<div class="hero"><small>Welcome</small><h2>Find your school</h2><p>Pick your school to read its notes. No account needed.</p></div>
-    <input class="in" id="sq" placeholder="Search by school name, town or code" autocomplete="off" style="margin-bottom:12px"><div class="card" id="slist">${list.length ? list.map(schoolRow).join('') : `<div class="empty">${ic('search', 32)}<p>No school is open yet.</p></div>`}</div>
-    <div class="card"><h4>Is your school not here?</h4><p class="muted small">Ask your principal to register it. It takes two minutes.</p><a class="btn soft s" href="#/signup?as=school">Register a school</a> <button class="btn ghost s" data-act="reqopen" data-k="register" data-t="Ask us to add your school" data-h="Tell us the school name, town and a phone number. We will contact the principal.">Ask us to contact my school</button> <a class="btn ghost s" href="#/results">Check my result</a></div>`,
-    after() { const q = $('#sq'); q.addEventListener('input', debounce(async () => { const v = q.value.trim().toLowerCase(); const r = list.filter((s) => !v || (s.name + ' ' + (s.town || '') + ' ' + (s.state || '') + (s.hideCode ? '' : ' ' + s.code)).toLowerCase().includes(v)); if (!r.length && v.length >= 2) { try { const hit = await api.from('schools').select('id,name,code,town,state,type,logo_path').ilike('code', likeEsc(v)).eq('status', 'active').first(); if (hit && !list.some((x) => x.id === hit.id)) { list.push({ ...hit, hideCode: false }); r.push(hit); } } catch (_) { /* offline */ } }
- $('#slist').innerHTML = r.length ? r.map(schoolRow).join('') : '<div class="empty">No school found. If your school is hidden, type its exact short name.</div>'; hydrateLogos($('#slist')); }, 120)); hydrateLogos($('#slist')); },
+    title: 'Find your school', html: `<div class="fs-page">
+      <h1 class="fs-title">Find your school</h1>
+      <div class="fs-search"><span>${ic('search', 22)}</span><input id="sq" placeholder="School name, town or short name" autocomplete="off"><button class="btn" id="sgo" type="button">Search</button></div>
+      <section class="fs-banner"><h2>No account needed.</h2><p><b>Pick your school to continue.</b></p><p>Search from all registered schools on Diviro.</p></section>
+      <h3 class="fs-h">Registered Schools</h3>
+      <div id="slist">${list.length ? list.map(schoolRow).join('') : `<div class="card empty">${ic('search', 32)}<p>No school is open yet.</p></div>`}</div>
+      <section class="fs-more"><h3>Is your school not here?</h3>
+        <div class="fs-two"><a class="fs-out" href="#/signup?as=school">Register a school</a><button class="fs-out" data-act="reqopen" data-k="register" data-t="Ask us to add your school" data-h="Tell us the school name, town and a phone number. We will contact the principal.">Ask us to contact my school</button></div>
+        <a class="fs-result" href="#/results">Check my result</a></section></div>`,
+    after() { const q = $('#sq'); const run = debounce(async () => { const v = q.value.trim().toLowerCase(); const r = list.filter((s) => !v || (s.name + ' ' + (s.town || '') + ' ' + (s.state || '') + (s.hideCode ? '' : ' ' + s.code)).toLowerCase().includes(v)); if (!r.length && v.length >= 2) { try { const hit = await api.from('schools').select('id,name,code,town,state,type,logo_path,verified').ilike('code', likeEsc(v)).eq('status', 'active').first(); if (hit && !list.some((x) => x.id === hit.id)) { list.push({ ...hit, hideCode: false }); r.push(hit); } } catch (_) { /* offline */ } }
+ $('#slist').innerHTML = r.length ? r.map(schoolRow).join('') : '<div class="empty">No school found. If your school is hidden, type its exact short name.</div>'; hydrateLogos($('#slist')); }, 120); q.addEventListener('input', run); $('#sgo').addEventListener('click', run); hydrateLogos($('#slist')); },
   };
 });
 acts.pickschool = async (el) => { const s = (await allSchools()).find((x) => x.id === el.dataset.id); if (!s) return; const full = await api.from('schools').select('*').eq('id', s.id).first(); if (!full) return; go('/school-profile/' + encodeURIComponent(full.code)); };

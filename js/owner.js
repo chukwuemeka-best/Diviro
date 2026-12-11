@@ -2,7 +2,7 @@
 import * as api from './api.js';
 import { addRoute, me, rerender } from './core.js';
 import { storeCard } from './owner-store.js';
-import { esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtBytes, fmtDate, ago, naira, daysLeft, debounce, $ } from './ui.js';
+import { vbadge, esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtBytes, fmtDate, ago, naira, daysLeft, debounce, $ } from './ui.js';
 
 const ST = { pending: 'warn', active: 'ok', suspended: 'bad', archived: 'gray' };
 const iso = (d) => d.toISOString().slice(0, 10);
@@ -84,12 +84,13 @@ addRoute('/owner/school/:id', async ({ params }) => {
   return {
     title: s.name, wide: true,
     html: `<a class="small" href="#/owner/schools">← All schools</a><div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(s.name)}</h2><span class="pill ${ST[s.status]}">${esc(s.status)}</span></div>
-    <p class="muted">${esc(s.code)} · ${s.type} · ${esc([s.town, s.state].filter(Boolean).join(', '))}<br>School contact / WhatsApp: <b>${esc(s.phone || 'Not provided')}</b>${s.email ? ' · ' + esc(s.email) : ''}${s.status === 'pending' ? '<br>Pending for ' + esc(ago(s.created_at)) : ''}</p>
+    ${s.verified ? `<div style="margin:8px 0">${vbadge()}</div>` : ''}<p class="muted">${esc(s.code)} · ${s.type} · ${esc([s.town, s.state].filter(Boolean).join(', '))}<br>School contact / WhatsApp: <b>${esc(s.phone || 'Not provided')}</b>${s.email ? ' · ' + esc(s.email) : ''}${s.status === 'pending' ? '<br>Pending for ' + esc(ago(s.created_at)) : ''}</p>
     <div class="stats"><div class="stat"><b style="font-size:1rem">${s.plan_end ? fmtDate(s.plan_end) : '-'}</b><small>Plan ends${d !== null && d >= 0 ? ' (' + d + 'd)' : ''}</small></div><div class="stat"><b style="font-size:1rem">${fmtBytes(u.used_bytes)}</b><small>of ${fmtBytes(u.limit_bytes)}</small></div><div class="stat"><b style="font-size:1rem">${s.free_first_year ? 'Yes' : 'No'}</b><small>Free first year</small></div></div>
     ${admins.length ? `<p class="small"><b>Admin${admins.length > 1 ? 's' : ''}:</b> ${admins.map((a) => esc(a.full_name) + ' (' + esc(a.phone) + ')').join(', ')}</p>` : ''}</div>
     ${me.owner ? `<div class="card"><h4>Actions</h4><div class="row">
     ${s.status !== 'active' ? `<button class="btn" data-act="grantfree" data-id="${esc(s.id)}">Give free first year</button>` : ''}
     ${s.status === 'active' ? `<button class="btn ghost" data-act="extend" data-id="${esc(s.id)}">Extend plan…</button>` : ''}
+    <button class="btn ${s.verified ? 'ghost' : ''}" data-act="toggleverify" data-id="${esc(s.id)}" data-v="${s.verified ? '0' : '1'}">${s.verified ? 'Remove Verified badge' : 'Give Verified badge'}</button>
     <button class="btn ghost" data-act="addgb" data-id="${esc(s.id)}">Add storage…</button>
     ${s.status === 'suspended' ? `<button class="btn" data-act="setstatus" data-id="${esc(s.id)}" data-s="active">Reopen school</button>` : s.status !== 'archived' ? `<button class="btn danger" data-act="setstatus" data-id="${esc(s.id)}" data-s="suspended">Suspend</button>` : `<button class="btn" data-act="setstatus" data-id="${esc(s.id)}" data-s="active">Restore from archive</button>`}
     ${s.status !== 'archived' ? `<button class="btn ghost" data-act="setstatus" data-id="${esc(s.id)}" data-s="archived">Archive</button>` : ''}<button class="btn danger" data-act="delschool" data-id="${esc(s.id)}" data-n="${esc(s.name)}">Delete school</button></div></div>` : ''}
@@ -97,6 +98,11 @@ addRoute('/owner/school/:id', async ({ params }) => {
     ${pays.length ? `<div class="sec">Payments</div><div class="card" style="overflow-x:auto"><table class="t"><tr><th>Date</th><th>For</th><th>Amount</th><th>Status</th></tr>${pays.map((p) => `<tr><td>${fmtDate(p.created_at)}</td><td>${esc(p.purpose)}</td><td>${naira(p.amount_kobo / 100)}</td><td><span class="pill ${p.status === 'success' ? 'ok' : p.status === 'pending' ? 'warn' : 'bad'}">${esc(p.status)}</span></td></tr>`).join('')}</table></div>` : ''}`,
   };
 }, { need: 'console' });
+acts.toggleverify = async (el) => {
+  const on = el.dataset.v === '1';
+  if (!(await confirmBox({ title: on ? 'Give this school the Verified badge?' : 'Remove the Verified badge?', msg: on ? 'Everyone will see a green Verified badge on this school.' : 'The badge disappears from this school.', ok: on ? 'Give badge' : 'Remove' }))) return;
+  await api.from('schools').update({ verified: on }).eq('id', el.dataset.id); toast(on ? 'School is now Verified' : 'Badge removed'); rerender();
+};
 acts.grantfree = async (el) => {
   if (!(await confirmBox({ title: 'Give this school a free first year?', msg: 'The school becomes active for one year from today.', ok: 'Activate' }))) return;
   const t = new Date(); await api.from('schools').update({ status: 'active', free_first_year: true, plan_start: iso(t), plan_end: iso(addYear(t)) }).eq('id', el.dataset.id); toast('School activated'); rerender();
