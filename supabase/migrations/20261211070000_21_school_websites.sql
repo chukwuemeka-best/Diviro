@@ -61,6 +61,7 @@ language plpgsql stable security definer set search_path = '' as $$
 declare ok boolean;
 begin
   if p_bytes is null or p_bytes < 1 or p_bytes > 26214400 then raise exception 'File size must be between 1 byte and 25 MB'; end if;
+  if p_kind = 'website' and p_bytes > 5242880 then raise exception 'Website source files must be 5 MB or smaller'; end if;
   if app.is_owner() then return; end if;
   ok := case p_kind
     when 'note' then app.is_staff(p_school)
