@@ -31,6 +31,7 @@ r = await upload(req({ school_id: SCHOOL, kind: 'note', filename: 'a.pdf', size:
 j = await r.json(); ok('upload: database refusal shown plainly', r.status === 403 && j.error === 'this school has no storage left', JSON.stringify(j));
 r = await upload(req({ school_id: SCHOOL, kind: 'note', filename: 'a', size: 10 }, null), env, dbOk); ok('upload: needs sign-in', r.status === 401);
 r = await upload(req({ school_id: SCHOOL, kind: 'gallery', filename: 'a.jpg', size: 10 }), env, dbOk); ok('upload: gallery kind accepted', r.status === 200);
+r = await upload(req({ school_id: SCHOOL, kind: 'website', filename: 'index.html', size: 100 }), env, dbOk); ok('upload: website source kind accepted', r.status === 200);
 r = await upload(req({ school_id: SCHOOL, kind: 'virus', filename: 'a', size: 10 }), env, dbOk); ok('upload: unknown kind rejected', r.status === 400);
 r = await upload(req({ school_id: 'not-a-uuid', kind: 'note', filename: 'a', size: 10 }), env, dbOk); ok('upload: bad school id rejected', r.status === 400);
 r = await upload(req({ school_id: SCHOOL, kind: 'note', filename: 'a', size: 0 }), env, dbOk); ok('upload: empty file rejected', r.status === 400);
