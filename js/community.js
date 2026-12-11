@@ -86,7 +86,7 @@ forms.communityAdd = async (f, d) => {
 };
 acts.communityDelete = async (el) => {
   if (!(await confirmBox({ title: 'Delete this link permanently?', msg: 'This removes the link from your school community. This cannot be undone.', ok: 'Delete', danger: true }))) return;
-  await api.from('community_channels').delete().eq('id', el.dataset.id).eq('school_id', sel.id);
+  await api.from('community_channels').del().eq('id', el.dataset.id).eq('school_id', sel.id);
   toast('Link deleted');
   rerender();
 };
