@@ -46,7 +46,7 @@ addRoute('/admin/website', async () => {
         <p class="muted small">Start with an HTML page (usually index.html). CSS and JavaScript files are optional. Upload source files individually; ZIP import and public publishing will be added with the isolated hosting stage.</p>
         <label class="fld">Choose a website file<input class="in" id="webfile" type="file" accept=".html,.htm,.css,.js,text/html,text/css,text/javascript"></label>
         <div id="webuploadstatus" class="muted small" aria-live="polite"></div>
-        <div class="web-files" style="margin-top:10px">${files.length ? files.map(f => `<div class="web-file"><span class="ava">${ic(fileType(f)==='html'?'file':fileType(f)==='css'?'gear':'code',18)}</span><div class="grow" style="min-width:0"><b>${esc(f.file_name)}</b><br><small class="muted">${esc(fileType(f).toUpperCase())} · ${fmtBytes(f.file_bytes)} · ${fmtDate(f.created_at)}</small></div></div>`).join('') : '<p class="muted small">No website files uploaded yet.</p>'}</div>
+        <div class="web-files" style="margin-top:10px">${files.length ? files.map(f => `<div class="web-file"><span class="ava">${ic(fileType(f)==='html'?'file':fileType(f)==='css'?'gear':'code',18)}</span><div class="grow" style="min-width:0"><b>${esc(f.file_name)}</b><br><small class="muted">${esc(fileType(f).toUpperCase())} · ${fmtBytes(f.file_bytes)} · ${fmtDate(f.created_at)}</small></div><button class="btn s ghost" type="button" data-act="webFileDelete" data-id="${esc(f.id)}" data-path="${esc(f.file_path)}" aria-label="Delete ${esc(f.file_name)}">${ic('trash',16)}</button></div>`).join('') : '<p class="muted small">No website files uploaded yet.</p>'}</div>
         ${primary.some(f=>fileType(f)==='html') ? '<button class="btn s soft" type="button" data-act="websitepreview">Preview latest HTML</button>' : ''}
         <div id="webpreviewhost"></div>
       </div>
@@ -115,4 +115,11 @@ acts.websitepreview = async () => {
     host.innerHTML = '<h4 style="margin:14px 0 8px">Isolated preview</h4><iframe class="web-preview" title="School website preview" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe><p class="muted small">Preview runs in a restricted frame. Forms, external scripts and network connections are disabled.</p>';
     host.querySelector('iframe').srcdoc = html;
   } catch (e) { host.innerHTML = '<p class="muted small">' + esc(e.message || 'Preview unavailable') + '</p>'; }
+};
+
+acts.webFileDelete = async (el) => {
+  if (!(await confirmBox({ title:'Delete this website file?', msg:'The uploaded file will be permanently removed.', ok:'Delete', danger:true }))) return;
+  await api.fn('delete-website-file', { path: el.dataset.path });
+  await api.from('school_website_files').del().eq('id', el.dataset.id).eq('school_id', sel.id);
+  toast('Website file deleted'); rerender();
 };
