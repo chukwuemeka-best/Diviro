@@ -21,10 +21,11 @@ export async function loadMe() {
     me.user = await api.loadUser();
     if (!api.session()) { me.user = null; me.loaded = true; restoreSel(); return; }
     me.profile = await api.from('profiles').select('*').eq('id', me.user.id).first();
-    if (me.profile && me.profile.avatar_path) { try { cacheAvatarUrl(me.user.id, await api.fileUrl(me.profile.avatar_path)); } catch (_) { cacheAvatarUrl(me.user.id, null); } } else cacheAvatarUrl(me.user.id, null);
-    if (me.profile && me.profile.school_id) me.school = await api.from('schools').select('*').eq('id', me.profile.school_id).first();
     try { me.owner = (await api.rpc('am_owner')) === true; } catch (_) { me.owner = false; }
     try { me.worker = !me.owner && (await api.rpc('am_worker')) === true; } catch (_) { me.worker = false; }
+    const avatarPath = (me.profile && me.profile.avatar_path) || (me.owner && me.user.user_metadata && me.user.user_metadata.avatar_path) || null;
+    if (avatarPath) { try { cacheAvatarUrl(me.user.id, await api.fileUrl(avatarPath)); } catch (_) { cacheAvatarUrl(me.user.id, null); } } else cacheAvatarUrl(me.user.id, null);
+    if (me.profile && me.profile.school_id) me.school = await api.from('schools').select('*').eq('id', me.profile.school_id).first();
     if (me.school) setSel(me.school); else restoreSel();
     lsSet('me', { user: { id: me.user.id, email: me.user.email, user_metadata: me.user.user_metadata }, profile: me.profile, school: me.school, owner: me.owner, worker: me.worker });
   } catch (e) {
@@ -70,8 +71,9 @@ export function shell(v, path) {
   const nav = navFor(path);
   const links = (cls) => nav.map(([h, l, i, m]) => `<a class="${cls}${onNav(path, m) ? ' on' : ''}" href="#${h}">${ic(i, 20)}<span>${esc(l)}</span></a>`).join('');
   const bottom = nav.slice(0, 5).map(([h, l, i, m]) => `<a class="${onNav(path, m) ? 'on' : ''}" href="#${h}">${ic(i, 22)}<span>${esc(l)}</span></a>`).join('');
-  const name = me.profile ? me.profile.full_name : '';
-  const acct = me.user ? `<a class="iconbtn" href="#/account" aria-label="My account">${myAvatar(name || '?', 40, me.user.id)}</a>` : `<a class="iconbtn" href="#/signin" aria-label="Sign in">${ic('user', 20)}</a>`;
+  const meta = (me.user && me.user.user_metadata) || {};
+  const name = me.profile ? me.profile.full_name : (meta.full_name || meta.name || (me.user && me.user.email ? me.user.email.split('@')[0] : ''));
+  const acct = me.user ? `<a class="iconbtn" href="#/account" aria-label="My account">${myAvatar(name || 'Account', 40, me.user.id)}</a>` : `<a class="iconbtn" href="#/signin" aria-label="Sign in">${ic('user', 20)}</a>`;
   const returnHome = me.owner || me.worker ? ['/owner', 'Console'] : me.profile && me.profile.role === 'admin' ? ['/admin', 'School'] : me.profile && me.profile.role === 'teacher' ? ['/mine', 'My notes'] : ['/home', 'Home'];
   const accountReturn = path === '/account' && me.user ? `<a class="topreturn" href="#${returnHome[0]}">${esc(returnHome[1])}</a>` : '';
   const extra = [];
