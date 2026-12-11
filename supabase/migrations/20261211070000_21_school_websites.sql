@@ -49,13 +49,14 @@ create policy school_public_links_admin_write on public.school_public_links for 
 create policy school_public_links_owner_all on public.school_public_links for all to authenticated
   using (app.is_owner()) with check (app.is_owner());
 
-create or replace function app.used_bytes(sid uuid) returns bigint language sql stable security definer set search_path = '' as
-$ select coalesce((select sum(file_bytes) from public.notes where school_id = sid),0)
+create or replace function app.used_bytes(sid uuid) returns bigint language sql stable security definer set search_path = '' as $function$
+ select coalesce((select sum(file_bytes) from public.notes where school_id = sid),0)
       + coalesce((select sum(file_bytes) from public.library_items where school_id = sid),0)
       + coalesce((select sum(image_bytes) from public.notices where school_id = sid),0)
       + coalesce((select sum(image_bytes) from public.projects where school_id = sid),0)
       + coalesce((select sum(image_bytes) from public.school_gallery where school_id = sid),0)
-      + coalesce((select sum(file_bytes) from public.school_website_files where school_id = sid),0) $;
+      + coalesce((select sum(file_bytes) from public.school_website_files where school_id = sid),0)
+$function$;
 
 create or replace function public.check_upload(p_school uuid, p_kind text, p_bytes bigint) returns void
 language plpgsql stable security definer set search_path = '' as $$
