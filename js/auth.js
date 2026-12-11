@@ -159,9 +159,11 @@ addRoute('/account', async () => {
   const p = me.profile;
   const meta = (me.user && me.user.user_metadata) || {};
   const displayName = (p && p.full_name) || meta.full_name || meta.name || (me.user.email ? me.user.email.split('@')[0] : 'Account');
-  const avatarPath = (p && p.avatar_path) || (me.owner && meta.avatar_path) || null;
+  const avatarPath = (p && p.avatar_path) || ((me.owner || me.worker) && meta.avatar_path) || null;
+  const returnHome = me.owner || me.worker ? ['/owner', 'Back to Console'] : p && p.role === 'admin' ? ['/admin', 'Back to School'] : p && p.role === 'teacher' ? ['/mine', 'Back to My Notes'] : ['/home', 'Back to Home'];
+  const backToWorkspace = `<a class="btn block account-workspace-return" href="#${returnHome[0]}">${ic('arrow-left', 16)} ${esc(returnHome[1])}</a>`;
   return {
-    title: 'Account', after, html: `<div class="card"><div class="row">${myAvatar(displayName, 64, me.user.id)}<div class="grow"><h3>${esc(displayName)}</h3>${p && p.username ? `<small class="muted">@${esc(p.username)}</small><br>` : ''}${p ? `<span class="pill">${esc(p.role)}</span> ` : ''}${me.owner ? '<span class="pill ok">DIVIRO owner</span>' : ''}${me.school ? `<br><small class="muted">${esc(me.school.name)}</small>` : ''}</div></div><div class="row" style="margin-top:12px"><label class="btn s ghost" style="cursor:pointer">${ic('cam', 16)} ${avatarPath ? 'Change photo' : 'Add a photo'}<input type="file" accept="image/*" id="avfile" hidden></label>${avatarPath ? '<button class="btn s ghost" data-act="avremove">Remove photo</button>' : ''}</div><p class="muted small" style="margin:8px 0 0">Your profile photo is saved to your Diviro account and follows you across devices.</p></div>
+    title: 'Account', after, html: `${backToWorkspace}<div class="card"><div class="row">${myAvatar(displayName, 64, me.user.id)}<div class="grow"><h3>${esc(displayName)}</h3>${p && p.username ? `<small class="muted">@${esc(p.username)}</small><br>` : ''}${p ? `<span class="pill">${esc(p.role)}</span> ` : ''}${me.owner ? '<span class="pill ok">DIVIRO owner</span>' : ''}${me.school ? `<br><small class="muted">${esc(me.school.name)}</small>` : ''}</div></div><div class="row" style="margin-top:12px"><label class="btn s ghost" style="cursor:pointer">${ic('cam', 16)} ${avatarPath ? 'Change photo' : 'Add a photo'}<input type="file" accept="image/*" id="avfile" hidden></label>${avatarPath ? '<button class="btn s ghost" data-act="avremove">Remove photo</button>' : ''}</div><p class="muted small" style="margin:8px 0 0">Your profile photo is saved to your Diviro account and follows you across devices.</p></div>
     ${p ? `<div class="sec">Your name</div><form class="card" data-form="profile">${fld('Your full name', 'name', { val: p.full_name })}${p.role === 'student' ? '' : fld('Phone or WhatsApp (optional)', 'phone', { type: 'tel', val: p.phone, req: false })}<button class="btn s" type="submit">Save</button></form>` : (me.owner ? '' : `<div class="banner warn">${ic('alert')}<div>Your account does not belong to a school yet. <a href="#/onboard">Choose your school</a></div></div>`)}
     ${mySchoolsHtml(mine)}${prefs}${tail}<div class="sec">Sign out or delete</div><div class="card"><div class="row"><button class="btn ghost" data-act="signout">${ic('logout', 18)} Sign out</button><button class="btn danger" data-act="delacct">${ic('trash', 18)} Delete my account</button></div><p class="muted small" style="margin-top:10px">Deleting removes your login, your details and your Showcase posts for good.</p></div>`,
   };
@@ -203,7 +205,7 @@ document.addEventListener('change', async (e) => {
     if (!me.user) throw new Error('Sign in before adding a profile picture.');
     const file = await setAvatarFile(i.files[0], me.user.id);
     const uploaded = await api.uploadFile(file, { kind: 'general' });
-    if (me.owner && !me.profile) {
+    if ((me.owner || me.worker) && !me.profile) {
       const metadata = { ...(me.user.user_metadata || {}), avatar_path: uploaded.path };
       await api.updateUserData(metadata);
       me.user = await api.loadUser();
@@ -226,7 +228,7 @@ document.addEventListener('change', async (e) => {
 acts.avremove = async () => {
   if (!me.user) return;
   try {
-    if (me.owner && !me.profile) {
+    if ((me.owner || me.worker) && !me.profile) {
       const metadata = { ...(me.user.user_metadata || {}) };
       delete metadata.avatar_path;
       await api.updateUserData(metadata);
