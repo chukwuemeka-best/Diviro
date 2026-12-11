@@ -111,9 +111,9 @@ forms.addnotice = async (f, d) => {
       msg = 'Announcement posted in the inbox, but the phone alert failed: ' + e.message;
     }
   }
-  toast(msg); rerender();
+  toast(msg); await rerender(); window.dispatchEvent(new Event('diviro:notifications-changed'));
 };
-acts.delnotice = async (el) => { if (!(await confirmBox({ title: 'Delete this announcement?', ok: 'Delete', danger: true }))) return; await api.from('notices').del().eq('id', el.dataset.id); toast('Deleted'); rerender(); };
+acts.delnotice = async (el) => { if (!(await confirmBox({ title: 'Delete this announcement?', ok: 'Delete', danger: true }))) return; await api.from('notices').del().eq('id', el.dataset.id); toast('Deleted'); await rerender(); window.dispatchEvent(new Event('diviro:notifications-changed')); };
 
 // ----- Showcase moderation -----
 addRoute('/admin/showcase', async () => {
