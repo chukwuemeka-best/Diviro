@@ -43,14 +43,17 @@ function saveBlobAs(blob, name) { const a = document.createElement('a'); a.href 
 const FILES = 'diviro-files';
 const saved = () => lsGet('saved', {});
 const savedKey = (id) => '/_saved/' + id;
+// Keeps a copy of the note on this device (it then lives in "My notes" and opens without internet). Returns the file.
 async function saveOffline(n) {
   if (!('caches' in window)) throw new Error('This browser cannot save files for offline use.');
   const url = await api.fileUrl(n.file_path);
   const r = await fetch(url);
   if (!r.ok) throw new Error('Could not download the file. Try again.');
+  const blob = await r.clone().blob();
   const c = await caches.open(FILES);
   await c.put(savedKey(n.id), r);
-  const s = saved(); s[n.id] = { id: n.id, title: n.title, file_name: n.file_name, subject: n.subject, class_level: n.class_level }; lsSet('saved', s);
+  const s = saved(); s[n.id] = { id: n.id, title: n.title, file_name: n.file_name, subject: n.subject, class_level: n.class_level, term: n.term, session: n.session, bytes: blob.size, at: Date.now(), school: sel ? sel.name : '' }; lsSet('saved', s);
+  return blob;
 }
 async function removeOffline(id) { try { const c = await caches.open(FILES); await c.delete(savedKey(id)); } catch (_) { /* ignore */ } const s = saved(); delete s[id]; lsSet('saved', s); }
 async function openOffline(id) {
@@ -64,7 +67,7 @@ async function openOffline(id) {
 const noteRow = (n, o = {}) => {
   const sv = !!saved()[n.id];
   return `<div class="card note"><div class="row"><span class="ava file">${esc(ext(n.file_name))}</span><div class="grow" style="min-width:0"><h4><a href="#/note/${esc(n.id)}" style="color:inherit;text-decoration:none">${esc(n.title)}</a></h4><small class="muted">${esc(n.subject)} · ${esc(n.class_level)} · ${esc(n.term)} · ${esc(n.session)}</small>${n.description ? `<p class="small" style="margin:6px 0 0">${esc(n.description)}</p>` : ''}<small class="muted">${esc(n.author_name || '')}${n.author_name ? ' · ' : ''}${ago(n.created_at)}${n.file_bytes ? ' · ' + fmtBytes(n.file_bytes) : ''}</small></div></div>
-  <div class="row" style="margin-top:10px"><a class="btn s" href="#/note/${esc(n.id)}">Open</a>${sv ? `<span class="pill ok">${ic('check', 14)} Saved offline</span>` : ''}${o.mine ? `<button class="btn s ghost" data-act="delnote" data-id="${esc(n.id)}">${ic('trash', 16)} Delete</button>` : ''}</div></div>`;
+  <div class="row" style="margin-top:10px"><a class="btn s" href="#/note/${esc(n.id)}">Open</a>${sv ? `<span class="pill ok">${ic('check', 14)} In My notes</span>` : ''}${o.mine ? `<button class="btn s ghost" data-act="delnote" data-id="${esc(n.id)}">${ic('trash', 16)} Delete</button>` : ''}</div></div>`;
 };
 export { noteRow };
 const filt = { q: '', cls: '', sub: '', term: '', ses: '' };
@@ -107,7 +110,7 @@ addRoute('/note/:id', async ({ params }) => {
     <div class="stats s3" style="margin-top:12px"><div class="stat"><b style="font-size:1rem">${esc(n.term || '-')}</b><small>Term</small></div><div class="stat"><b style="font-size:1rem">${esc(n.session || '-')}</b><small>Session</small></div><div class="stat"><b style="font-size:1rem">${n.file_bytes ? fmtBytes(n.file_bytes) : '-'}</b><small>Size</small></div></div>
     <p class="muted small">${n.author_name ? 'By ' + esc(n.author_name) + ' · ' : ''}${n.created_at ? fmtDate(n.created_at) : ''}</p>
     <div class="row">${n.file_path ? `${VIEWABLE.test(n.file_name || n.file_path) ? `<button class="btn" data-act="opennote" data-id="${esc(n.id)}" data-path="${esc(n.file_path)}">${ic('eye', 18)} Open</button>` : ''}<button class="btn ${VIEWABLE.test(n.file_name || n.file_path) ? 'ghost' : ''}" data-act="dlnote" data-path="${esc(n.file_path)}">${ic('down', 18)} Download</button>${VIEWABLE.test(n.file_name || n.file_path) ? `<button class="btn ghost" data-act="printnote" data-path="${esc(n.file_path)}" data-name="${esc(n.file_name || '')}">${ic('file', 18)} Print</button>` : ''}` : ''}
-    ${sv ? `<button class="btn ghost" data-act="opensaved" data-id="${esc(n.id)}">Open saved copy</button><button class="btn ghost" data-act="unsave" data-id="${esc(n.id)}">Remove from this device</button>` : n.file_path ? `<button class="btn soft" data-act="savenote" data-id="${esc(n.id)}">${ic('wifi', 18)} Save for offline</button>` : ''}</div></div>${offlineOnly ? '' : aiPanel(n)}`,
+    ${sv ? `<button class="btn ghost" data-act="opensaved" data-id="${esc(n.id)}">Open saved copy</button><button class="btn ghost" data-act="unsave" data-id="${esc(n.id)}">Remove from this device</button>` : n.file_path ? `<button class="btn soft" data-act="savenote" data-id="${esc(n.id)}">${ic('wifi', 18)} Save to My notes</button>` : ''}</div></div>${offlineOnly ? '' : aiPanel(n)}`,
     after() { window._note = n; if (!offlineOnly) aiAfter(n); },
   };
 });
@@ -128,10 +131,16 @@ acts.dlnote = (el) => {
 forms.dlnote = async (_f, d) => {
   let name = d.fname.trim().replace(/[\\/:*?"<>|]+/g, ' ');
   const e = extOf(d.path); if (e && extOf(name) !== e) name += '.' + e;
-  const u = await api.fileUrl(d.path, true, name); closeSheet(); location.href = u;
+  const n = window._note;
+  closeSheet();
+  try {
+    if (!n || n.file_path !== d.path) throw new Error('plain');
+    const blob = saved()[n.id] ? await (async () => { const c = await caches.open(FILES); const r = await c.match(savedKey(n.id)); return r ? r.blob() : saveOffline(n); })() : await saveOffline(n);
+    saveBlobAs(blob, name); toast('Downloaded. It is also in My notes.'); rerender();
+  } catch (_) { location.href = await api.fileUrl(d.path, true, name); }
 };
-acts.savenote = async (el) => { const n = window._note; if (!n || n.id !== el.dataset.id) return; toast('Saving…'); await saveOffline(n); toast('Saved. It opens without internet now.'); rerender(); };
-acts.unsave = async (el) => { await removeOffline(el.dataset.id); toast('Removed from this device'); rerender(); };
+acts.savenote = async (el) => { const n = window._note; if (!n || n.id !== el.dataset.id) return; toast('Saving…'); await saveOffline(n); toast('Saved in My notes. It opens without internet.'); rerender(); };
+acts.unsave = async (el) => { await removeOffline(el.dataset.id); toast('Removed from My notes'); rerender(); };
 acts.opensaved = async (el) => { await openOffline(el.dataset.id); };
 
 // Offline library is registered in offline-library.js.
@@ -291,6 +300,25 @@ forms.newpost = async (f, d) => {
   closeSheet(); toast('Published to Diviro Showcase'); rerender();
 };
 
+// ----- My notes: every note saved or downloaded on this device (works offline) -----
+addRoute('/saved', async () => {
+  const all = () => Object.values(saved()).sort((x, y) => (y.at || 0) - (x.at || 0));
+  window._mynotes = { q: '' };
+  const draw = () => {
+    const q = (window._mynotes.q || '').toLowerCase(); const el = $('#mylist'); if (!el) return;
+    const r = all().filter((x) => !q || (x.title + ' ' + (x.subject || '') + ' ' + (x.class_level || '')).toLowerCase().includes(q));
+    el.innerHTML = r.length ? `<div class="grid">${r.map((x) => `<div class="card note"><div class="row"><span class="ava file">${esc(ext(x.file_name))}</span><div class="grow" style="min-width:0"><h4>${esc(x.title)}</h4><small class="muted">${esc([x.subject, x.class_level, x.term, x.session].filter(Boolean).join(' · '))}</small><br><small class="muted">${x.school ? esc(x.school) + ' · ' : ''}${x.bytes ? fmtBytes(x.bytes) + ' · ' : ''}${x.at ? 'saved ' + ago(new Date(x.at).toISOString()) : ''}</small></div></div>
+      <div class="row" style="margin-top:10px"><button class="btn s" data-act="opensaved" data-id="${esc(x.id)}">${ic(VIEWABLE.test(x.file_name || '') ? 'eye' : 'down', 16)} ${VIEWABLE.test(x.file_name || '') ? 'Open' : 'Open / save'}</button><button class="btn s ghost" data-act="unsave" data-id="${esc(x.id)}">${ic('trash', 16)} Remove</button></div></div>`).join('')}</div>` : `<div class="empty">${ic('book', 34)}<h3>${all().length ? 'No note matches' : 'Nothing saved yet'}</h3><p class="muted">${all().length ? 'Try another word.' : 'When you download a note, or press Save to My notes, it appears here and opens without internet.'}</p><a class="btn" href="#/notes">Find notes</a></div>`;
+  };
+  const total = all().reduce((a, x) => a + (x.bytes || 0), 0);
+  return {
+    title: 'My notes',
+    html: `<div class="hero"><small>On this device</small><h2>My notes</h2><p>${all().length} saved${total ? ' · ' + fmtBytes(total) : ''}. These open without internet.</p></div>
+    <div class="card"><input class="in" id="myq" placeholder="Search my notes" autocomplete="off"></div><div id="mylist"></div>`,
+    after() { draw(); $('#myq').addEventListener('input', debounce((e) => { window._mynotes.q = e.target.value; draw(); }, 120)); },
+  };
+});
+
 // ----- results (student side) -----
 export const grade = (n) => (n >= 70 ? 'A' : n >= 60 ? 'B' : n >= 50 ? 'C' : n >= 45 ? 'D' : n >= 40 ? 'E' : 'F');
 const remark = (n) => (n >= 70 ? 'Excellent' : n >= 60 ? 'Very good' : n >= 50 ? 'Good' : n >= 45 ? 'Fair' : n >= 40 ? 'Pass' : 'Needs help');
@@ -407,7 +435,7 @@ addRoute('/home', async () => {
         ${notices.length ? `<div class="student-section-heading"><h2>Notices</h2></div><div class="card">${notices.map((n) => `<div class="li" style="align-items:flex-start"><span class="ava">${ic('bell',18)}</span><div class="grow"><b>${esc(n.title)}</b><br><small class="muted">${ago(n.created_at)}</small>${n.body ? `<p class="small" style="margin:6px 0 0;white-space:pre-wrap">${esc(n.body)}</p>` : ''}${n.image_path ? `<img class="pimg" data-path="${esc(n.image_path)}" alt="" style="margin-top:8px;border-radius:12px">` : ''}</div></div>`).join('')}</div>` : ''}
         ${notes.length ? `<div class="student-section-heading"><h2>Latest notes</h2><a href="#/notes" class="student-see-all">See all ›</a></div><div class="grid">${notes.map((n) => noteRow(n)).join('')}</div>` : ''}
         ${posts.length ? `<div class="student-section-heading"><h2>From the Showcase</h2><a href="#/showcase" class="student-see-all">See all ›</a></div><div class="grid">${posts.map((p) => postCard(p, false)).join('')}</div>` : ''}
-        ${Object.keys(saved()).length ? `<div class="sec">Saved on this device</div><div class="card">${Object.values(saved()).map((s) => `<div class="li"><span class="ava">${ic('wifi',18)}</span><div class="grow"><b>${esc(s.title)}</b><br><small class="muted">${esc(s.subject || '')}</small></div><a class="btn s" href="#/note/${esc(s.id)}">Open</a></div>`).join('')}</div>` : ''}
+        ${(() => { const sv = Object.values(saved()).sort((x, y) => (y.at || 0) - (x.at || 0)); return `<div class="student-section-heading"><h2>My notes</h2>${sv.length ? '<a href="#/saved" class="student-see-all">See all ›</a>' : ''}</div>` + (sv.length ? `<div class="card">${sv.slice(0, 3).map((x) => `<div class="li"><span class="ava">${ic('wifi', 18)}</span><div class="grow"><b>${esc(x.title)}</b><br><small class="muted">${esc(x.subject || '')}${x.class_level ? ' · ' + esc(x.class_level) : ''}</small></div><button class="btn s" data-act="opensaved" data-id="${esc(x.id)}">Open</button></div>`).join('')}</div>` : `<div class="card"><p class="muted small" style="margin:0">Every note you download or save is kept here. It opens even without internet.</p></div>`); })()}
       </section>
     </div>`,
     after() { loadPostImages(); gal.after(); hydrateLogos(); },

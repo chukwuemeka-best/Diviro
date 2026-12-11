@@ -69,7 +69,7 @@ for (const { p, w } of [{ p: phone.p, w: 'phone' }, { p: desk.p, w: 'laptop' }])
   role = null; await p.goto('http://localhost:8099/#/about'); await p.waitForTimeout(600);
   await seeAll(p, w + ' guest', ['/about', '/schools', '/signin', '/signup', '/signup?as=school', '/reset', '/legal/terms', '/legal/privacy', '/results', '/diagnose', '/account']);
   await p.goto('http://localhost:8099/#/s/BHS'); await p.waitForTimeout(600);
-  await seeAll(p, w + ' reader', ['/home', '/notes', '/note/30000001-0000-0000-0000-000000000000', '/library', '/showcase']);
+  await seeAll(p, w + ' reader', ['/home', '/saved', '/notes', '/note/30000001-0000-0000-0000-000000000000', '/library', '/showcase']);
 }
 // result check
 { const p = phone.p; await p.goto('http://localhost:8099/#/results'); await p.waitForTimeout(400); await p.fill('[name=no]', 'BHS-0001'); await p.fill('[name=pin]', '0000'); await p.click('button[type=submit]'); await p.waitForTimeout(500); ok((await p.textContent('#resout')).includes('could not find'), 'wrong PIN shows friendly error');
