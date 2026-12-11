@@ -407,36 +407,36 @@ addRoute('/home', async () => {
     title: sel.name, wide: true,
     html: `<div class="student-home">
       ${planBanner(sel)}
-      <header class="student-brand" aria-label="Diviro">
-        ${logoMark(76)}
-        <span>DIVIRO</span>
-      </header>
-      <section class="student-school-card" aria-label="School information">
+      <header class="student-school-header" aria-label="School identity">
         ${sel.logo_path ? `<span class="student-school-logo" style="--h:${badgeHue(sel.name)}" data-logo="${esc(sel.logo_path)}">${esc(sel.name.slice(0,2).toUpperCase())}</span>` : `<span class="student-school-logo" style="--h:${badgeHue(sel.name)}">${esc(sel.name.slice(0,2).toUpperCase())}</span>`}
         <div class="student-school-copy">
-          <h1>${esc(sel.name)}</h1>${sel.verified ? vbadge() : ''}
-          ${ss.motto ? `<p class="student-school-motto"><span>Motto:</span> ${esc(ss.motto)}</p>` : ''}
-          ${[sel.town,sel.state].filter(Boolean).length ? `<p class="student-school-detail">${ic('map-pin',15)} ${esc([sel.town,sel.state].filter(Boolean).join(', '))}</p>` : ''}
-          ${sel.phone && ss.show_contact ? `<p class="student-school-detail">${ic('phone',15)} ${esc(sel.phone)}</p>` : ''}
+          <h1>${esc(sel.name)}</h1>
+          <p class="student-school-subtitle">${esc([sel.town,sel.state].filter(Boolean).join(' · ') || 'Your school community')}</p>
         </div>
         ${!me.user ? `<a class="student-school-change" href="#/schools">Change</a>` : ''}
+      </header>
+      <section class="student-welcome-banner" aria-label="School welcome">
+        <div class="student-welcome-pattern" aria-hidden="true"></div>
+        <p class="student-welcome-eyebrow">WELCOME TO YOUR SCHOOL</p>
+        <h2>${esc(sel.name)}</h2>
+        <p>${ss.motto ? esc(ss.motto) : esc([sel.town,sel.state].filter(Boolean).join(' · ') || 'Learning, growing and achieving together')}</p>
       </section>
       <section class="student-highlights" aria-label="School highlights">
         <div class="student-section-heading"><h2>School Highlights</h2><a href="#/admin/gallery" class="student-see-all" ${!isAdmin() ? 'hidden' : ''}>Manage ›</a></div>
         ${gal.html || '<div class="school-highlights-empty">School pictures will appear here when the school adds them.</div>'}
       </section>
       <section class="student-feature-grid" aria-label="School resources">
-        <a class="student-feature" href="#/notes"><span class="student-feature-icon">${ic('book',34)}</span><b>Notes</b></a>
-        <a class="student-feature" href="#/library"><span class="student-feature-icon">${ic('lib',34)}</span><b>Library</b></a>
-        <a class="student-feature" href="#/showcase"><span class="student-feature-icon">${ic('grid',34)}</span><b>Showcase</b></a>
-        <a class="student-feature" href="#/results"><span class="student-feature-icon">${ic('chart',34)}</span><b>Results</b></a>
+        <a class="student-feature" href="#/notes"><span class="student-feature-icon">${ic('file-text',28)}</span><b>Notes</b><small>Class notes & learning materials</small></a>
+        <a class="student-feature" href="#/library"><span class="student-feature-icon">${ic('library',28)}</span><b>Library</b><small>Books & school resources</small></a>
+        <a class="student-feature" href="#/showcase"><span class="student-feature-icon">${ic('gallery',28)}</span><b>Showcase</b><small>Projects & achievements</small></a>
+        <a class="student-feature" href="#/results"><span class="student-feature-icon">${ic('chart',28)}</span><b>Results</b><small>Grades & reports</small></a>
       </section>
       <section class="student-home-details" aria-label="School updates">
-        <div class="student-mini-stats"><div><b>${nCount}</b><span>Notes</span></div><div><b>${notices.length}</b><span>Notices</span></div>${ss.session || ss.term ? `<div><b>${esc((ss.term || '').replace(' term',''))}</b><span>${esc(ss.session || 'Current term')}</span></div>` : ''}</div>
-        ${notices.length ? `<div class="student-section-heading"><h2>Notices</h2></div><div class="card">${notices.map((n) => `<div class="li" style="align-items:flex-start"><span class="ava">${ic('bell',18)}</span><div class="grow"><b>${esc(n.title)}</b><br><small class="muted">${ago(n.created_at)}</small>${n.body ? `<p class="small" style="margin:6px 0 0;white-space:pre-wrap">${esc(n.body)}</p>` : ''}${n.image_path ? `<img class="pimg" data-path="${esc(n.image_path)}" alt="" style="margin-top:8px;border-radius:12px">` : ''}</div></div>`).join('')}</div>` : ''}
+        <div class="student-mini-stats"><div><span class="student-stat-icon">${ic('file-text',20)}</span><b>${nCount}</b><span>Notes available</span></div><div><span class="student-stat-icon">${ic('bell',20)}</span><b>${notices.length}</b><span>Recent notices</span></div>${ss.session || ss.term ? `<div><span class="student-stat-icon">${ic('calendar-days',20)}</span><b>${esc((ss.term || '-').replace(' term',''))}</b><span>${esc(ss.session || 'Current session')}</span></div>` : ''}</div>
+        ${notices.length ? `<div class="student-section-heading"><h2>Notices</h2></div><div class="card">${notices.map((n) => `<div class="li" style="align-items:flex-start"><span class="student-list-icon notice">${ic('bell',20)}</span><div class="grow"><b>${esc(n.title)}</b><br><small class="muted">${ago(n.created_at)}</small>${n.body ? `<p class="small" style="margin:6px 0 0;white-space:pre-wrap">${esc(n.body)}</p>` : ''}${n.image_path ? `<img class="pimg" data-path="${esc(n.image_path)}" alt="" style="margin-top:8px;border-radius:12px">` : ''}</div></div>`).join('')}</div>` : ''}
         ${notes.length ? `<div class="student-section-heading"><h2>Latest notes</h2><a href="#/notes" class="student-see-all">See all ›</a></div><div class="grid">${notes.map((n) => noteRow(n)).join('')}</div>` : ''}
         ${posts.length ? `<div class="student-section-heading"><h2>From the Showcase</h2><a href="#/showcase" class="student-see-all">See all ›</a></div><div class="grid">${posts.map((p) => postCard(p, false)).join('')}</div>` : ''}
-        ${(() => { const sv = Object.values(saved()).sort((x, y) => (y.at || 0) - (x.at || 0)); return `<div class="student-section-heading"><h2>My notes</h2>${sv.length ? '<a href="#/saved" class="student-see-all">See all ›</a>' : ''}</div>` + (sv.length ? `<div class="card">${sv.slice(0, 3).map((x) => `<div class="li"><span class="ava">${ic('wifi', 18)}</span><div class="grow"><b>${esc(x.title)}</b><br><small class="muted">${esc(x.subject || '')}${x.class_level ? ' · ' + esc(x.class_level) : ''}</small></div><button class="btn s" data-act="opensaved" data-id="${esc(x.id)}">Open</button></div>`).join('')}</div>` : `<div class="card"><p class="muted small" style="margin:0">Every note you download or save is kept here. It opens even without internet.</p></div>`); })()}
+        ${(() => { const sv = Object.values(saved()).sort((x, y) => (y.at || 0) - (x.at || 0)); return `<div class="student-section-heading"><h2>My notes</h2>${sv.length ? '<a href="#/saved" class="student-see-all">See all ›</a>' : ''}</div>` + (sv.length ? `<div class="card">${sv.slice(0, 3).map((x) => `<div class="li"><span class="student-list-icon saved">${ic('bookmark-check',20)}</span><div class="grow"><b>${esc(x.title)}</b><br><small class="muted">${esc(x.subject || '')}${x.class_level ? ' · ' + esc(x.class_level) : ''}</small></div><button class="btn s" data-act="opensaved" data-id="${esc(x.id)}">Open</button></div>`).join('')}</div>` : `<div class="card"><p class="muted small" style="margin:0">Every note you download or save is kept here. It opens even without internet.</p></div>`); })()}
       </section>
     </div>`,
     after() { loadPostImages(); gal.after(); hydrateLogos(); },
