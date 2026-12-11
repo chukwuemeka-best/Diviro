@@ -106,8 +106,8 @@ acts.websitepreview = async () => {
     const css = cssFile ? await read(cssFile) : '';
     const js = jsFile ? await read(jsFile) : '';
     const csp = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data: blob: https:; style-src \'unsafe-inline\' https:; script-src \'unsafe-inline\'; font-src data: https:; connect-src \'none\'; form-action \'none\'; object-src \'none\'; base-uri \'none\'">';
-    const style = css ? '<style>' + css.replace(/<\\/style/gi, '<\\/style') + '</style>' : '';
-    const script = js ? '<script>' + js.replace(/<\\/script/gi, '<\\/script') + '<\\/script>' : '';
+    const style = css ? '<style>' + css.replace(/<\\/style/gi, '<\\\\/style') + '</style>' : '';
+    const script = js ? '<script>' + js.replace(/<\\/script/gi, '<\\\\/script') + '<\\/script>' : '';
     const inject = csp + style + script;
     html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m => m + inject) : '<!doctype html><html><head>' + inject + '</head><body>' + html + '</body></html>';
     host.innerHTML = '<h4 style="margin:14px 0 8px">Isolated preview</h4><iframe class="web-preview" title="School website preview" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe><p class="muted small">Preview runs in a restricted frame. Forms, external scripts and network connections are disabled.</p>';
