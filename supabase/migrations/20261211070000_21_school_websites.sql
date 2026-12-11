@@ -93,3 +93,14 @@ grant select, insert, update, delete on public.school_websites to authenticated;
 grant select, insert, update, delete on public.school_website_files to authenticated;
 grant select on public.school_public_links to anon, authenticated;
 grant insert, update, delete on public.school_public_links to authenticated;
+
+-- Narrow deletion authorization to website assets only; never reuse the broader file_access check here.
+create or replace function public.website_file_access(p_path text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.school_website_files
+    where file_path = p_path and app.is_admin(school_id)
+  )
+$$;
+revoke execute on function public.website_file_access(text) from public, anon;
+grant execute on function public.website_file_access(text) to authenticated;
