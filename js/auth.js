@@ -200,10 +200,14 @@ document.addEventListener('change', async (e) => {
     if (!me.user) throw new Error('Sign in before adding a profile picture.');
     const file = await setAvatarFile(i.files[0], me.user.id);
     const uploaded = await api.uploadFile(file, { kind: 'general' });
-    await api.from('profiles').update({ avatar_path: uploaded.path }).eq('id', me.user.id);
-    await loadMe();
-    if (me.profile && me.profile.avatar_path) cacheAvatarUrl(me.user.id, await api.fileUrl(me.profile.avatar_path));
-    toast('Profile photo saved to your account'); rerender();
+    const saved = await api.from('profiles').update({ avatar_path: uploaded.path }).eq('id', me.user.id);
+    if (!Array.isArray(saved) || !saved.some((row) => row.id === me.user.id && row.avatar_path === uploaded.path)) {
+      throw new Error('The picture uploaded, but Diviro could not save it to your profile. Please try again.');
+    }
+    const photoUrl = await api.fileUrl(uploaded.path);
+    cacheAvatarUrl(me.user.id, photoUrl);
+    if (me.profile) me.profile = { ...me.profile, avatar_path: uploaded.path };
+    toast('Profile photo saved and displayed'); rerender();
   } catch (err) { toast(err.message || 'Could not save your profile photo.', 'err'); }
   i.value = '';
 });
