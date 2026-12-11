@@ -88,7 +88,8 @@ export const cacheAvatarUrl = (userId, url) => { if (userId) { if (url) avatarUr
 export const myAvatar = (name, size = 40, userId = null) => {
   const url = userId ? avatarUrls.get(String(userId)) : null;
   const base = 'width:' + size + 'px;height:' + size + 'px;border-radius:50%;flex:none;';
-  const label = initials(String(name || '').trim()) || 'U';
+  const cleanName = String(name || '').trim();
+  const label = cleanName && cleanName !== '?' ? initials(cleanName) : 'U';
   if (url) return '<img class="ava" src="' + esc(url) + '" alt="' + esc(label) + '" style="' + base + 'object-fit:cover" referrerpolicy="no-referrer">';
   return '<span class="ava" aria-label="' + esc(label) + '" style="' + base + 'font-size:' + Math.round(size * 0.38) + 'px">' + esc(label) + '</span>';
 };
