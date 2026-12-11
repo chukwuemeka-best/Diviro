@@ -90,7 +90,7 @@ addRoute('/onboard', async ({ query }) => {
   if (me.profile || me.owner || me.worker) return { redirect: homePath() };
   const meta = (me.user && me.user.user_metadata) || {};
   const draft = lsGet('signupDraft') || {};
-  const name = meta.full_name || meta.name || draft.full_name || '';
+  const name = draft.full_name || meta.full_name || meta.name || '';
   const username = meta.username || draft.username || '';
   const phone = meta.phone || '';
   const m = ['student', 'teacher', 'school'].includes(query.m) ? query.m : '';
