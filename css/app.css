@@ -635,3 +635,6 @@ a{ text-underline-offset:3px }
 .premium-note-actions .btn{border-radius:11px;box-shadow:none}
 @media(min-width:560px){.premium-note-card{grid-template-columns:minmax(0,1fr) auto;align-items:center}.premium-note-actions{padding-left:0;justify-content:flex-end}}
 @media(max-width:380px){.notes-filter-grid{gap:7px}.notes-filter-grid select.in{font-size:.75rem;padding:9px 7px}.premium-note-actions{padding-left:0}}
+
+/* A clear, thumb-friendly route back from Account to the user's workspace. */
+.account-workspace-return{margin:0 0 12px;min-height:46px;justify-content:center;font-weight:800}
