@@ -85,7 +85,7 @@ export function shell(v, path) {
   <main id="view" class="view${v.wide ? ' wide' : ''}">${v.html}</main></div><nav class="bottom" aria-label="Main">${bottom}</nav></div>`;
 }
 
-const LIVE = /^\/(home|notes|library|showcase|mine|admin|admin\/notices|admin\/showcase|admin\/results|owner|owner\/schools|owner\/alerts|owner\/requests|community)$/;
+const LIVE = /^\/(home|notes|library|showcase|mine|admin|admin\/notices|admin\/showcase|admin\/results|owner|owner\/schools|owner\/alerts|owner\/requests|community|notifications)$/;
 let busy = 0; let lastSig = '';
 export async function route(arg) {
   const soft = arg === 'soft';
