@@ -76,11 +76,12 @@ export function shell(v, path) {
   const acct = me.user ? `<a class="iconbtn" href="#/account" aria-label="My account">${myAvatar(name || 'Account', 40, me.user.id)}</a>` : `<a class="iconbtn" href="#/signin" aria-label="Sign in">${ic('user', 20)}</a>`;
   const returnHome = me.owner || me.worker ? ['/owner', 'Back to Console'] : me.profile && me.profile.role === 'admin' ? ['/admin', 'Back to School'] : me.profile && me.profile.role === 'teacher' ? ['/mine', 'Back to My Notes'] : ['/home', 'Back to Home'];
   const accountReturn = path === '/account' && me.user ? `<a class="topreturn" href="#${returnHome[0]}" aria-label="${esc(returnHome[1])}">${esc(returnHome[1])}</a>` : '';
+  const notificationBell = sel ? `<a class="notification-bell" id="notification-bell" href="#/notifications" aria-label="Notifications" title="Notifications">${ic('bell', 21)}<span class="notification-badge" id="notification-badge" hidden aria-live="polite"></span></a>` : '';
   const extra = [];
   if ((me.owner || me.worker) && !path.startsWith('/owner')) extra.push(`<a class="nv" href="#/owner">${ic('shield', 20)}<span>DIVIRO console</span></a>`);
   if (me.profile && me.profile.role === 'admin' && path.startsWith('/owner')) extra.push(`<a class="nv" href="#/admin">${ic('home', 20)}<span>My school</span></a>`);
   return `<div class="app"><aside class="side"><a class="brand" href="#/">${logoMark(34)}DIVIRO</a>${links('nv')}${extra.join('')}<a class="nv${path === '/account' ? ' on' : ''}" href="#/account">${ic('user', 20)}<span>Account</span></a><div class="foot">${sel ? esc(sel.name) : 'No school chosen'}</div></aside>
-  <div class="main"><header class="top"><a class="brand" href="#/">${logoMark(32)}</a><div class="ttl">${esc(v.title || (sel ? sel.name : 'DIVIRO'))}</div>${accountReturn}${acct}</header>
+  <div class="main"><header class="top"><a class="brand" href="#/">${logoMark(32)}</a><div class="ttl">${esc(v.title || (sel ? sel.name : 'DIVIRO'))}</div>${accountReturn}${notificationBell}${acct}</header>
   <main id="view" class="view${v.wide ? ' wide' : ''}">${v.html}</main></div><nav class="bottom" aria-label="Main">${bottom}</nav></div>`;
 }
 

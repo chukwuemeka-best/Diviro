@@ -666,3 +666,27 @@ a{ text-underline-offset:3px }
 .sa-footnote{margin:12px 3px 0;line-height:1.5}
 @media(max-width:390px){.sa-chart-card{padding:13px}.sa-bars{gap:3px}.sa-bar-column{grid-template-rows:17px 100px 19px}.sa-bar-column small{font-size:.58rem}.sa-chart-mark{font-size:.64rem;padding:5px 7px}}
 @media(prefers-reduced-motion:reduce){.sa-bar-track i{transition:none}}
+
+
+/* ===== notification bell and inbox ===== */
+.top .notification-bell{position:relative;display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;text-decoration:none}
+.top .notification-bell:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.notification-badge{position:absolute;top:-3px;right:-3px;min-width:19px;height:19px;padding:0 4px;border:2px solid var(--blue);border-radius:99px;background:#EF233C;color:#fff;font-size:.68rem;font-weight:800;line-height:15px;text-align:center;box-shadow:0 2px 7px rgba(0,0,0,.2)}
+.notification-badge[hidden]{display:none}
+.notifications-page{display:grid;gap:14px}
+.notifications-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.notifications-heading h1{font-size:1.55rem}
+.notifications-heading p{color:var(--muted);font-size:.9rem;margin-top:5px}
+.notification-push-status{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px 15px;border:1px solid var(--line);border-radius:16px;background:#fff}
+.notification-push-status b{display:block}
+.notification-push-status small{color:var(--muted)}
+.notification-list{display:grid;gap:10px}
+.notification-item{display:flex;gap:12px;align-items:flex-start;padding:15px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.notification-item.unread{border-color:#FCA5A5;background:linear-gradient(110deg,#FFF7F7,#fff 55%)}
+.notification-item .notification-symbol{width:40px;height:40px;display:grid;place-items:center;flex:none;border-radius:13px;background:#EEF2FF;color:var(--blue)}
+.notification-item.unread .notification-symbol{background:#FEE2E2;color:#B91C1C}
+.notification-item h3{font-size:1rem;overflow-wrap:anywhere}
+.notification-item p{margin:7px 0 0;color:var(--muted);font-size:.9rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.notification-item .notification-time{color:var(--muted);font-size:.75rem;white-space:nowrap}
+.notification-unread-dot{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:#EF233C;vertical-align:middle}
+@media(min-width:900px){.top .notification-bell{background:var(--soft2);color:var(--blue)}.notification-badge{border-color:#fff}}
