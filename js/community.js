@@ -78,7 +78,7 @@ forms.communityAdd = async (f, d) => {
     school_id: sel.id, name: d.name.trim(), description: (d.description || '').trim(),
     channel_type: type, audience: d.audience, external_url: url, created_by: me.user.id, is_active: true
   });
-  if (!created) throw new Error('The link could not be saved.');
+  if (!created || !created.length) throw new Error('The link could not be saved.');
   toast('Link added');
   f.reset();
   document.querySelector('.community-add-panel')?.removeAttribute('open');
