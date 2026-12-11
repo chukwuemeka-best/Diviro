@@ -116,76 +116,127 @@ acts.opensaved = async (el) => { await openOffline(el.dataset.id); };
 
 // Offline library is registered in offline-library.js.
 
-// ----- Diviro-wide Showcase -----
+// ----- Diviro-wide Showcase: people share, the school name is only a small tag -----
 const TYPES = ['Story', 'Poem', 'Art', 'Science', 'Project', 'Sports', 'Other'];
+const TYPE_LABEL = { Art: 'Art & drawing', Science: 'Science & ideas', Project: 'Projects' };
+const typeLabel = (t) => TYPE_LABEL[t] || t;
 const liked = () => lsGet('liked', {});
-const postCard = (p, canDel) => {
-  const schoolName = p.school_name || 'Diviro school';
-  return `<article class="card post showcase-post" id="showcase-post-${esc(p.id)}" data-id="${esc(p.id)}">
-    <div class="showcase-post-head">
-      <span class="showcase-school-mark">${esc(initials(schoolName))}</span>
-      <div class="grow"><b>${esc(schoolName)}</b><small class="muted showcase-byline">${esc(shortName(p.author_name))} · ${ago(p.created_at)}</small></div>
-      <span class="showcase-type">${esc(p.type)}</span>
-    </div>
-    ${p.image_path ? `<img class="pimg showcase-post-image" data-path="${esc(p.image_path)}" alt="" loading="lazy">` : ''}
-    <div class="showcase-post-copy"><h3>${esc(p.title)}</h3><p>${esc(p.body)}</p></div>
-    <div class="showcase-post-actions">
-      <button class="btn s ${liked()[p.id] ? 'soft' : 'ghost'}" data-act="like" data-id="${esc(p.id)}">${ic('heart',16)} <span>${p.likes || 0}</span></button>
-      <button class="btn s ghost" data-act="comments" data-id="${esc(p.id)}">${ic('message-circle',16)} Comments</button>
-      <button class="btn s ghost" data-act="report" data-id="${esc(p.id)}">${ic('flag',16)} Report</button>
-      ${canDel ? `<button class="btn s ghost" data-act="delpost" data-id="${esc(p.id)}">${ic('trash',16)}</button>` : ''}
-    </div>
-  </article>`;
-};
-addRoute('/showcase', async () => {
-  const posts = await api.from('projects').select('*').eq('hidden', false).order('created_at', false).limit(100);
-  const schoolIds = [...new Set(posts.map((p) => p.school_id).filter(Boolean))];
-  const schools = schoolIds.length ? await api.from('schools').select('id,name').in('id', schoolIds) : [];
-  const schoolMap = Object.fromEntries(schools.map((s) => [s.id, s.name]));
-  posts.forEach((p) => { p.school_name = schoolMap[p.school_id] || 'Diviro school'; });
-  const stories = posts.filter((p) => p.type === 'Story').slice(0, 18);
-  const canDelete = (p) => !!me.profile && (p.author_id === me.profile.id || (p.school_id === me.profile.school_id && isAdmin()));
-  const ownSchoolId = me.profile?.school_id || null;
-  let canPublish = false, publishSchoolName = '';
-  if (me.user && me.profile && ownSchoolId) {
-    const ownSchool = await api.from('schools').select('*').eq('id', ownSchoolId).first();
-    if (ownSchool && ownSchool.status === 'active') {
-      const ownSettings = await schoolSettings(ownSchool.id);
-      canPublish = !!ownSettings.showcase_on;
-      publishSchoolName = ownSchool.name;
-    }
+const who = (p) => (p.author_username ? '@' + p.author_username : 'Diviro member');
+const hue = (str) => { let h = 0; for (const c of String(str || '')) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+const avaOf = (p, size = 26) => `<span class="sc-ava" style="--h:${hue(p.author_username || p.author_id)};width:${size}px;height:${size}px">${esc(String(p.author_username || '?').slice(0, 1).toUpperCase())}</span>`;
+const feed = { posts: [], byId: {}, filter: 'foryou', mine: null, canDel: () => false };
+const feedSeed = () => { let v = lsGet('feedseed', 0); if (!v) { v = Math.floor(Math.random() * 1e9) + 1; lsSet('feedseed', v); } return v; };
+const rnd = (key) => { let h = feedSeed() ^ 0x9e3779b9; for (const c of String(key)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 1000) / 1000; };
+// "For you": fresh, loved and talked-about posts first, a little more of what you liked, never one person all the way down,
+// and a small shuffle that is different on every phone.
+export function rankFeed(posts, mine) {
+  const now = Date.now(), L = liked(), pref = {};
+  posts.forEach((p) => { if (L[p.id]) pref[p.type] = (pref[p.type] || 0) + 1; });
+  const pool = posts.map((p) => {
+    const h = Math.max(0, (now - new Date(p.created_at).getTime()) / 36e5);
+    let sc = (1 + (p.likes || 0) * 3 + (p.comments || 0) * 4) / Math.pow(h + 2, 1.25);
+    sc *= 1 + 0.35 * Math.min(pref[p.type] || 0, 4); if (mine && p.school_id === mine) sc *= 1.15; if (p.image_path) sc *= 1.2;
+    return { p, sc: sc * (0.85 + rnd(p.id) * 0.3) };
+  });
+  const out = [], seen = {};
+  while (pool.length) {
+    let bi = 0, bs = -1;
+    pool.forEach((x, i) => { const v = x.sc * Math.pow(0.6, seen[x.p.author_id] || 0); if (v > bs) { bs = v; bi = i; } });
+    const [x] = pool.splice(bi, 1); seen[x.p.author_id] = (seen[x.p.author_id] || 0) + 1; out.push(x.p);
   }
+  return out;
+}
+const list = () => {
+  const f = feed.filter;
+  if (f === 'foryou') return rankFeed(feed.posts, feed.mine);
+  if (f === 'latest') return feed.posts;
+  return feed.posts.filter((p) => p.type === f);
+};
+export const postCard = (p) => {
+  const noImg = !p.image_path;
+  return `<article class="sc" data-act="postopen" data-id="${esc(p.id)}" tabindex="0">
+    ${noImg ? `<div class="sc-text" style="--h:${hue(p.id)}"><span>${esc(typeLabel(p.type))}</span><b>${esc(p.title)}</b></div>` : `<div class="sc-media"><img class="pimg" data-path="${esc(p.image_path)}" alt="" loading="lazy"></div>`}
+    <div class="sc-body">
+      ${noImg ? '' : `<h3>${esc(p.title)}</h3>`}
+      <div class="sc-by">${avaOf(p)}<b>${esc(who(p))}</b></div>
+      <div class="sc-meta"><span>${ic('heart', 14)} ${p.likes || 0}</span><span>${ic('message-circle', 14)} ${p.comments || 0}</span>${noImg ? '' : `<span class="sc-type">${esc(typeLabel(p.type))}</span>`}</div>
+      ${p.school_name ? `<small class="sc-school">${esc(p.school_name)}</small>` : ''}
+    </div></article>`;
+};
+const feedHtml = () => { const r = list(); return r.length ? `<div class="sc-grid">${r.map(postCard).join('')}</div>` : `<div class="sc-empty"><span>${ic('star', 30)}</span><h3>Nothing here yet</h3><p>Be the first to share something in this category.</p></div>`; };
+const chipsHtml = () => ['foryou', 'latest', ...TYPES].map((k) => `<button class="sc-chip ${feed.filter === k ? 'on' : ''}" data-act="sfilter" data-k="${k}">${k === 'foryou' ? 'For you' : k === 'latest' ? 'Latest' : esc(typeLabel(k))}</button>`).join('');
+const storiesHtml = () => {
+  const week = Date.now() - 7 * 864e5, by = {};
+  feed.posts.forEach((p) => { if (new Date(p.created_at).getTime() >= week) { const b = by[p.author_id] || (by[p.author_id] = { p, n: 0 }); b.n += 1; if ((p.likes || 0) > (b.p.likes || 0)) b.p = p; } });
+  const top = Object.values(by).sort((x, y) => y.n - x.n || (y.p.likes || 0) - (x.p.likes || 0)).slice(0, 14);
+  return top.length ? `<div class="sc-rail">${top.map((x) => `<button class="sc-story" data-act="postopen" data-id="${esc(x.p.id)}"><span class="sc-ring" style="--h:${hue(x.p.author_username || x.p.author_id)}"><i>${esc(String(x.p.author_username || '?').slice(0, 1).toUpperCase())}</i></span><small>${esc(x.p.author_username || 'member')}</small></button>`).join('')}</div>` : '';
+};
+async function loadSchools(posts) {
+  const ids = [...new Set(posts.map((p) => p.school_id).filter(Boolean))];
+  const rows = ids.length ? await api.from('schools').select('id,name').in('id', ids).catch(() => []) : [];
+  const m = Object.fromEntries(rows.map((r) => [r.id, r.name])); posts.forEach((p) => { p.school_name = m[p.school_id] || ''; });
+}
+addRoute('/showcase', async ({ query }) => {
+  const posts = await api.from('projects').select('*').eq('hidden', false).order('created_at', false).limit(120);
+  await loadSchools(posts);
+  feed.posts = posts; feed.byId = Object.fromEntries(posts.map((p) => [p.id, p])); feed.mine = me.profile?.school_id || null;
+  feed.canDel = (p) => !!me.profile && (p.author_id === me.profile.id || (p.school_id === me.profile.school_id && isAdmin()));
+  let canPublish = false;
+  if (me.user && me.profile && feed.mine) {
+    const own = await api.from('schools').select('id,status').eq('id', feed.mine).first().catch(() => null);
+    if (own && own.status === 'active') canPublish = !!(await schoolSettings(own.id)).showcase_on;
+  }
+  const open = query && query.p;
   return {
-    title: 'Diviro Showcase', wide: true,
-    html: `<section class="showcase-page">
-      <div class="showcase-hero">
-        <div class="showcase-hero-orb"></div>
-        <span class="showcase-eyebrow">THE DIVIRO COMMUNITY</span>
-        <h1>Ideas deserve<br>to be seen.</h1>
-        <p>A shared space for creativity, projects and stories from schools across Diviro.</p>
-        ${canPublish ? `<button class="btn showcase-share" data-act="newpost">${ic('plus',18)} Share with Diviro</button><small class="showcase-publish-school">Posting as ${esc(publishSchoolName)}</small>` : me.user ? '<p class="showcase-join-note">Your school can enable Showcase publishing for its members.</p>' : '<a class="btn showcase-share" href="#/signin">Sign in to join the conversation</a>'}
-      </div>
-      <section class="showcase-stories">
-        <div class="showcase-section-heading"><div><span>FROM ACROSS DIVIRO</span><h2>Stories</h2></div><small>${stories.length} recent</small></div>
-        ${stories.length ? `<div class="showcase-story-rail">${stories.map((p) => `<button class="showcase-story" data-act="storyopen" data-id="${esc(p.id)}"><span class="showcase-story-ring"><span>${esc(initials(p.school_name))}</span></span><b>${esc(p.school_name)}</b><small>${esc(p.title)}</small></button>`).join('')}</div>` : '<p class="showcase-muted">Stories shared by schools will appear here.</p>'}
-      </section>
-      <section class="showcase-feed">
-        <div class="showcase-section-heading"><div><span>THE COMMUNITY FEED</span><h2>Discover</h2></div><small>Latest posts</small></div>
-        ${posts.length ? `<div class="showcase-post-list">${posts.map((p) => postCard(p, canDelete(p))).join('')}</div>` : `<div class="showcase-empty"><span>${ic('star',30)}</span><h3>Your community starts here</h3><p>Creative work, ideas and stories from every school will appear here.</p></div>`}
-      </section>
-      ${!me.user ? '<p class="showcase-footer-note">Everyone can explore public posts. Sign in or create a Diviro account to comment.</p>' : '<p class="showcase-footer-note">One Diviro community. Many schools. Shared inspiration.</p>'}
+    title: 'Showcase', wide: true,
+    html: `<section class="sc-page">
+      <header class="sc-head"><div><h1>Showcase</h1><p>Stories, drawings, ideas and projects from young people across Diviro.</p></div>
+        ${canPublish ? `<button class="btn" data-act="newpost">${ic('plus', 18)} Share</button>` : me.user ? '' : '<a class="btn" href="#/signin">Sign in to share</a>'}</header>
+      ${storiesHtml()}
+      <div class="sc-chips" id="scchips">${chipsHtml()}</div>
+      <div id="scfeed">${feedHtml()}</div>
+      ${me.user && !canPublish ? '<p class="sc-note">Students of a school that allows Showcase can share here. Everyone can explore and like.</p>' : ''}
     </section>`,
-    after: loadPostImages,
+    after() { loadPostImages(); if (open) setTimeout(() => acts.postopen({ dataset: { id: open } }), 200); },
   };
 });
 export async function loadPostImages() { for (const im of $$('img.pimg')) { api.fileUrl(im.dataset.path).then((u) => { im.src = u; }).catch(() => { im.remove(); }); } }
-acts.storyopen = (el) => { const target = document.getElementById('showcase-post-' + el.dataset.id); if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+acts.sfilter = (el) => { feed.filter = el.dataset.k; $('#scchips').innerHTML = chipsHtml(); $('#scfeed').innerHTML = feedHtml(); loadPostImages(); };
+async function getPost(id) {
+  if (feed.byId[id]) return feed.byId[id];
+  const p = await api.from('projects').select('*').eq('id', id).eq('hidden', false).first().catch(() => null);
+  if (p) { await loadSchools([p]); feed.byId[id] = p; }
+  return p;
+}
+acts.postopen = async (el) => {
+  const p = await getPost(el.dataset.id); if (!p) { toast('This post is no longer available'); return; }
+  const likedNow = !!liked()[p.id];
+  sheet(`<article class="sd">
+    ${p.image_path ? `<img class="pimg sd-img" data-path="${esc(p.image_path)}" alt="">` : ''}
+    <div class="sd-by">${avaOf(p, 38)}<div class="grow"><b>${esc(who(p))}</b><small class="muted"> · ${ago(p.created_at)}</small></div><span class="sc-type">${esc(typeLabel(p.type))}</span></div>
+    <h2>${esc(p.title)}</h2>
+    ${p.body ? `<p class="sd-body">${esc(p.body)}</p>` : ''}
+    ${p.school_name ? `<small class="sc-school">${esc(p.school_name)}</small>` : ''}
+    <div class="sd-actions">
+      <button class="btn s ${likedNow ? 'soft' : 'ghost'}" data-act="like" data-id="${esc(p.id)}">${ic('heart', 16)} <span>${p.likes || 0}</span></button>
+      <button class="btn s ghost" data-act="comments" data-id="${esc(p.id)}">${ic('message-circle', 16)} ${p.comments || 0}</button>
+      <button class="btn s ghost" data-act="postshare" data-id="${esc(p.id)}">${ic('share', 16)} Share</button>
+      <button class="btn s ghost" data-act="report" data-id="${esc(p.id)}">${ic('flag', 16)}</button>
+      ${feed.canDel(p) ? `<button class="btn s ghost" data-act="delpost" data-id="${esc(p.id)}">${ic('trash', 16)}</button>` : ''}
+    </div></article>`);
+  loadPostImages();
+};
+acts.postshare = async (el) => {
+  const p = feed.byId[el.dataset.id]; const url = location.origin + location.pathname + '#/showcase?p=' + el.dataset.id;
+  try { if (navigator.share) { await navigator.share({ title: p ? p.title : 'Diviro Showcase', text: p ? p.title + ' on Diviro Showcase' : '', url }); return; } } catch (_) { return; }
+  try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch (_) { toast(url); }
+};
 acts.comments = async (el) => {
   const projectId = el.dataset.id;
-  if (!me.user) { sheet('<h3>Join the conversation</h3><p class="muted">Anyone can explore public Showcase posts. Sign in or create a Diviro account to comment.</p><a class="btn block" href="#/signin">Sign in</a><a class="btn soft block" href="#/signup">Create account</a>'); return; }
+  if (!me.user) { sheet('<h3>Join the conversation</h3><p class="muted">Anyone can explore Showcase. Sign in or create a Diviro account to comment.</p><a class="btn block" href="#/signin">Sign in</a><a class="btn soft block" href="#/signup">Create account</a>'); return; }
   const rows = await api.from('project_comments').select('*').eq('project_id', projectId).order('created_at', true).limit(100);
-  const list = rows.length ? rows.map((r) => `<div class="comment-item"><b>${esc(shortName(r.author_name))}</b><small class="muted"> · ${ago(r.created_at)}</small><p>${esc(r.body)}</p></div>`).join('') : '<p class="muted">No comments yet. Start the conversation.</p>';
-  sheet(`<h3>Comments</h3><div class="comment-list">${list}</div><form data-form="addshowcasecomment"><input type="hidden" name="project_id" value="${esc(projectId)}"><label class="fld">Write a comment<textarea class="in" name="body" rows="3" maxlength="2000" required placeholder="Add your comment…"></textarea></label><button class="btn block" type="submit">Post comment</button></form>`);
+  const rowsHtml = rows.length ? rows.map((r) => `<div class="comment-item"><b>${esc(r.author_username ? '@' + r.author_username : 'Diviro member')}</b><small class="muted"> · ${ago(r.created_at)}</small><p>${esc(r.body)}</p></div>`).join('') : '<p class="muted">No comments yet. Start the conversation.</p>';
+  sheet(`<h3>Comments</h3><div class="comment-list">${rowsHtml}</div><form data-form="addshowcasecomment"><input type="hidden" name="project_id" value="${esc(projectId)}"><label class="fld">Write a comment<textarea class="in" name="body" rows="3" maxlength="2000" required placeholder="Add your comment…"></textarea></label><button class="btn block" type="submit">Post comment</button></form>`);
 };
 forms.addshowcasecomment = async (_f, d) => {
   if (!me.user || !me.profile) throw new Error('Please sign in to comment.');
@@ -198,14 +249,15 @@ forms.addshowcasecomment = async (_f, d) => {
 acts.like = async (el) => {
   const id = el.dataset.id; const l = liked(); if (l[id]) { toast('You already liked this'); return; }
   const n = await api.rpc('like_project', { p_project: id, p_device: deviceId() }); l[id] = 1; lsSet('liked', l);
+  if (feed.byId[id]) feed.byId[id].likes = n;
   el.className = 'btn s soft'; el.querySelector('span').textContent = n;
 };
 acts.report = async (el) => {
   if (!(await confirmBox({ title: 'Report this post?', msg: 'This post will be sent for review.', ok: 'Report' }))) return;
   await api.rpc('report_project', { p_project: el.dataset.id, p_device: deviceId(), p_reason: '' }); toast('Thank you. Your report has been sent.');
 };
-acts.delpost = async (el) => { if (!(await confirmBox({ title: 'Delete this post?', ok: 'Delete', danger: true }))) return; await api.from('projects').del().eq('id', el.dataset.id); toast('Post deleted'); rerender(); };
-acts.newpost = () => sheet(`<h3>Share with Diviro</h3><p class="muted small">Your post will appear in the shared Diviro Showcase under your school's name.</p><form data-form="newpost"><label class="fld">Title<input class="in" name="title" required minlength="3" maxlength="120"></label><label class="fld">Category<select class="in" name="type">${TYPES.map((t) => `<option>${t}</option>`).join('')}</select></label><label class="fld">Your work<textarea class="in" name="body" rows="5" maxlength="8000" placeholder="Share your idea or story…"></textarea></label><label class="fld">A picture (optional)<input class="in" name="img" type="file" accept="image/*"></label><p class="muted small">Posting as ${esc(me.school?.name || 'your school')}.</p><button class="btn block" type="submit">Publish to Diviro Showcase</button></form>`);
+acts.delpost = async (el) => { if (!(await confirmBox({ title: 'Delete this post?', ok: 'Delete', danger: true }))) return; await api.from('projects').del().eq('id', el.dataset.id); closeSheet(); toast('Post deleted'); rerender(); };
+acts.newpost = () => sheet(`<h3>Share with Diviro</h3><p class="muted small">Everyone sees your username. Your school's name shows only as a small tag.</p><form data-form="newpost"><label class="fld">Title<input class="in" name="title" required minlength="3" maxlength="120"></label><label class="fld">Category<select class="in" name="type">${TYPES.map((t) => `<option value="${t}">${esc(typeLabel(t))}</option>`).join('')}</select></label><label class="fld">Your story, idea or description<textarea class="in" name="body" rows="5" maxlength="4000" placeholder="Write here…"></textarea></label><label class="fld">Picture or drawing (optional)<input class="in" type="file" name="img" accept="image/*"></label><button class="btn block" type="submit">Publish</button></form>`);
 forms.newpost = async (f, d) => {
   if (!me.user || !me.profile?.school_id) throw new Error('Join a school before publishing to Showcase.');
   const ownSchool = await api.from('schools').select('*').eq('id', me.profile.school_id).first();

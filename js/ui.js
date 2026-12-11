@@ -25,6 +25,7 @@ const P = {
   star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z', heart: 'M12 20s-8-5-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 9c0 6-8 11-8 11z', flag: 'M5 21V4M5 4h11l-2 4 2 4H5', search: 'M11 18a7 7 0 100-14 7 7 0 000 14zM21 21l-5-5',
   file: 'M6 3h8l5 5v13H6zM14 3v5h5', print: 'M7 9V3h10v6M6 17H4v-6h16v6h-2M7 14h10v7H7z', logout: 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9', lock: 'M6 11h12v9H6zM8 11V8a4 4 0 018 0v3', wifi: 'M2 9a15 15 0 0120 0M5 12.5a10 10 0 0114 0M8.5 16a5 5 0 017 0M12 19.5h.01',
   tr: 'M4 5h8M8 3v2M5 5c1 4 3 6 6 7M11 5c-1 4-3 6-6 7M13 20l4-9 4 9M14.5 17h5', spk: 'M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11', qz: 'M12 17h.01M9.5 9a2.5 2.5 0 115 0c0 1.5-2.5 2-2.5 4M12 22a10 10 0 100-20 10 10 0 000 20z',
+  'message-circle': 'M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z', share: 'M12 15V4M8 8l4-4 4 4M5 13v7h14v-7',
   gear: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6', layers: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5', menu: 'M4 7h16M4 12h16M4 17h16', cam: 'M4 8h4l2-3h4l2 3h4v11H4zM12 17a3.5 3.5 0 100-7 3.5 3.5 0 000 7z', alert: 'M12 3l10 18H2zM12 10v5M12 18h.01', clock: 'M12 22a10 10 0 100-20 10 10 0 000 20zM12 6v6l4 2',
 };
 export const ic = (n, s = 20) => `<svg class="ic" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n] || P.file}"/></svg>`;
