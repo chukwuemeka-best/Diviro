@@ -20,3 +20,20 @@
 .community-admin-foot{display:grid;grid-template-columns:minmax(180px,.7fr) minmax(0,1.3fr);gap:18px;margin-top:15px;padding:18px}.community-admin-foot h3{margin:5px 0}.community-admin-foot p{color:var(--muted);font-size:.75rem}.community-manage-list{display:grid;gap:7px}.community-manage-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.community-manage-row b{flex:1;font-size:.8rem}.community-manage-row small{color:var(--muted);font-size:.67rem}
 @media(max-width:800px){.community-layout{grid-template-columns:1fr}.community-admin-foot{grid-template-columns:1fr}.community-chat{min-height:520px}}
 @media(max-width:480px){.community-hero{padding:20px 17px}.community-hero-mark{width:52px;height:52px}.community-messages{max-height:50vh;padding:12px}.community-message{max-width:94%}.community-manage-row{flex-wrap:wrap}}
+
+
+/* External school links: clear service identity, no in-app chat composer. */
+.community-services{min-width:0;border:1px solid var(--line);border-radius:19px;background:var(--card);box-shadow:var(--ui-shadow);padding:18px}
+.community-brand-mark{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:14px;background:var(--soft2);color:var(--muted)}
+.community-brand-mark svg{width:25px;height:25px;display:block}
+.community-brand-mark.whatsapp{background:#e8f7ed;color:#25a45a}
+.community-brand-mark.discord{background:#eeedff;color:#5865f2}
+.community-brand-mark.telegram{background:#e8f5fc;color:#229ed9}
+.community-open-mark{display:grid;place-items:center;color:var(--muted)}
+.community-empty-services{display:grid;gap:6px;padding:24px 8px;text-align:center;color:var(--muted)}
+.community-empty-services b{color:var(--ink);font-size:.9rem}
+.community-empty-services small{font-size:.75rem;line-height:1.5}
+.community-services .community-channel{padding:12px;border:1px solid var(--line);background:var(--card)}
+.community-services .community-channel:hover{background:var(--soft)}
+.community-manage-row .danger{margin-left:auto}
+@media(max-width:480px){.community-services{padding:13px}}
