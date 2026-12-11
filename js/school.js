@@ -426,7 +426,8 @@ addRoute('/home', async () => {
       </section>
       <section class="student-feature-grid" aria-label="School resources">
         <a class="student-feature" href="#/notes"><span class="student-feature-icon">${ic('file',28)}</span><b>Notes</b><small>Class notes & learning materials</small></a>
-        <a class="student-feature" href="#/library"><span class="student-feature-icon">${ic('lib',28)}</span><b>Library</b><small>Books & school resources</small></a>
+        <a class="student-feature" href="#/library"><span class="student-feature-icon">${ic('lib',28)}</span><b>School Resources</b><small>Materials shared by your school</small></a>
+        <a class="student-feature" href="#/community"><span class="student-feature-icon">${ic('message-circle',28)}</span><b>Community</b><small>School communication</small></a>
         <a class="student-feature" href="#/showcase"><span class="student-feature-icon">${ic('grid',28)}</span><b>Showcase</b><small>Projects & achievements</small></a>
         <a class="student-feature" href="#/results"><span class="student-feature-icon">${ic('chart',28)}</span><b>Results</b><small>Grades & reports</small></a>
       </section>

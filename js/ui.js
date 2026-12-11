@@ -12,7 +12,8 @@ export function ago(d) {
 }
 export const daysLeft = (d) => (d ? Math.ceil((new Date(d).getTime() - Date.now()) / 86400000) : null);
 export const initials = (n) => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
-export const deviceId = () => { const make = () => { if (crypto.randomUUID) return crypto.randomUUID(); const a = new Uint8Array(16); crypto.getRandomValues(a); a[6] = (a[6] & 15) | 64; a[8] = (a[8] & 63) | 128; const h = [...a].map((x) => x.toString(16).padStart(2, '0')).join(''); return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20); }; try { let d = localStorage.getItem('diviro.device'); if (!/^[0-9a-f-]{36}$/i.test(d || '')) { d = make(); localStorage.setItem('diviro.device', d); } return d; } catch (_) { return make(); } };
+let memoryDeviceId = null;
+export const deviceId = () => { const make = () => { if (crypto.randomUUID) return crypto.randomUUID(); const a = new Uint8Array(16); crypto.getRandomValues(a); a[6] = (a[6] & 15) | 64; a[8] = (a[8] & 63) | 128; const h = [...a].map((x) => x.toString(16).padStart(2, '0')).join(''); return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20); }; try { let d = localStorage.getItem('diviro.device'); if (!/^[0-9a-f-]{36}$/i.test(d || '')) { d = make(); localStorage.setItem('diviro.device', d); } memoryDeviceId = d; return d; } catch (_) { if (!memoryDeviceId) memoryDeviceId = make(); return memoryDeviceId; } };
 export const lsGet = (k, d = null) => { try { const v = localStorage.getItem('diviro.' + k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } };
 export const lsSet = (k, v) => { try { localStorage.setItem('diviro.' + k, JSON.stringify(v)); } catch (_) { /* ignore */ } };
 
@@ -81,25 +82,24 @@ export const copyText = async (t) => { try { await navigator.clipboard.writeText
 
 export const shortName = (n) => { const w = String(n || '').trim().split(/\s+/).filter(Boolean); return w.length ? (w.length > 1 ? w[0] + ' ' + w[w.length - 1][0].toUpperCase() + '.' : w[0]) : 'Student'; };
 
-// ----- profile picture: kept on this device (like WhatsApp), so it still shows offline -----
-// Profile pictures are stored locally per signed-in account, so accounts on
-// the same device never share a picture.
-const avatarKey = (userId) => userId ? 'avatar:' + String(userId) : null;
+// ----- profile picture: remote URL is cached for the current app session -----
+const avatarUrls = new Map();
+export const cacheAvatarUrl = (userId, url) => { if (userId) { if (url) avatarUrls.set(String(userId), url); else avatarUrls.delete(String(userId)); } };
 export const myAvatar = (name, size = 40, userId = null) => {
-  const a = avatarKey(userId) ? lsGet(avatarKey(userId), null) : null;
-  const base = `width:${size}px;height:${size}px;border-radius:50%;flex:none;`;
-  if (typeof a === 'string' && a.startsWith('data:image/')) return `<img class="ava" src="${a}" alt="" style="${base}object-fit:cover">`;
-  return `<span class="ava" style="${base}font-size:${Math.round(size * 0.38)}px">${esc(String(name || '?').slice(0, 2).toUpperCase())}</span>`;
+  const url = userId ? avatarUrls.get(String(userId)) : null;
+  const base = 'width:' + size + 'px;height:' + size + 'px;border-radius:50%;flex:none;';
+  if (url) return '<img class="ava" src="' + esc(url) + '" alt="" style="' + base + 'object-fit:cover" referrerpolicy="no-referrer">';
+  return '<span class="ava" style="' + base + 'font-size:' + Math.round(size * 0.38) + 'px">' + esc(String(name || '?').slice(0, 2).toUpperCase()) + '</span>';
 };
 export function setAvatarFile(file, userId) {
-  const key = avatarKey(userId);
-  if (!key) return Promise.reject(new Error('Sign in before adding a profile picture.'));
+  if (!userId) return Promise.reject(new Error('Sign in before adding a profile picture.'));
+  if (!file || !String(file.type || '').startsWith('image/')) return Promise.reject(new Error('Choose an image file.'));
   return new Promise((res, rej) => {
     const url = URL.createObjectURL(file); const im = new Image();
     im.onload = () => {
       const S = 256; const c = document.createElement('canvas'); c.width = S; c.height = S; const k = Math.max(S / im.width, S / im.height); const w = im.width * k, h = im.height * k;
       c.getContext('2d').drawImage(im, (S - w) / 2, (S - h) / 2, w, h); URL.revokeObjectURL(url);
-      const d = c.toDataURL('image/jpeg', 0.82); lsSet(key, d); if (lsGet(key, null) !== d) rej(new Error('This device has no room to keep that picture.')); else res(d);
+      c.toBlob((blob) => blob ? res(new File([blob], 'avatar.jpg', {type:'image/jpeg'})) : rej(new Error('Could not prepare that picture.')), 'image/jpeg', 0.82);
     };
     im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('That picture could not be opened.')); };
     im.src = url;

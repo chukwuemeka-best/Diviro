@@ -21,6 +21,7 @@ export async function loadMe() {
     me.user = await api.loadUser();
     if (!api.session()) { me.user = null; me.loaded = true; restoreSel(); return; }
     me.profile = await api.from('profiles').select('*').eq('id', me.user.id).first();
+    if (me.profile && me.profile.avatar_path) { try { cacheAvatarUrl(me.user.id, await api.fileUrl(me.profile.avatar_path)); } catch (_) { cacheAvatarUrl(me.user.id, null); } } else cacheAvatarUrl(me.user.id, null);
     if (me.profile && me.profile.school_id) me.school = await api.from('schools').select('*').eq('id', me.profile.school_id).first();
     try { me.owner = (await api.rpc('am_owner')) === true; } catch (_) { me.owner = false; }
     try { me.worker = !me.owner && (await api.rpc('am_worker')) === true; } catch (_) { me.worker = false; }

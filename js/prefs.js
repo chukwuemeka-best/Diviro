@@ -25,7 +25,7 @@ export const THEMES = [
   ['plum', 'Plum', '#7E22CE', '#A855F7', '#581C87', '#581C87'],
   ['custom', 'My colour', '#2563EB', '#3B82F6', '#1E3A8A', '#1E3A8A'],
 ];
-const TS = [['s', 'Small'], ['m', 'Normal'], ['l', 'Large'], ['xl', 'Huge']];
+const TS = [['s', 'Small'], ['m', 'Normal'], ['l', 'Large']];
 const FONT_URL = 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Caveat:wght@400;700&family=Kalam:wght@400;700&family=Nunito:wght@400;700&display=swap';
 const DOC = document.documentElement;
 const has = (list, k) => list.some((x) => x[0] === k);

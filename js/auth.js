@@ -5,7 +5,7 @@ import { fillPushBox } from './push.js';
 import { addRoute, go, me, sel, setSel, clearSel, loadMe, afterLogin, homePath, rerender } from './core.js';
 import { publicRules } from './settings.js';
 import { hydrateLogos } from './store.js';
-import { myAvatar, setAvatarFile, esc, ic, logoMark, vbadge, badgeHue, acts, forms, toast, confirmBox, lsGet, lsSet, debounce, $, $$, sheet, closeSheet } from './ui.js';
+import { myAvatar, setAvatarFile, cacheAvatarUrl, esc, ic, logoMark, vbadge, badgeHue, acts, forms, toast, confirmBox, lsGet, lsSet, debounce, $, $$, sheet, closeSheet } from './ui.js';
 import { CFG } from './config.js';
 import { applyPrefs as applyAll, comfortHtml } from './prefs.js';
 
@@ -158,7 +158,7 @@ addRoute('/account', async () => {
   if (!me.user) return { title: 'Account', html: `<div class="card"><h3>You are reading as a guest</h3><p class="muted">${sel ? 'School: <b>' + esc(sel.name) + '</b>. ' : ''}Reading needs no account. An account lets you post projects and comment.</p><div class="row"><a class="btn" href="#/signin">Sign in</a><a class="btn ghost" href="#/signup">Create account</a><a class="btn ghost" href="#/schools">Change school</a></div></div>${prefs}${tail}`, after };
   const p = me.profile;
   return {
-    title: 'Account', after, html: `<div class="card"><div class="row">${myAvatar(p ? p.full_name : '?', 64, me.user.id)}<div class="grow"><h3>${esc(p ? p.full_name : 'New account')}</h3>${p && p.username ? `<small class="muted">@${esc(p.username)}</small><br>` : ''}${p ? `<span class="pill">${esc(p.role)}</span> ` : ''}${me.owner ? '<span class="pill ok">DIVIRO owner</span>' : ''}${me.school ? `<br><small class="muted">${esc(me.school.name)}</small>` : ''}</div></div><div class="row" style="margin-top:12px"><label class="btn s ghost" style="cursor:pointer">${ic('cam', 16)} ${lsGet('avatar:' + me.user.id) ? 'Change photo' : 'Add a photo'}<input type="file" accept="image/*" id="avfile" hidden></label>${lsGet('avatar:' + me.user.id) ? '<button class="btn s ghost" data-act="avremove">Remove photo</button>' : ''}</div><p class="muted small" style="margin:8px 0 0">Your photo is kept on this device, like WhatsApp, so it shows even without internet.</p></div>
+    title: 'Account', after, html: `<div class="card"><div class="row">${myAvatar(p ? p.full_name : '?', 64, me.user.id)}<div class="grow"><h3>${esc(p ? p.full_name : 'New account')}</h3>${p && p.username ? `<small class="muted">@${esc(p.username)}</small><br>` : ''}${p ? `<span class="pill">${esc(p.role)}</span> ` : ''}${me.owner ? '<span class="pill ok">DIVIRO owner</span>' : ''}${me.school ? `<br><small class="muted">${esc(me.school.name)}</small>` : ''}</div></div><div class="row" style="margin-top:12px"><label class="btn s ghost" style="cursor:pointer">${ic('cam', 16)} ${p && p.avatar_path ? 'Change photo' : 'Add a photo'}<input type="file" accept="image/*" id="avfile" hidden></label>${p && p.avatar_path ? '<button class="btn s ghost" data-act="avremove">Remove photo</button>' : ''}</div><p class="muted small" style="margin:8px 0 0">Your profile photo is saved to your Diviro account and follows you across devices.</p></div>
     ${p ? `<div class="sec">Your name</div><form class="card" data-form="profile">${fld('Your full name', 'name', { val: p.full_name })}${p.role === 'student' ? '' : fld('Phone or WhatsApp (optional)', 'phone', { type: 'tel', val: p.phone, req: false })}<button class="btn s" type="submit">Save</button></form>` : `<div class="banner warn">${ic('alert')}<div>Your account does not belong to a school yet. <a href="#/onboard">Choose your school</a></div></div>`}
     ${mySchoolsHtml(mine)}${prefs}${tail}<div class="sec">Sign out or delete</div><div class="card"><div class="row"><button class="btn ghost" data-act="signout">${ic('logout', 18)} Sign out</button><button class="btn danger" data-act="delacct">${ic('trash', 18)} Delete my account</button></div><p class="muted small" style="margin-top:10px">Deleting removes your login, your details and your Showcase posts for good.</p></div>`,
   };
@@ -193,5 +193,25 @@ async function runDiag() {
   const el = $('#dg'); if (el) el.innerHTML = out.map(([n, ok, m]) => `<div class="li"><span class="pill ${ok ? 'ok' : 'bad'}">${ok ? 'OK' : 'Problem'}</span><span class="grow"><b>${esc(n)}</b>${m ? `<br><small class="muted">${esc(m)}</small>` : ''}</span></div>`).join('');
 }
 
-document.addEventListener('change', async (e) => { const i = e.target; if (i && i.id === 'avfile' && i.files && i.files[0]) { try { await setAvatarFile(i.files[0], me.user && me.user.id); toast('Photo saved on this device'); rerender(); } catch (err) { toast(err.message, 'err'); } i.value = ''; } });
-acts.avremove = () => { lsSet('avatar:' + (me.user && me.user.id), null); toast('Photo removed'); rerender(); };
+document.addEventListener('change', async (e) => {
+  const i = e.target;
+  if (!i || i.id !== 'avfile' || !i.files || !i.files[0]) return;
+  try {
+    if (!me.user) throw new Error('Sign in before adding a profile picture.');
+    const file = await setAvatarFile(i.files[0], me.user.id);
+    const uploaded = await api.uploadFile(file, { kind: 'general' });
+    await api.from('profiles').update({ avatar_path: uploaded.path }).eq('id', me.user.id);
+    await loadMe();
+    if (me.profile && me.profile.avatar_path) cacheAvatarUrl(me.user.id, await api.fileUrl(me.profile.avatar_path));
+    toast('Profile photo saved to your account'); rerender();
+  } catch (err) { toast(err.message || 'Could not save your profile photo.', 'err'); }
+  i.value = '';
+});
+acts.avremove = async () => {
+  if (!me.user) return;
+  try {
+    await api.from('profiles').update({ avatar_path: null }).eq('id', me.user.id);
+    cacheAvatarUrl(me.user.id, null); await loadMe();
+    toast('Profile photo removed'); rerender();
+  } catch (err) { toast(err.message || 'Could not remove your profile photo.', 'err'); }
+};
