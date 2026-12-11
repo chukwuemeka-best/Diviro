@@ -13,7 +13,7 @@ const bookRows = (rows, query) => {
     return;
   }
   out.innerHTML = `<p class="muted small">${rows.length} available book${rows.length === 1 ? '' : 's'} · “${esc(query)}”</p><div class="card" style="padding:0;overflow:hidden">${rows.map((b) => `
-    <div class="li" style="padding:14px"><span class="ava">${ic('book-open',19)}</span><span class="grow" style="min-width:0"><b>${esc(b.title || 'Untitled')}</b><br><small class="muted">${esc(b.author || 'Author unknown')}${b.language ? ' · ' + esc(b.language) : ''}${b.source ? ' · ' + esc(b.source) : ''}</small></span><a class="btn s" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">Read</a></div>`).join('')}</div>`;
+    <div class="li" style="padding:14px"><span class="library-book-icon">${ic('book-open',21)}</span><span class="grow" style="min-width:0"><b>${esc(b.title || 'Untitled')}</b><br><small class="muted">${esc(b.author || 'Author unknown')}${b.language ? ' · ' + esc(b.language) : ''}${b.source ? ' · ' + esc(b.source) : ''}</small></span><a class="btn s" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">Read</a></div>`).join('')}</div>`;
 };
 async function searchPublicBooks(raw) {
   const query = String(raw || '').trim();
@@ -39,19 +39,21 @@ function schoolItemRow(item) {
   const source = item.source_url && /^https:\/\//i.test(item.source_url);
   const href = source ? item.source_url : '';
   const label = item.kind || 'Document';
-  return `<div class="li" style="align-items:center"><span class="ava">${ic('file-text',19)}</span><span class="grow" style="min-width:0"><b>${esc(item.title)}</b><br><small class="muted">${esc(label)} · ${item.file_bytes ? Math.max(1,Math.round(item.file_bytes/1024))+' KB · ' : ''}${new Date(item.created_at).toLocaleDateString()}</small></span>${href ? `<a class="btn s" href="${esc(href)}" target="_blank" rel="noopener noreferrer">Open</a>` : item.file_path ? `<button class="btn s" data-act="schoollibopen" data-path="${esc(item.file_path)}">Open</button>` : ''}${isStaff() && (me.profile?.role === 'admin' || item.created_by === me.user?.id) ? `<button class="btn s ghost" data-act="schoollibdelete" data-id="${esc(item.id)}">${ic('trash',15)}</button>` : ''}</div>`;
+  return `<div class="li" style="align-items:center"><span class="library-file-icon">${ic('file',21)}</span><span class="grow" style="min-width:0"><b>${esc(item.title)}</b><br><small class="muted">${esc(label)} · ${item.file_bytes ? Math.max(1,Math.round(item.file_bytes/1024))+' KB · ' : ''}${new Date(item.created_at).toLocaleDateString()}</small></span>${href ? `<a class="btn s" href="${esc(href)}" target="_blank" rel="noopener noreferrer">Open</a>` : item.file_path ? `<button class="btn s" data-act="schoollibopen" data-path="${esc(item.file_path)}">Open</button>` : ''}${isStaff() && (me.profile?.role === 'admin' || item.created_by === me.user?.id) ? `<button class="btn s ghost" data-act="schoollibdelete" data-id="${esc(item.id)}">${ic('trash',15)}</button>` : ''}</div>`;
 }
 addRoute('/library', async () => {
   const schoolItems = sel ? await api.from('library_items').select('*').eq('school_id', sel.id).order('created_at', false).limit(300).catch(() => []) : [];
   return {
     title: 'Library', wide: true,
-    html: `<div class="hero"><small>${sel ? esc(sel.name) : 'DIVIRO'}</small><h2>Library</h2><p>Books and learning resources.</p></div>
-    ${sel ? `<section class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0">School Library</h3><small class="muted">Resources shared by your school</small></div>${isStaff() ? `<button class="btn s" data-act="schoollibform">${ic('plus',16)} Add resource</button>` : ''}</div>
-      <div id="school-library-list" style="margin-top:8px">${schoolItems.length ? schoolItems.map(schoolItemRow).join('') : `<div class="empty">${ic('library',28)}<h3>No school resources yet</h3><p class="muted">${isStaff() ? 'Add books and learning materials for your students.' : 'Your school has not added any resources yet.'}</p></div>`}</div></section>` : ''}
-    <section class="card"><h3 style="margin:0 0 4px">Public Books</h3><p class="muted small" style="margin:0 0 12px">Search free books that open directly online.</p>
-      <form data-form="libsearch"><label class="fld" for="libq">Search by title, author or subject</label><div class="row"><input class="in grow" id="libq" name="q" type="search" minlength="2" maxlength="80" placeholder="Title, author or subject" autocomplete="off" required><button class="btn" type="submit">${ic('search',17)} Search</button></div></form>
-      <div id="public-library-results" aria-live="polite"><div class="empty">${ic('book-open',28)}<h3>Find a book</h3><p class="muted">Search the public catalogue.</p></div></div>
-    </section>`,
+    html: `<div class="library-page">
+      <header class="library-heading"><div class="library-heading-mark">${ic('lib',27)}</div><div><p class="library-kicker">${sel ? esc(sel.name) : 'DIVIRO LEARNING'}</p><h1>Library</h1><p>Explore school resources and discover books.</p></div></header>
+      ${sel ? `<section class="library-section"><div class="library-section-heading"><div><h2>School Library</h2><p>Learning materials shared by your school</p></div>${isStaff() ? `<button class="btn s" data-act="schoollibform">${ic('plus',16)} Add resource</button>` : ''}</div>
+      <div id="school-library-list" class="library-resource-list">${schoolItems.length ? schoolItems.map(schoolItemRow).join('') : `<div class="library-empty">${ic('lib',30)}<h3>No school resources yet</h3><p>${isStaff() ? 'Add books and learning materials for your students.' : 'Your school has not added any resources yet.'}</p></div>`}</div></section>` : ''}
+      <section class="library-section public-library-section"><div class="library-section-heading"><div><h2>Discover books</h2><p>Search free books available to read online.</p></div><span class="library-section-mark">${ic('book-open',22)}</span></div>
+      <form data-form="libsearch" class="library-search-form"><label class="fld" for="libq">Search by title, author or subject</label><div class="library-search-control"><span>${ic('search',20)}</span><input class="in grow" id="libq" name="q" type="search" minlength="2" maxlength="80" placeholder="What would you like to read?" autocomplete="off" required><button class="btn" type="submit">Search</button></div></form>
+      <div id="public-library-results" aria-live="polite"><div class="library-empty">${ic('book-open',30)}<h3>Find your next book</h3><p>Search the public catalogue by title, author or subject.</p></div></div>
+      </section>
+    </div>`,
   };
 });
 forms.libsearch = async (_form, data) => searchPublicBooks(data.q);
