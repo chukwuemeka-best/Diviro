@@ -95,7 +95,7 @@ addRoute('/notifications', async () => {
 acts.readnotice = async (el) => {
   const ok = await persistRead([el.dataset.id]);
   if (!ok) toast('Marked as read on this device. Sign in to sync read status across devices.');
-  rerender(); refreshNotificationBell();
+  await rerender(); refreshNotificationBell();
 };
 acts.readallnotices = async () => {
   if (!sel) return;
@@ -104,11 +104,11 @@ acts.readallnotices = async () => {
   const ids = notices.filter((n) => !reads.has(n.id)).map((n) => n.id);
   const ok = await persistRead(ids);
   if (!ok && ids.length) toast('Read status saved on this device only.');
-  rerender(); refreshNotificationBell();
+  await rerender(); refreshNotificationBell();
 };
 acts.notifenable = async () => {
   try {
-    if (await enablePush()) { toast('Phone alerts are enabled on this device.'); rerender(); }
+    if (await enablePush()) { toast('Phone alerts are enabled on this device.'); await rerender(); }
   } catch (e) { toast(e.message || 'Could not enable notifications.', 'err'); }
 };
 
@@ -119,6 +119,7 @@ export function startNotifications() {
   refreshNotificationBell();
   window.addEventListener('hashchange', () => setTimeout(refreshNotificationBell, 250));
   window.addEventListener('focus', refreshNotificationBell);
+  window.addEventListener('diviro:notifications-changed', () => setTimeout(refreshNotificationBell, 250));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshNotificationBell(); });
   setInterval(refreshNotificationBell, 30000);
 }
