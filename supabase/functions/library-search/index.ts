@@ -55,35 +55,6 @@ async function searchGutenberg(query: string, cutoff: number) {
   });
 }
 
-async function searchOpenLibrary(query: string) {
-  const url = new URL("https://openlibrary.org/search.json");
-  url.searchParams.set("q", query + " AND ebook_access:public AND public_scan_b:true");
-  url.searchParams.set("fields", "key,title,author_name,language,ebook_access,public_scan_b,ia");
-  url.searchParams.set("limit", "30");
-  const response = await fetch(url, {
-    headers: { Accept: "application/json", "User-Agent": "Diviro-Public-Library/1.1 (school learning catalogue)" },
-    signal: AbortSignal.timeout(5000),
-  });
-  if (!response.ok) throw new Error("OPEN_LIBRARY_UNAVAILABLE");
-  const data = await response.json();
-  const docs = Array.isArray(data?.docs) ? data.docs : [];
-  return docs.filter((book: any) =>
-    book?.ebook_access === "public" &&
-    book?.public_scan_b === true &&
-    Array.isArray(book?.ia) &&
-    book.ia.some((id: unknown) => typeof id === "string" && /^[a-zA-Z0-9_.-]+$/.test(id))
-  ).slice(0, 16).map((book: any) => {
-    const identifier = book.ia.find((id: unknown) => typeof id === "string" && /^[a-zA-Z0-9_.-]+$/.test(id));
-    return {
-      title: String(book.title || "Untitled"),
-      author: Array.isArray(book.author_name) ? book.author_name.join(", ") : "",
-      language: Array.isArray(book.language) ? book.language.slice(0, 4).join(", ") : "",
-      downloads: 0,
-      url: "https://archive.org/details/" + encodeURIComponent(identifier),
-      source: "Open Library / Internet Archive",
-    };
-  });
-}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -98,20 +69,13 @@ Deno.serve(async (req: Request) => {
 
     // Keep the existing conservative Nigeria-focused Gutenberg eligibility rule.
     const cutoff = new Date().getUTCFullYear() - 71;
-    const [gutenberg, openLibrary] = await Promise.allSettled([
-      searchGutenberg(query, cutoff),
-      searchOpenLibrary(query),
-    ]);
-
-    const primary = gutenberg.status === "fulfilled" ? gutenberg.value : [];
-    const fallback = openLibrary.status === "fulfilled" ? openLibrary.value : [];
-    const results = [...primary, ...fallback].slice(0, 20);
-    const sources = [...new Set(results.map((book: any) => book.source))];
-
-    if (!results.length && gutenberg.status === "rejected" && openLibrary.status === "rejected") {
+    let results: any[] = [];
+    try {
+      results = await searchGutenberg(query, cutoff);
+    } catch (_error) {
       return reply({
-        error: "CATALOGUES_UNAVAILABLE",
-        message: "The book catalogues are temporarily unavailable. Please try again in a moment.",
+        error: "CATALOGUE_UNAVAILABLE",
+        message: "The public-domain book catalogue is temporarily unavailable. Please try again in a moment.",
         retryable: true,
       }, 503);
     }
@@ -119,12 +83,11 @@ Deno.serve(async (req: Request) => {
     return reply({
       results,
       total: results.length,
-      sources,
-      source: sources.join(" + ") || "Public book catalogues",
+      sources: results.length ? ["Project Gutenberg"] : [],
+      source: "Project Gutenberg",
       access: "public",
       stored: false,
       cutoff_author_death_year: cutoff,
-      fallback_used: primary.length === 0 && fallback.length > 0,
     });
   } catch (_error) {
     return reply({
