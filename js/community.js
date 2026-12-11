@@ -1,11 +1,11 @@
 import * as api from './api.js';
-import { addRoute, sel, me, isAdmin } from './core.js';
+import { addRoute, sel, me, isAdmin, rerender } from './core.js';
 import { esc, ic, toast, acts, forms, confirmBox } from './ui.js';
 
 const audienceName = (a) => ({ all: 'Everyone', students: 'Students', teachers: 'Teachers & admins' }[a] || 'Everyone');
 function serviceFor(url) {
   try {
-    const host = new URL(url).hostname.toLowerCase().replace(/^www\\./, '');
+    const host = new URL(url).hostname.toLowerCase().replace(/^www\./, '');
     if (host === 'chat.whatsapp.com' || host === 'whatsapp.com' || host.endsWith('.whatsapp.com')) return 'whatsapp';
     if (host === 'discord.gg' || host === 'discord.com' || host.endsWith('.discord.com')) return 'discord';
     if (host === 't.me' || host === 'telegram.me' || host.endsWith('.telegram.me')) return 'telegram';
@@ -24,7 +24,7 @@ function channel(c) {
   return '<a class="community-channel" href="' + esc(c.external_url) + '" target="_blank" rel="noopener noreferrer" aria-label="Open ' + esc(c.name) + ' in ' + esc(name) + '">' +
     '<span class="community-brand-mark ' + type + '">' + brandMark(type) + '</span>' +
     '<span class="community-channel-copy"><b>' + esc(c.name) + '</b><small>' + esc(c.description || name) + '</small><em>' + esc(audienceName(c.audience)) + '</em></span>' +
-    '<span class="community-open-mark">' + ic('external-link', 16) + '</span></a>';
+    '<span class="community-open-mark">' + ic('link', 16) + '</span></a>';
 }
 addRoute('/community', async () => {
   if (!sel || !me.profile || !['admin', 'teacher', 'student'].includes(me.profile.role)) {
@@ -64,9 +64,12 @@ forms.communityAdd = async (f, d) => {
     throw new Error('Enter a valid secure https:// link.');
   }
   const type = serviceFor(url);
-  const host = new URL(url).hostname.toLowerCase().replace(/^www\\./, '');
+  const host = new URL(url).hostname.toLowerCase().replace(/^www\./, '');
   if (host === 'wa.me' || host === 'api.whatsapp.com') {
     throw new Error('That is a personal WhatsApp chat link. Paste the WhatsApp group invitation link instead (chat.whatsapp.com).');
+  }
+  if (type === 'whatsapp' && host !== 'chat.whatsapp.com') {
+    throw new Error('For WhatsApp groups, paste the group invitation URL from chat.whatsapp.com. Personal chat links are not accepted.');
   }
   if (type === 'discord' && !(host === 'discord.gg' || (host === 'discord.com' && new URL(url).pathname.startsWith('/invite/')))) {
     throw new Error('Paste a Discord server invitation link (discord.gg or discord.com/invite).');
@@ -79,7 +82,6 @@ forms.communityAdd = async (f, d) => {
   toast('Link added');
   f.reset();
   document.querySelector('.community-add-panel')?.removeAttribute('open');
-  const { rerender } = await import('./core.js');
   rerender();
 };
 acts.communityDelete = async (el) => {
