@@ -9,11 +9,11 @@ addRoute('/owner/analytics', async () => {
   const tile = (value, label) => `<div class="stat"><b>${n(value)}</b><small>${label}</small></div>`;
   return {
     title: 'Platform users', wide: true,
-    html: `<div class="hero"><small>DIVIRO PLATFORM</small><h2>Total users</h2><p>Registered accounts and anonymous devices that have opened Diviro.</p></div>
-      <div class="stats">${tile(stats.total_users, 'Total users')}</div>
+    html: `<div class="hero"><small>DIVIRO PLATFORM</small><h2>Registered accounts</h2><p>Only confirmed Supabase accounts are counted as users.</p></div>
+      <div class="stats">${tile(stats.registered_accounts, 'Registered users')}</div>
       <div class="sec">User breakdown</div><div class="stats">
         ${tile(stats.registered_accounts, 'Registered accounts')}
-        ${tile(stats.anonymous_devices, 'Anonymous devices')}
+        ${tile(stats.anonymous_devices, 'Unlinked device IDs (not users)')}
         ${tile(stats.device_opens, 'All-time app opens')}
         ${tile(stats.opens_today, 'App opens today')}
         ${tile(stats.devices_today, 'Devices active today')}
@@ -25,7 +25,7 @@ addRoute('/owner/analytics', async () => {
         ${tile(stats.teachers, 'Teacher profiles')}
         ${tile(stats.school_admins, 'School admin profiles')}
       </div>
-      <p class="muted small">An anonymous device is counted once until it signs in. When it signs in, it is counted as a registered account instead. App opens are a separate activity count.</p>
+      <p class="muted small">Anonymous device IDs are diagnostic browser identifiers, not verified people or users. They are excluded from the registered-user total. Reinstalling, private browsing or blocked browser storage can create extra IDs.</p>
       <button class="btn ghost" data-act="refreshPlatformAnalytics">Refresh totals</button>`,
   };
 }, { need: 'owner' });
