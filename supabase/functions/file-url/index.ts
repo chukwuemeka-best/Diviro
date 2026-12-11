@@ -27,7 +27,8 @@ export async function handle(req: Request, env: Record<string, string | undefine
       body: JSON.stringify({ p_path: path }),
     });
     if (!r.ok || (await r.json()) !== true) return j(404, { error: 'This file is not available' });
-    const name = path.split('/').pop() || 'file';
+    const given = String(b.filename || '').normalize('NFC').replace(/[\u0000-\u001f\u007f"\\/:*?<>|]+/g, ' ').replace(/\s+/g, ' ').replace(/ \./g, '.').trim().slice(0, 150);
+    const name = given || path.split('/').pop() || 'file';
     if (inSupabase) {
       const r2 = await f(`${env.SUPABASE_URL}/storage/v1/object/sign/${BUCKET}/${encodePath(path)}`, {
         method: 'POST', headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY!, Authorization: 'Bearer ' + env.SUPABASE_SERVICE_ROLE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: 3600 }),

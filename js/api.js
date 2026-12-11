@@ -182,11 +182,11 @@ export async function uploadFile(file, { school_id = null, kind, onProgress }) {
   return { path, bytes: file.size, name: file.name };
 }
 export const urlCache = new Map();
-export async function fileUrl(path, download = false) {
-  const k = path + (download ? '#d' : '');
+export async function fileUrl(path, download = false, filename = '') {
+  const k = path + (download ? '#d' + filename : '');
   const c = urlCache.get(k);
   if (c && c.exp > Date.now()) return c.url;
-  const { url } = await fn('file-url', { path, download });
+  const { url } = await fn('file-url', { path, download, filename });
   urlCache.set(k, { url, exp: Date.now() + 50 * 60 * 1000 });
   return url;
 }

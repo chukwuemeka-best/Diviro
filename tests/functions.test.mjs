@@ -51,6 +51,8 @@ r = await fileUrl(req({ path: P }, 'Bearer anon'), env, async () => res(true)); 
 ok('file-url: readable file gets link', r.status === 200 && j.url.includes('/diviro-files/s/' + SCHOOL + '/'), JSON.stringify(j));
 r = await fileUrl(req({ path: P, download: true }, 'Bearer anon'), env, async () => res(true)); j = await r.json();
 ok('file-url: download flag adds attachment', decodeURIComponent(j.url).includes('attachment'));
+r = await fileUrl(req({ path: P, download: true, filename: 'Algebra - Maths: SS1?.docx' }, 'Bearer anon'), env, async () => res(true)); j = await r.json();
+ok('file-url: chosen file name is used and made safe', decodeURIComponent(decodeURIComponent(j.url)).includes("filename*=UTF-8''Algebra - Maths SS1.docx"), j.url);
 r = await fileUrl(req({ path: P }, 'Bearer anon'), env, async () => res(false)); ok('file-url: not allowed -> 404', r.status === 404);
 const SB = 'sb/' + P;
 r = await fileUrl(req({ path: SB }, 'Bearer anon'), sbEnv, async (u) => (String(u).includes('file_access') ? res(true) : res({ signedURL: '/object/sign/diviro-files/' + SB + '?token=Z' }))); j = await r.json();
