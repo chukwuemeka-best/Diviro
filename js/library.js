@@ -1,4 +1,4 @@
-// DIVIRO Library: each school's own uploaded collection plus public online books.
+// DIVIRO Library: each school's own uploaded collection plus a public-domain book catalogue.
 import * as api from './api.js';
 import { addRoute, sel, isStaff, me, go, rerender } from './core.js';
 import { esc, ic, acts, forms, toast, $, confirmBox } from './ui.js';
@@ -32,7 +32,7 @@ async function searchPublicBooks(raw) {
     bookRows(rows, query);
   } catch (_) {
     if (id !== activeRequest) return;
-    out.innerHTML = `<div class="empty">${ic('wifi-off',28)}<h3>Book catalogues unavailable</h3><p class="muted">The public catalogues did not respond. Your school library is still available. Please try again.</p><button class="btn s" data-act="libretry" data-q="${esc(query)}">Retry</button></div>`;
+    out.innerHTML = `<div class="empty">${ic('wifi-off',28)}<h3>Public book catalogue unavailable</h3><p class="muted">The public-domain catalogue did not respond. Your school resources are still available. Please try again.</p><button class="btn s" data-act="libretry" data-q="${esc(query)}">Retry</button></div>`;
   }
 }
 function schoolItemRow(item) {
@@ -46,12 +46,12 @@ addRoute('/library', async () => {
   return {
     title: 'Library', wide: true,
     html: `<div class="library-page">
-      <header class="library-heading"><div class="library-heading-mark">${ic('lib',27)}</div><div><p class="library-kicker">${sel ? esc(sel.name) : 'DIVIRO LEARNING'}</p><h1>Library</h1><p>Explore school resources and discover books.</p></div></header>
+      <header class="library-heading"><div class="library-heading-mark">${ic('lib',27)}</div><div><p class="library-kicker">${sel ? esc(sel.name) : 'DIVIRO LEARNING'}</p><h1>Library</h1><p>Explore school resources and public-domain books.</p></div></header>
       ${sel ? `<section class="library-section"><div class="library-section-heading"><div><h2>School Library</h2><p>Learning materials shared by your school</p></div>${isStaff() ? `<button class="btn s" data-act="schoollibform">${ic('plus',16)} Add resource</button>` : ''}</div>
       <div id="school-library-list" class="library-resource-list">${schoolItems.length ? schoolItems.map(schoolItemRow).join('') : `<div class="library-empty">${ic('lib',30)}<h3>No school resources yet</h3><p>${isStaff() ? 'Add books and learning materials for your students.' : 'Your school has not added any resources yet.'}</p></div>`}</div></section>` : ''}
-      <section class="library-section public-library-section"><div class="library-section-heading"><div><h2>Discover books</h2><p>Search free books available to read online.</p></div><span class="library-section-mark">${ic('book-open',22)}</span></div>
+      <section class="library-section public-library-section"><div class="library-section-heading"><div><h2>Discover books</h2><p>Search public-domain books available to read online.</p></div><span class="library-section-mark">${ic('book-open',22)}</span></div>
       <form data-form="libsearch" class="library-search-form"><label class="fld" for="libq">Search by title, author or subject</label><div class="library-search-control"><span>${ic('search',20)}</span><input class="in grow" id="libq" name="q" type="search" minlength="2" maxlength="80" placeholder="What would you like to read?" autocomplete="off" required><button class="btn" type="submit">Search</button></div></form>
-      <div id="public-library-results" aria-live="polite"><div class="library-empty">${ic('book-open',30)}<h3>Find your next book</h3><p>Search the public catalogue by title, author or subject.</p></div></div>
+      <div id="public-library-results" aria-live="polite"><div class="library-empty">${ic('book-open',30)}<h3>Find your next book</h3><p>Search the public-domain catalogue by title, author or subject.</p></div></div>
       </section>
     </div>`,
   };
