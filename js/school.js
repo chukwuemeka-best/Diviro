@@ -4,7 +4,7 @@ import { addRoute, go, me, sel, setSel, isStaff, isAdmin, rerender, refreshSel }
 import { aiPanel, aiAfter } from './ai.js';
 import { gallerySlideshow, hydrateLogos } from './store.js';
 import { schoolSettings } from './settings.js';
-import { shortName, esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtBytes, fmtDate, ago, daysLeft, vbadge, badgeHue, lsGet, lsSet, deviceId, debounce, $, $$, initials, logoMark } from './ui.js';
+import { shortName, esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtBytes, fmtDate, ago, daysLeft, vbadge, badgeHue, myAvatar, lsGet, lsSet, deviceId, debounce, $, $$, initials, logoMark } from './ui.js';
 
 export const TERMS = ['First term', 'Second term', 'Third term'];
 export const sessions = () => { const d = new Date(), y = d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1; return [0, 1, 2, 3].map((i) => `${y - i}/${y - i + 1}`); };
@@ -70,28 +70,82 @@ const noteRow = (n, o = {}) => {
   <div class="row" style="margin-top:10px"><a class="btn s" href="#/note/${esc(n.id)}">Open</a>${sv ? `<span class="pill ok">${ic('check', 14)} In My notes</span>` : ''}${o.mine ? `<button class="btn s ghost" data-act="delnote" data-id="${esc(n.id)}">${ic('trash', 16)} Delete</button>` : ''}</div></div>`;
 };
 export { noteRow };
-const filt = { q: '', cls: '', sub: '', term: '', ses: '' };
-addRoute('/notes', async ({ query }) => {
+// ----- Library: every note in the school, in one place (the Notes button opens it for your class) -----
+const lib = { q: '', cls: '', sub: '', term: '', ses: '', tab: 'all', byId: {} };
+let libFresh = true; let libDraw = null;
+window.addEventListener('hashchange', () => { if (!/^#\/(library|note\/|books)/.test(location.hash)) libFresh = true; });
+const bm = () => lsGet('bm', {});
+const ftype = (e) => (/^pdf$/i.test(e) ? 'pdf' : /^(docx?|odt|rtf|txt)$/i.test(e) ? 'doc' : /^(pptx?|odp)$/i.test(e) ? 'ppt' : /^(xlsx?|csv)$/i.test(e) ? 'xls' : /^(png|jpe?g|webp|gif)$/i.test(e) ? 'img' : 'oth');
+const libRow = (n, o = {}) => {
+  const dl = !!saved()[n.id]; const b = !!bm()[n.id]; const e = ext(n.file_name || n.file_path); const size = n.file_bytes || n.bytes;
+  const meta = [n.subject, n.class_level, size ? fmtBytes(size) : ''].filter(Boolean).map(esc).join(' • ');
+  const main = dl ? `<button class="lb-btn done" data-act="opensaved" data-id="${esc(n.id)}">${ic('check', 16)} Downloaded</button>` : n.file_path ? `<button class="lb-btn" data-act="libdl" data-id="${esc(n.id)}">Download</button>` : `<a class="lb-btn" href="#/note/${esc(n.id)}">Open</a>`;
+  const extra = o.removable ? `<button class="lb-ic" data-act="unsave" data-id="${esc(n.id)}" aria-label="Remove from this device">${ic('trash', 16)}</button>` : o.mine ? `<button class="lb-ic" data-act="delnote" data-id="${esc(n.id)}" aria-label="Delete note">${ic('trash', 16)}</button>` : '';
+  return `<div class="lb-row"><span class="lb-ft ${ftype(e)}">${esc(e)}</span><a class="lb-t" href="#/note/${esc(n.id)}"><b>${esc(n.title)}</b><small>${meta}</small></a><div class="lb-act">${main}<div class="lb-mini"><button class="lb-ic${b ? ' on' : ''}" data-act="libbm" data-id="${esc(n.id)}" aria-label="${b ? 'Remove bookmark' : 'Bookmark'}" aria-pressed="${b}">${ic('bookmark', 16)}</button>${extra}</div></div></div>`;
+};
+addRoute('/notes', async () => ({ redirect: isStaff() ? '/library' : '/library?mine=1' }));
+addRoute('/library', async ({ query }) => {
   if (!sel) return needSchool();
-  if (query.reset) Object.assign(filt, { q: '', cls: '', sub: '', term: '', ses: '' });
-  const notes = await api.from('notes').select('*').eq('school_id', sel.id).order('created_at', false).limit(1000);
-  const subs = [...new Set(notes.map((n) => n.subject))].sort();
+  if (query.reset || (libFresh && !query.mine)) Object.assign(lib, { q: '', cls: '', sub: '', term: '', ses: '', tab: 'all' });
+  let notes = [];
+  try { notes = await api.from('notes').select('*').eq('school_id', sel.id).order('created_at', false).limit(1000); } catch (e) { if (!e.offline) throw e; }
+  lib.byId = Object.fromEntries(notes.map((n) => [n.id, n]));
+  const classes = [...new Set([...classesFor(sel.type), ...notes.map((n) => n.class_level)])].filter(Boolean);
+  let askClass = false;
+  if (query.mine) {
+    Object.assign(lib, { q: '', sub: '', term: '', ses: '', tab: 'all', cls: '' });
+    const c = lsGet('libcls', ''); if (c && classes.includes(c)) lib.cls = c; else askClass = true;
+  }
+  libFresh = false;
   const opt = (arr, cur, label) => `<option value="">${label}</option>` + arr.map((x) => `<option${cur === x ? ' selected' : ''}>${esc(x)}</option>`).join('');
-  const classes = [...new Set([...classesFor(sel.type), ...notes.map((n) => n.class_level)])];
   const draw = () => {
-    const q = filt.q.toLowerCase();
-    const r = notes.filter((n) => (!filt.cls || n.class_level === filt.cls) && (!filt.sub || n.subject === filt.sub) && (!filt.term || n.term === filt.term) && (!filt.ses || n.session === filt.ses) && (!q || (n.title + ' ' + n.subject + ' ' + (n.description || '') + ' ' + (n.author_name || '')).toLowerCase().includes(q)));
-    const el = $('#nlist'); if (!el) return;
+    const el = $('#lbdraw'); if (!el) return;
+    const q = lib.q.toLowerCase();
+    const inScope = (n) => (!lib.cls || n.class_level === lib.cls) && (!lib.term || n.term === lib.term) && (!lib.ses || n.session === lib.ses);
+    const scope = notes.filter(inScope);
+    const subs = [...new Set(scope.map((n) => n.subject).filter(Boolean))].sort();
+    if (lib.sub && !subs.includes(lib.sub) && lib.tab === 'all') lib.sub = '';
+    const hit = (n) => (!lib.sub || n.subject === lib.sub) && (!q || (n.title + ' ' + (n.subject || '') + ' ' + (n.description || '') + ' ' + (n.author_name || '') + ' ' + (n.class_level || '')).toLowerCase().includes(q));
+    const dls = Object.values(saved()).sort((x, y) => (y.at || 0) - (x.at || 0));
+    const marks = bm();
     const mine = (n) => !!me.profile && (n.author_id === me.profile.id || isAdmin());
-    el.innerHTML = r.length ? `<div class="grid">${r.map((n) => noteRow(n, { mine: mine(n) })).join('')}</div>` : `<div class="empty">${ic('book', 34)}<h3>${notes.length ? 'No notes match' : 'No notes yet'}</h3><p class="muted">${notes.length ? 'Try clearing a filter.' : 'Your teachers will upload notes here.'}</p>${notes.length ? '<a class="btn soft s" href="#/notes?reset=1">Clear filters</a>' : ''}</div>`;
-    $('#ncount').textContent = r.length + ' note' + (r.length === 1 ? '' : 's');
+    let rows, label;
+    if (lib.tab === 'down') { label = 'Downloaded'; rows = dls.filter(hit).map((x) => libRow(x, { removable: true })); }
+    else if (lib.tab === 'saved') { label = 'Saved'; rows = notes.filter((n) => marks[n.id] && hit(n)).map((n) => libRow(n, { mine: mine(n) })); }
+    else { label = 'All Notes'; rows = scope.filter(hit).map((n) => libRow(n, { mine: mine(n) })); }
+    const emptyMsg = lib.tab === 'down' ? (dls.length ? 'No downloaded note matches.' : 'Notes you download appear here and open even without internet.') : lib.tab === 'saved' ? (Object.keys(marks).length ? 'No saved note matches.' : 'Tap the bookmark on a note to keep it here.') : (notes.length ? 'No notes match. Try another class, subject or word.' : isStaff() ? 'No notes yet. Upload the first one.' : 'Your teachers have not uploaded notes yet.');
+    const tab = (t, txt, icn) => `<button class="lb-tab${lib.tab === t ? ' on' : ''}" data-act="libtab" data-t="${t}">${icn ? ic(icn, 17) : ''}${txt}</button>`;
+    el.innerHTML = `<div class="lb-chips" role="tablist" aria-label="Subjects"><button class="lb-chip${!lib.sub ? ' on' : ''}" data-act="libsub" data-s="">All</button>${subs.map((s) => `<button class="lb-chip${lib.sub === s ? ' on' : ''}" data-act="libsub" data-s="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+    <div class="lb-tiles"><div class="lb-tile"><b>${ic('book', 22)}${subs.length}</b><span>Subjects</span></div><div class="lb-tile"><b>${ic('file', 22)}${scope.length}</b><span>Notes</span></div><div class="lb-tile"><b>${ic('down', 22)}${dls.length}</b><span>Downloaded</span></div></div>
+    <div class="lb-tabs">${tab('all', 'All')}${tab('down', 'Downloaded', 'check')}${tab('saved', 'Saved', 'bookmark')}</div>
+    <div class="lb-sec"><h2>${label}</h2><span>• ${rows.length} item${rows.length === 1 ? '' : 's'}</span></div>
+    ${rows.length ? `<div class="lb-list">${rows.join('')}</div>` : `<div class="empty">${ic('book', 34)}<h3>Nothing here</h3><p class="muted">${emptyMsg}</p>${lib.tab === 'all' && isStaff() && !notes.length ? '<a class="btn" href="#/upload">Upload a note</a>' : ''}</div>`}`;
   };
+  libDraw = draw;
+  const name = me.profile ? me.profile.full_name : '';
+  const who = me.user ? `<a class="lb-me" href="#/account" aria-label="My account">${myAvatar(name || '?', 42, me.user.id)}</a>` : `<a class="lb-me lb-me-in" href="#/signin" aria-label="Sign in">${ic('user', 22)}</a>`;
   return {
-    title: 'Notes', wide: true, sig: notes.map((n) => n.id + (n.created_at || '')).join(),
-    html: `${planBanner(sel)}<div class="card"><input class="in" id="nq" placeholder="Search notes, subjects or teachers" value="${esc(filt.q)}" autocomplete="off"><div class="row2" style="margin-top:10px"><select class="in" data-f="cls">${opt(classes, filt.cls, 'All classes')}</select><select class="in" data-f="sub">${opt(subs, filt.sub, 'All subjects')}</select></div><div class="row2" style="margin-top:10px"><select class="in" data-f="term">${opt(TERMS, filt.term, 'Any term')}</select><select class="in" data-f="ses">${opt(sessions(), filt.ses, 'Any session')}</select></div></div><p class="muted small" id="ncount" style="margin:4px 4px 10px"></p><div id="nlist"></div>`,
-    after() { draw(); $('#nq').addEventListener('input', debounce((e) => { filt.q = e.target.value; draw(); }, 150)); $$('[data-f]').forEach((s) => s.addEventListener('change', () => { filt[s.dataset.f] = s.value; draw(); })); },
+    title: 'Library', wide: true, sig: notes.map((n) => n.id + (n.created_at || '')).join(),
+    html: `<div class="lb-page">${planBanner(sel)}
+      <header class="lb-head"><span class="school-badge" style="--h:${badgeHue(sel.name)}"${sel.logo_path ? ` data-logo="${esc(sel.logo_path)}"` : ''}>${esc(initials(sel.name))}</span><div class="lb-hn"><h1>${esc(sel.name)}</h1><small>${sel.type === 'primary' ? 'Primary' : 'Secondary'} School${sel.town ? ' • ' + esc(sel.town) : ''}</small></div>${isStaff() ? `<a class="btn s" href="#/upload">${ic('plus', 16)} Upload</a>` : ''}${who}</header>
+      <div class="lb-search">${ic('search', 20)}<input id="lbq" type="search" placeholder="Search notes" value="${esc(lib.q)}" autocomplete="off" aria-label="Search notes"></div>
+      <div class="lb-sel"><select class="in" data-f="cls" aria-label="Class">${opt(classes, lib.cls, 'All classes')}</select><select class="in" data-f="term" aria-label="Term">${opt(TERMS, lib.term, 'All terms')}</select><select class="in" data-f="ses" aria-label="Session">${opt(sessions(), lib.ses, 'All years')}</select></div>
+      <div id="lbdraw"></div>
+      <a class="lb-books" href="#/books">${ic('book', 20)}<span><b>Books and resources</b><small>School books and free public books</small></span>${ic('arrow', 16)}</a></div>`,
+    after() {
+      draw(); hydrateLogos();
+      $('#lbq').addEventListener('input', debounce((e) => { lib.q = e.target.value; draw(); }, 150));
+      $$('.lb-sel [data-f]').forEach((s) => s.addEventListener('change', () => { lib[s.dataset.f] = s.value; if (s.dataset.f === 'cls' && s.value) lsSet('libcls', s.value); lib.sub = ''; draw(); }));
+      if (query.mine) { try { history.replaceState(null, '', '#/library'); } catch (_) { /* ignore */ } }
+      if (askClass && classes.length) sheet(`<h3>Which class are you in?</h3><p class="muted small">We will show the notes for your class. You can change it any time.</p><div class="lb-cls">${classes.map((c) => `<button class="lb-chip" data-act="libcls" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div><button class="btn ghost block" style="margin-top:14px" data-act="libcls" data-c="">Show all classes</button>`);
+    },
   };
 });
+acts.libcls = (el) => { const c = el.dataset.c || ''; if (c) lsSet('libcls', c); lib.cls = c; lib.sub = ''; closeSheet(); rerender(); };
+acts.libtab = (el) => { lib.tab = el.dataset.t; if (libDraw) libDraw(); };
+acts.libsub = (el) => { lib.sub = el.dataset.s || ''; if (libDraw) libDraw(); };
+acts.libbm = (el) => { const m = bm(); if (m[el.dataset.id]) delete m[el.dataset.id]; else m[el.dataset.id] = 1; lsSet('bm', m); if (libDraw) libDraw(); };
+acts.libdl = (el) => { const n = lib.byId[el.dataset.id]; if (!n || !n.file_path) return; window._note = n; acts.dlnote({ dataset: { path: n.file_path } }); };
 acts.delnote = async (el) => {
   if (!(await confirmBox({ title: 'Delete this note?', msg: 'Students will no longer see it.', ok: 'Delete', danger: true }))) return;
   await api.from('notes').del().eq('id', el.dataset.id); toast('Note deleted'); rerender();
@@ -100,12 +154,12 @@ addRoute('/note/:id', async ({ params }) => {
   let n = null, offlineOnly = false;
   try { n = await api.from('notes').select('*').eq('id', params.id).first(); }
   catch (e) { const s = saved()[params.id]; if (e.offline && s) { n = { ...s, description: '', session: '', term: '', author_name: '', file_path: null }; offlineOnly = true; } else throw e; }
-  if (!n) return { title: 'Note', html: `<div class="empty">${ic('file', 34)}<h3>This note is not available</h3><p class="muted">It may have been removed.</p><a class="btn" href="#/notes">Back to notes</a></div>` };
+  if (!n) return { title: 'Note', html: `<div class="empty">${ic('file', 34)}<h3>This note is not available</h3><p class="muted">It may have been removed.</p><a class="btn" href="#/library">Back to Library</a></div>` };
   if (!offlineOnly) api.rpc('track_view', { p_note: n.id }).catch(() => {});
   const sv = !!saved()[n.id];
   return {
     title: n.title,
-    html: `<a class="small" href="#/notes">← All notes</a><div class="card" style="margin-top:10px"><div class="row"><span class="ava file" style="width:56px;height:56px">${esc(ext(n.file_name))}</span><div class="grow"><h2 style="margin:0">${esc(n.title)}</h2><p class="muted small" style="margin:4px 0 0">${esc(n.subject)} · ${esc(n.class_level)}</p></div></div>
+    html: `<a class="small" href="#/library">← Library</a><div class="card" style="margin-top:10px"><div class="row"><span class="ava file" style="width:56px;height:56px">${esc(ext(n.file_name))}</span><div class="grow"><h2 style="margin:0">${esc(n.title)}</h2><p class="muted small" style="margin:4px 0 0">${esc(n.subject)} · ${esc(n.class_level)}</p></div></div>
     ${n.description ? `<p style="margin-top:12px">${esc(n.description)}</p>` : ''}
     <div class="stats s3" style="margin-top:12px"><div class="stat"><b style="font-size:1rem">${esc(n.term || '-')}</b><small>Term</small></div><div class="stat"><b style="font-size:1rem">${esc(n.session || '-')}</b><small>Session</small></div><div class="stat"><b style="font-size:1rem">${n.file_bytes ? fmtBytes(n.file_bytes) : '-'}</b><small>Size</small></div></div>
     <p class="muted small">${n.author_name ? 'By ' + esc(n.author_name) + ' · ' : ''}${n.created_at ? fmtDate(n.created_at) : ''}</p>
@@ -301,23 +355,7 @@ forms.newpost = async (f, d) => {
 };
 
 // ----- My notes: every note saved or downloaded on this device (works offline) -----
-addRoute('/saved', async () => {
-  const all = () => Object.values(saved()).sort((x, y) => (y.at || 0) - (x.at || 0));
-  window._mynotes = { q: '' };
-  const draw = () => {
-    const q = (window._mynotes.q || '').toLowerCase(); const el = $('#mylist'); if (!el) return;
-    const r = all().filter((x) => !q || (x.title + ' ' + (x.subject || '') + ' ' + (x.class_level || '')).toLowerCase().includes(q));
-    el.innerHTML = r.length ? `<div class="grid">${r.map((x) => `<div class="card note"><div class="row"><span class="ava file">${esc(ext(x.file_name))}</span><div class="grow" style="min-width:0"><h4>${esc(x.title)}</h4><small class="muted">${esc([x.subject, x.class_level, x.term, x.session].filter(Boolean).join(' · '))}</small><br><small class="muted">${x.school ? esc(x.school) + ' · ' : ''}${x.bytes ? fmtBytes(x.bytes) + ' · ' : ''}${x.at ? 'saved ' + ago(new Date(x.at).toISOString()) : ''}</small></div></div>
-      <div class="row" style="margin-top:10px"><button class="btn s" data-act="opensaved" data-id="${esc(x.id)}">${ic(VIEWABLE.test(x.file_name || '') ? 'eye' : 'down', 16)} ${VIEWABLE.test(x.file_name || '') ? 'Open' : 'Open / save'}</button><button class="btn s ghost" data-act="unsave" data-id="${esc(x.id)}">${ic('trash', 16)} Remove</button></div></div>`).join('')}</div>` : `<div class="empty">${ic('book', 34)}<h3>${all().length ? 'No note matches' : 'Nothing saved yet'}</h3><p class="muted">${all().length ? 'Try another word.' : 'When you download a note, or press Save to My notes, it appears here and opens without internet.'}</p><a class="btn" href="#/notes">Find notes</a></div>`;
-  };
-  const total = all().reduce((a, x) => a + (x.bytes || 0), 0);
-  return {
-    title: 'My notes',
-    html: `<div class="hero"><small>On this device</small><h2>My notes</h2><p>${all().length} saved${total ? ' · ' + fmtBytes(total) : ''}. These open without internet.</p></div>
-    <div class="card"><input class="in" id="myq" placeholder="Search my notes" autocomplete="off"></div><div id="mylist"></div>`,
-    after() { draw(); $('#myq').addEventListener('input', debounce((e) => { window._mynotes.q = e.target.value; draw(); }, 120)); },
-  };
-});
+addRoute('/saved', async () => { Object.assign(lib, { q: '', cls: '', sub: '', term: '', ses: '', tab: 'down' }); libFresh = false; return { redirect: '/library' }; });
 
 // ----- results (student side) -----
 export const grade = (n) => (n >= 70 ? 'A' : n >= 60 ? 'B' : n >= 50 ? 'C' : n >= 45 ? 'D' : n >= 40 ? 'E' : 'F');
@@ -391,54 +429,53 @@ acts.enterschool = async (el) => {
 addRoute('/result', async () => ({ redirect: '/results' }));
 
 // ----- home -----
+const noticeSeen = () => lsGet('nseen:' + (sel ? sel.id : ''), 0);
 addRoute('/home', async () => {
   if (!sel) return needSchool();
   refreshSel();
-  const [notices, notes, posts] = await Promise.all([
-    api.from('notices').select('*').eq('school_id', sel.id).order('created_at', false).limit(5).catch(() => []),
-    api.from('notes').select('*').eq('school_id', sel.id).order('created_at', false).limit(4).catch(() => []),
-    api.from('projects').select('*').eq('school_id', sel.id).eq('hidden', false).order('created_at', false).limit(2).catch(() => []),
+  const [notices, nCount, gal, ss] = await Promise.all([
+    api.from('notices').select('id,title,created_at').eq('school_id', sel.id).order('created_at', false).limit(20).catch(() => []),
+    api.from('notes').select('id').eq('school_id', sel.id).count().catch(() => 0),
+    gallerySlideshow(sel.id).catch(() => ({ html: '', after() {} })),
+    schoolSettings(sel.id),
   ]);
-  const nCount = await api.from('notes').select('id').eq('school_id', sel.id).count().catch(() => 0);
-  const gal = await gallerySlideshow(sel.id).catch(() => ({ html: '', after() {} }));
-  const ss = await schoolSettings(sel.id);
-  const hello = me.profile ? `Hello, ${esc(me.profile.full_name.split(' ')[0])}` : 'Welcome';
+  const unread = notices.filter((n) => new Date(n.created_at).getTime() > noticeSeen()).length;
+  const savedN = Object.keys(saved()).length;
+  const sub = [sel.town, ss.motto].filter(Boolean).map(esc).join(' • ');
+  const tool = (href, icon, title, text, dot) => `<a class="hm-tool" href="${href}"><span class="hm-ti">${ic(icon, 26)}${dot ? '<i class="hm-dot"></i>' : ''}</span><b>${title}</b><small>${text}</small></a>`;
   return {
     title: sel.name, wide: true,
-    html: `<div class="student-home">
+    html: `<div class="hm-page">
       ${planBanner(sel)}
-      <header class="student-brand" aria-label="Diviro">
-        ${logoMark(76)}
-        <span>DIVIRO</span>
-      </header>
-      <section class="student-school-card" aria-label="School information">
-        ${sel.logo_path ? `<span class="student-school-logo" style="--h:${badgeHue(sel.name)}" data-logo="${esc(sel.logo_path)}">${esc(sel.name.slice(0,2).toUpperCase())}</span>` : `<span class="student-school-logo" style="--h:${badgeHue(sel.name)}">${esc(sel.name.slice(0,2).toUpperCase())}</span>`}
-        <div class="student-school-copy">
-          <h1>${esc(sel.name)}</h1>${sel.verified ? vbadge() : ''}
-          ${ss.motto ? `<p class="student-school-motto"><span>Motto:</span> ${esc(ss.motto)}</p>` : ''}
-          ${[sel.town,sel.state].filter(Boolean).length ? `<p class="student-school-detail">${ic('map-pin',15)} ${esc([sel.town,sel.state].filter(Boolean).join(', '))}</p>` : ''}
-          ${sel.phone && ss.show_contact ? `<p class="student-school-detail">${ic('phone',15)} ${esc(sel.phone)}</p>` : ''}
-        </div>
-        ${!me.user ? `<a class="student-school-change" href="#/schools">Change</a>` : ''}
+      <header class="hm-head"><span class="school-badge" style="--h:${badgeHue(sel.name)}"${sel.logo_path ? ` data-logo="${esc(sel.logo_path)}"` : ''}>${esc(initials(sel.name))}</span><div class="hm-name"><h1>${esc(sel.name)}${sel.verified ? ' ' + vbadge() : ''}</h1>${!me.user ? '<a class="hm-change" href="#/schools">Change school</a>' : ''}</div></header>
+      <section class="hm-hero" aria-label="${esc(sel.name)}"><h2>${esc(sel.name)}</h2>${sub ? `<p>${sub}</p>` : ''}</section>
+      <section class="hm-stats" aria-label="Your activity">
+        <a class="hm-stat" href="#/saved"><span class="hm-ti">${ic('file', 24)}</span><div><b>${savedN} Note${savedN === 1 ? '' : 's'}</b><small>Saved</small></div></a>
+        <a class="hm-stat" href="#/notices"><span class="hm-ti">${ic('bell', 24)}</span><div><b>${unread} Notice${unread === 1 ? '' : 's'}</b><small>Unread</small></div></a>
       </section>
-      <section class="student-highlights" aria-label="School highlights">
-        <div class="student-section-heading"><h2>School Highlights</h2><a href="#/admin/gallery" class="student-see-all" ${!isAdmin() ? 'hidden' : ''}>Manage ›</a></div>
-        ${gal.html || '<div class="school-highlights-empty">School pictures will appear here when the school adds them.</div>'}
+      <div class="hm-sec"><h2>Tools</h2><a href="#/tools">View all ›</a></div>
+      <section class="hm-tools" aria-label="Tools">
+        ${tool('#/notes', 'lib', 'Library', `School notes • ${nCount}`)}
+        ${tool('#/tools/notes', 'notebook', 'Notebook', 'My personal notepad')}
+        ${tool('#/tools/calc', 'calc', 'Calculator', 'Quick calculations')}
+        ${tool('#/showcase', 'star', 'Showcase', 'Projects &amp; achievements')}
+        ${tool('#/results', 'chart', 'Results', 'Grades &amp; reports')}
+        ${tool('#/notices', 'bell', 'Notices', unread ? `${unread} new notice${unread === 1 ? '' : 's'}` : 'No new notices', unread)}
       </section>
-      <section class="student-feature-grid" aria-label="School resources">
-        <a class="student-feature" href="#/notes"><span class="student-feature-icon">${ic('book',34)}</span><b>Notes</b></a>
-        <a class="student-feature" href="#/library"><span class="student-feature-icon">${ic('lib',34)}</span><b>Library</b></a>
-        <a class="student-feature" href="#/showcase"><span class="student-feature-icon">${ic('grid',34)}</span><b>Showcase</b></a>
-        <a class="student-feature" href="#/results"><span class="student-feature-icon">${ic('chart',34)}</span><b>Results</b></a>
-      </section>
-      <section class="student-home-details" aria-label="School updates">
-        <div class="student-mini-stats"><div><b>${nCount}</b><span>Notes</span></div><div><b>${notices.length}</b><span>Notices</span></div>${ss.session || ss.term ? `<div><b>${esc((ss.term || '').replace(' term',''))}</b><span>${esc(ss.session || 'Current term')}</span></div>` : ''}</div>
-        ${notices.length ? `<div class="student-section-heading"><h2>Notices</h2></div><div class="card">${notices.map((n) => `<div class="li" style="align-items:flex-start"><span class="ava">${ic('bell',18)}</span><div class="grow"><b>${esc(n.title)}</b><br><small class="muted">${ago(n.created_at)}</small>${n.body ? `<p class="small" style="margin:6px 0 0;white-space:pre-wrap">${esc(n.body)}</p>` : ''}${n.image_path ? `<img class="pimg" data-path="${esc(n.image_path)}" alt="" style="margin-top:8px;border-radius:12px">` : ''}</div></div>`).join('')}</div>` : ''}
-        ${notes.length ? `<div class="student-section-heading"><h2>Latest notes</h2><a href="#/notes" class="student-see-all">See all ›</a></div><div class="grid">${notes.map((n) => noteRow(n)).join('')}</div>` : ''}
-        ${posts.length ? `<div class="student-section-heading"><h2>From the Showcase</h2><a href="#/showcase" class="student-see-all">See all ›</a></div><div class="grid">${posts.map((p) => postCard(p, false)).join('')}</div>` : ''}
-        ${(() => { const sv = Object.values(saved()).sort((x, y) => (y.at || 0) - (x.at || 0)); return `<div class="student-section-heading"><h2>My notes</h2>${sv.length ? '<a href="#/saved" class="student-see-all">See all ›</a>' : ''}</div>` + (sv.length ? `<div class="card">${sv.slice(0, 3).map((x) => `<div class="li"><span class="ava">${ic('wifi', 18)}</span><div class="grow"><b>${esc(x.title)}</b><br><small class="muted">${esc(x.subject || '')}${x.class_level ? ' · ' + esc(x.class_level) : ''}</small></div><button class="btn s" data-act="opensaved" data-id="${esc(x.id)}">Open</button></div>`).join('')}</div>` : `<div class="card"><p class="muted small" style="margin:0">Every note you download or save is kept here. It opens even without internet.</p></div>`); })()}
-      </section>
+      ${gal.html ? `<div class="hm-sec"><h2>School Highlights</h2>${isAdmin() ? '<a href="#/admin/gallery">Manage ›</a>' : ''}</div><section class="student-highlights">${gal.html}</section>` : isAdmin() ? '<a class="hm-add" href="#/admin/gallery">' + ic('cam', 20) + '<span>Add pictures to your school highlights</span>' + ic('arrow', 16) + '</a>' : ''}
     </div>`,
-    after() { loadPostImages(); gal.after(); hydrateLogos(); },
+    after() { gal.after(); hydrateLogos(); },
+  };
+});
+addRoute('/notices', async () => {
+  if (!sel) return needSchool();
+  const list = await api.from('notices').select('*').eq('school_id', sel.id).order('created_at', false).limit(50).catch(() => []);
+  const seen = noticeSeen();
+  lsSet('nseen:' + sel.id, Date.now());
+  return {
+    title: 'Notices', wide: true,
+    html: `<div class="hm-page"><a class="small" href="#/home">← Home</a><div class="hm-sec"><h2>Notices</h2><span class="muted small">${list.length} notice${list.length === 1 ? '' : 's'}</span></div>
+      ${list.length ? `<div class="grid">${list.map((n) => `<div class="card"><div class="row" style="align-items:flex-start"><span class="ava">${ic('bell', 18)}</span><div class="grow" style="min-width:0"><b>${esc(n.title)}</b>${new Date(n.created_at).getTime() > seen ? ' <span class="pill ok">New</span>' : ''}<br><small class="muted">${ago(n.created_at)}</small>${n.body ? `<p class="small" style="margin:8px 0 0;white-space:pre-wrap">${esc(n.body)}</p>` : ''}${n.image_path ? `<img class="pimg" data-path="${esc(n.image_path)}" alt="" style="margin-top:10px;border-radius:12px;max-width:100%">` : ''}</div></div></div>`).join('')}</div>` : `<div class="empty">${ic('bell', 34)}<h3>No notices yet</h3><p class="muted">When your school posts a notice, it appears here.</p></div>`}</div>`,
+    after() { loadPostImages(); },
   };
 });

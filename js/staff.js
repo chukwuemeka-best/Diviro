@@ -51,8 +51,8 @@ forms.upnote = async (f, d) => {
   const up = await api.uploadFile(file, { school_id: sel.id, kind: 'note', onProgress: (p) => { bar.firstElementChild.style.width = Math.round(p * 100) + '%'; } });
   await api.from('notes').insert({ school_id: sel.id, author_id: me.user.id, author_name: me.profile.full_name, title: d.title.trim(), class_level: d.cls, subject: d.subject.trim(), term: d.term, session: d.session, description: d.desc.trim(), file_path: up.path, file_name: up.name, file_bytes: up.bytes });
   let msg = 'Note uploaded';
-  if (f.elements.tell && f.elements.tell.checked) { try { await sendPush('New note: ' + d.title.trim().slice(0, 60), d.cls + ' · ' + d.subject.trim(), '#/notes'); } catch (_) { /* notification is optional */ } }
-  toast(msg); go(isAdmin() ? '/notes' : '/mine');
+  if (f.elements.tell && f.elements.tell.checked) { try { await sendPush('New note: ' + d.title.trim().slice(0, 60), d.cls + ' · ' + d.subject.trim(), '#/library'); } catch (_) { /* notification is optional */ } }
+  toast(msg); go(isAdmin() ? '/library' : '/mine');
 };
 
 // ----- admin dashboard -----
@@ -69,7 +69,7 @@ addRoute('/admin', async () => {
     <div class="stats"><div class="stat"><b>${nN}</b><small>Notes</small></div><div class="stat"><b>${teachers}</b><small>Teachers</small></div><div class="stat"><b>${nS}</b><small>Students with results</small></div><div class="stat"><b>${sets}</b><small>Result sets</small></div></div>
     <div class="card"><h4>Storage</h4>${meter(u)}<p><a href="#/admin/plan">Plan and storage →</a></p></div>
     ${flagged ? `<div class="banner warn">${ic('flag')}<div><b>${flagged}</b> Showcase post${flagged === 1 ? ' was' : 's were'} reported. <a href="#/admin/showcase">Review</a></div></div>` : ''}
-    <div class="tiles"><a class="tile" href="#/admin/results">${ic('chart', 22)}Publish results</a><a class="tile" href="#/upload">${ic('up', 22)}Upload note</a><a class="tile" href="#/admin/notices">${ic('bell', 22)}Post notice</a><a class="tile" href="#/admin/gallery">${ic('cam', 22)}School pictures</a><a class="tile" href="#/library">School Library</a><a class="tile" href="#/admin/settings">${ic('gear', 22)}Settings</a><a class="tile" href="#/admin/team">${ic('users', 22)}Teachers</a><a class="tile" href="#/admin/website">${ic('link', 22)}Website & Public Links</a><a class="tile" href="#/admin/showcase">${ic('grid', 22)}Showcase</a><a class="tile" href="#/admin/analytics">${ic("chart", 22)}Analytics</a><a class="tile" href="#/admin/plan">${ic('cash', 22)}Plan</a></div>
+    <div class="tiles"><a class="tile" href="#/admin/results">${ic('chart', 22)}Publish results</a><a class="tile" href="#/upload">${ic('up', 22)}Upload note</a><a class="tile" href="#/admin/notices">${ic('bell', 22)}Post notice</a><a class="tile" href="#/admin/gallery">${ic('cam', 22)}School pictures</a><a class="tile" href="#/books">School Books</a><a class="tile" href="#/admin/settings">${ic('gear', 22)}Settings</a><a class="tile" href="#/admin/team">${ic('users', 22)}Teachers</a><a class="tile" href="#/admin/website">${ic('link', 22)}Website & Public Links</a><a class="tile" href="#/admin/showcase">${ic('grid', 22)}Showcase</a><a class="tile" href="#/admin/analytics">${ic("chart", 22)}Analytics</a><a class="tile" href="#/admin/plan">${ic('cash', 22)}Plan</a></div>
     <div class="card"><h4>Share with your students</h4><p class="muted small">Students open this link, then read notes without an account.</p><div class="row"><input class="in grow" readonly value="${esc(location.origin + location.pathname + '#/s/' + sel.code)}" id="sl"><button class="btn s" data-act="copyel" data-el="sl">Copy</button></div></div>`,
   };
 }, { need: 'admin' });

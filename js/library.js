@@ -41,11 +41,11 @@ function schoolItemRow(item) {
   const label = item.kind || 'Document';
   return `<div class="li" style="align-items:center"><span class="ava">${ic('file-text',19)}</span><span class="grow" style="min-width:0"><b>${esc(item.title)}</b><br><small class="muted">${esc(label)} · ${item.file_bytes ? Math.max(1,Math.round(item.file_bytes/1024))+' KB · ' : ''}${new Date(item.created_at).toLocaleDateString()}</small></span>${href ? `<a class="btn s" href="${esc(href)}" target="_blank" rel="noopener noreferrer">Open</a>` : item.file_path ? `<button class="btn s" data-act="schoollibopen" data-path="${esc(item.file_path)}">Open</button>` : ''}${isStaff() && (me.profile?.role === 'admin' || item.created_by === me.user?.id) ? `<button class="btn s ghost" data-act="schoollibdelete" data-id="${esc(item.id)}">${ic('trash',15)}</button>` : ''}</div>`;
 }
-addRoute('/library', async () => {
+addRoute('/books', async () => {
   const schoolItems = sel ? await api.from('library_items').select('*').eq('school_id', sel.id).order('created_at', false).limit(300).catch(() => []) : [];
   return {
-    title: 'Library', wide: true,
-    html: `<div class="hero"><small>${sel ? esc(sel.name) : 'DIVIRO'}</small><h2>Library</h2><p>Books and learning resources.</p></div>
+    title: 'Books', wide: true,
+    html: `<div class="hero"><small>${sel ? esc(sel.name) : 'DIVIRO'}</small><h2>Books</h2><p>Books and learning resources.</p></div>
     ${sel ? `<section class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0">School Library</h3><small class="muted">Resources shared by your school</small></div>${isStaff() ? `<button class="btn s" data-act="schoollibform">${ic('plus',16)} Add resource</button>` : ''}</div>
       <div id="school-library-list" style="margin-top:8px">${schoolItems.length ? schoolItems.map(schoolItemRow).join('') : `<div class="empty">${ic('library',28)}<h3>No school resources yet</h3><p class="muted">${isStaff() ? 'Add books and learning materials for your students.' : 'Your school has not added any resources yet.'}</p></div>`}</div></section>` : ''}
     <section class="card"><h3 style="margin:0 0 4px">Public Books</h3><p class="muted small" style="margin:0 0 12px">Search free books that open directly online.</p>

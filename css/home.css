@@ -1,0 +1,35 @@
+/* Home: school header, banner, quick stats and tools (mockup layout) */
+.hm-page{--hp:#4B0FA0;--hk:#17133A;--hm:#5B5877;max-width:760px;margin:0 auto;padding:max(10px,env(safe-area-inset-top,0px)) 0 28px}
+.app:has(.hm-page) .top{display:none}
+.app:has(.hm-page) .view{padding-top:0}
+.hm-head{display:flex;align-items:center;gap:12px;margin:4px 0 16px}
+.hm-head .school-badge{width:62px;height:62px;font-size:1.15rem;flex:none}
+.hm-name{min-width:0;flex:1}
+.hm-name h1{margin:0;font-size:1.28rem;line-height:1.2;font-weight:800;color:var(--hk);overflow-wrap:break-word}
+.hm-name h1 .vbadge{vertical-align:middle;margin-left:4px}
+.hm-change{font-size:.82rem;color:var(--hp);font-weight:700;text-decoration:none}
+.hm-hero{position:relative;overflow:hidden;border-radius:24px;min-height:190px;padding:26px 22px;display:flex;flex-direction:column;justify-content:center;gap:8px;color:#fff;background:linear-gradient(135deg,#3A0A86 0%,#55139F 55%,#2D0768 100%);box-shadow:0 18px 34px -18px rgba(58,10,134,.7)}
+.hm-hero:before,.hm-hero:after{content:"";position:absolute;border-radius:28px;background:rgba(255,255,255,.07);transform:rotate(24deg)}
+.hm-hero:before{width:170px;height:170px;right:-40px;top:-50px}
+.hm-hero:after{width:130px;height:130px;right:46px;bottom:-62px;background:rgba(255,255,255,.05)}
+.hm-hero h2{position:relative;margin:0;font-size:clamp(1.45rem,6vw,2rem);line-height:1.15;font-weight:800;color:#fff;overflow-wrap:break-word}
+.hm-hero p{position:relative;margin:0;font-size:1rem;color:rgba(255,255,255,.85)}
+.hm-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0 22px}
+.hm-stat{display:flex;align-items:center;gap:12px;padding:14px;border-radius:18px;background:#fff;color:var(--hk);text-decoration:none;box-shadow:0 8px 22px -12px rgba(40,20,90,.28),0 0 0 1px #EEECF3}
+.hm-stat b{display:block;font-size:1.12rem;font-weight:800}
+.hm-stat small{color:var(--hm);font-size:.9rem}
+.hm-ti{position:relative;flex:none;width:46px;height:46px;border-radius:14px;background:#E4D9FA;color:var(--hp);display:grid;place-items:center}
+.hm-dot{position:absolute;top:-3px;right:-3px;width:12px;height:12px;border-radius:50%;background:#FD6A1B;border:2px solid #fff}
+.hm-sec{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 2px 12px}
+.hm-sec h2{margin:0;font-size:1.4rem;font-weight:800;color:var(--hk)}
+.hm-sec a{color:var(--hp);font-weight:700;text-decoration:none}
+.hm-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:24px}
+.hm-tool{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 10px;padding:16px 12px;min-height:112px;border-radius:20px;background:#fff;color:var(--hk);text-decoration:none;box-shadow:0 10px 24px -14px rgba(40,20,90,.3),0 0 0 1px #EEECF3;transition:transform .15s}
+.hm-tool:active{transform:scale(.985)}
+.hm-tool b{font-size:1.02rem;font-weight:800;line-height:1.15}
+.hm-tool small{grid-column:1/-1;text-align:center;color:var(--hm);font-size:.88rem;line-height:1.25}
+.hm-tool .hm-ti{width:44px;height:44px}
+.hm-add{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:#F5F2FB;color:var(--hk);text-decoration:none}
+.hm-add span{flex:1;font-weight:600}.hm-add .ic{color:var(--hp)}
+@media(hover:hover) and (pointer:fine){.hm-tool:hover{transform:translateY(-3px)}}
+@media(max-width:340px){.hm-tools,.hm-stats{grid-template-columns:1fr}}

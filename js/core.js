@@ -56,9 +56,9 @@ export function addRoute(pattern, handler, opts = {}) {
 let navId = 0; let lastPath = null;
 try { history.scrollRestoration = 'manual'; } catch (_) { /* ignore */ }
 const NAV = {
-  student: [['/home', 'Home', 'home', ['/home', '/notes', '/note/', '/saved', '/results', '/result']], ['/library', 'Library', 'lib', ['/library']], ['/showcase', 'Showcase', 'grid', ['/showcase']], ['/account', 'Account', 'user', ['/account']]],
-  teacher: [['/mine', 'My notes', 'file', ['/mine']], ['/upload', 'Upload', 'up', ['/upload']], ['/notes', 'All notes', 'book', ['/notes', '/note/']], ['/library', 'Library', 'lib', ['/library']], ['/showcase', 'Showcase', 'grid', ['/showcase']]],
-  admin: [['/admin', 'Dashboard', 'home', ['/admin$']], ['/admin/results', 'Results', 'chart', ['/admin/results']], ['/admin/notices', 'Notices', 'bell', ['/admin/notices']], ['/admin/showcase', 'Showcase', 'grid', ['/admin/showcase']], ['/admin/plan', 'Plan', 'cash', ['/admin/plan']], ['/admin/team', 'Team', 'users', ['/admin/team']], ['/admin/website', 'Website & Public Links', 'link', ['/admin/website']], ['/notes', 'Notes', 'book', ['/notes', '/note/']], ['/library', 'Library', 'lib', ['/library']], ['/admin/store', 'Store', 'cash', ['/admin/store']], ['/admin/gallery', 'Pictures', 'cam', ['/admin/gallery']]],
+  student: [['/home', 'Home', 'home', ['/home', '/results', '/result', '/notices', '/tools']], ['/library', 'Library', 'lib', ['/library', '/notes', '/note/', '/saved', '/books']], ['/showcase', 'Showcase', 'grid', ['/showcase']], ['/account', 'Account', 'user', ['/account']]],
+  teacher: [['/mine', 'My notes', 'file', ['/mine']], ['/upload', 'Upload', 'up', ['/upload']], ['/library', 'Library', 'lib', ['/library', '/notes', '/note/', '/saved', '/books']], ['/showcase', 'Showcase', 'grid', ['/showcase']]],
+  admin: [['/admin', 'Dashboard', 'home', ['/admin$']], ['/admin/results', 'Results', 'chart', ['/admin/results']], ['/admin/notices', 'Notices', 'bell', ['/admin/notices']], ['/admin/showcase', 'Showcase', 'grid', ['/admin/showcase']], ['/admin/plan', 'Plan', 'cash', ['/admin/plan']], ['/admin/team', 'Team', 'users', ['/admin/team']], ['/admin/website', 'Website & Public Links', 'link', ['/admin/website']], ['/library', 'Library', 'lib', ['/library', '/notes', '/note/', '/saved', '/books']], ['/admin/store', 'Store', 'cash', ['/admin/store']], ['/admin/gallery', 'Pictures', 'cam', ['/admin/gallery']]],
   owner: [['/owner', 'Console', 'home', ['/owner$']], ['/owner/schools', 'Schools', 'layers', ['/owner/schools', '/owner/school/']], ['/owner/requests', 'Requests', 'bell', ['/owner/requests']], ['/owner/alerts', 'Alerts', 'alert', ['/owner/alerts']], ['/owner/payments', 'Payments', 'cash', ['/owner/payments']], ['/owner/library', 'Library', 'lib', ['/owner/library']], ['/owner/products', 'Store', 'cash', ['/owner/products', '/owner/groups', '/owner/ratings']], ['/owner/referrals', 'Referrals', 'users', ['/owner/referrals']], ['/owner/ai', 'AI', 'spk', ['/owner/ai']], ['/owner/team', 'Team', 'user', ['/owner/team']], ['/owner/audit', 'Activity', 'clock', ['/owner/audit']], ['/owner/analytics', 'Users', 'users', ['/owner/analytics']], ['/owner/settings', 'Settings', 'shield', ['/owner/settings']]],
 };
 const WORKER_OK = ['/owner', '/owner/schools', '/owner/requests', '/owner/alerts', '/owner/library', '/owner/audit'];
@@ -81,7 +81,7 @@ export function shell(v, path) {
   <main id="view" class="view${v.wide ? ' wide' : ''}">${v.html}</main></div><nav class="bottom" aria-label="Main">${bottom}</nav></div>`;
 }
 
-const LIVE = /^\/(home|notes|library|showcase|mine|admin|admin\/notices|admin\/showcase|admin\/results|owner|owner\/schools|owner\/alerts|owner\/requests)$/;
+const LIVE = /^\/(home|notes|library|books|notices|showcase|mine|admin|admin\/notices|admin\/showcase|admin\/results|owner|owner\/schools|owner\/alerts|owner\/requests)$/;
 let busy = 0; let lastSig = '';
 export async function route(arg) {
   const soft = arg === 'soft';
@@ -113,7 +113,7 @@ async function doRoute(soft) {
     }
   }
   if (!o.full && !sel && o.needSchool !== false && !['/account'].includes(path)) { /* pages that need a school handle it themselves */ }
-  if (!o.full && gateFn && sel && /^\/(home|notes|note\/.*|library|showcase)$/.test(path)) {
+  if (!o.full && gateFn && sel && /^\/(home|notes|note\/.*|library|books|saved|notices|showcase)$/.test(path)) {
     const g = await gateFn(); if (my !== navId) return;
     if (g) { root.innerHTML = shell(g, path); root.dataset.shell = '1'; if (g.after) { try { g.after(); } catch (e) { console.error(e); } } return; }
   }
