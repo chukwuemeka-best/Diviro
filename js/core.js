@@ -1,6 +1,6 @@
 // The app's spine: who is signed in, which school is chosen, the router, and the page frame.
 import * as api from './api.js';
-import { $, esc, ic, logoMark, lsGet, lsSet, toast, closeSheet, initials, myAvatar } from './ui.js';
+import { $, esc, ic, logoMark, lsGet, lsSet, toast, closeSheet, initials, myAvatar, cacheAvatarUrl } from './ui.js';
 
 export const me = { user: null, profile: null, school: null, owner: false, worker: false, loaded: false };
 export let sel = null; // the school a visitor is reading (a member's own school once signed in)
