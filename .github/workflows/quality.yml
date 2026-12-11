@@ -1,0 +1,33 @@
+name: Diviro quality gates
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Server, unit and Chromium UI tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Chromium and Playwright
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Test server functions
+        run: node --experimental-strip-types tests/functions.test.mjs
+      - name: Test notes writer and calculator
+        run: node tests/tools.test.mjs
+      - name: Test every screen on phone and laptop
+        run: node tests/ui.test.mjs
