@@ -4,9 +4,9 @@ import * as api from './api.js';
 import { CFG } from './config.js';
 import { route, sel } from './core.js';
 
-const TABLES = ['notes', 'notices', 'projects', 'library_items', 'project_comments', 'result_sets'];
+const TABLES = ['notes', 'notices', 'projects', 'library_items', 'project_comments', 'result_sets', 'community_channels', 'community_messages'];
 let ws = null, hb = null, retry = 0, forSchool = null, refN = 0, timer = null;
-const refresh = () => { clearTimeout(timer); timer = setTimeout(() => route('soft'), 500); };
+const refresh = () => { clearTimeout(timer); timer = setTimeout(() => { window.dispatchEvent(new Event('diviro:live')); route('soft'); }, 350); };
 
 function open() {
   const sid = sel ? sel.id : null; forSchool = sid;

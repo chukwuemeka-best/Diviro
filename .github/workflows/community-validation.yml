@@ -1,0 +1,31 @@
+name: Community validation
+on:
+  pull_request:
+    paths:
+      - 'js/community.js'
+      - 'js/core.js'
+      - 'js/staff.js'
+      - 'js/main.js'
+      - 'js/live.js'
+      - 'supabase/migrations/**'
+      - '.github/workflows/community-validation.yml'
+  push:
+    branches:
+      - main
+      - feature/community-communication
+jobs:
+  javascript-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check changed JavaScript modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in js/community.js js/core.js js/staff.js js/main.js js/live.js; do
+            cp "$file" /tmp/diviro-check.mjs
+            node --check /tmp/diviro-check.mjs
+          done

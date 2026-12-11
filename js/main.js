@@ -8,6 +8,7 @@ import './school-analytics.js';
 import './library.js';
 import './staff.js';
 import './school-website.js';
+import './community.js';
 import './results-admin.js';
 import './owner.js';
 import './owner-analytics.js';
