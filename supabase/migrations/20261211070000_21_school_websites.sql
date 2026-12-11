@@ -86,3 +86,9 @@ language sql stable security definer set search_path = '' as $$
 $$;
 grant execute on function public.check_upload(uuid,text,bigint) to authenticated;
 grant execute on function public.file_access(text) to anon, authenticated;
+
+-- Explicit Data API privileges; RLS above remains the row-level boundary.
+grant select, insert, update, delete on public.school_websites to authenticated;
+grant select, insert, update, delete on public.school_website_files to authenticated;
+grant select on public.school_public_links to anon, authenticated;
+grant insert, update, delete on public.school_public_links to authenticated;
