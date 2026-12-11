@@ -177,7 +177,7 @@ forms.regschool = async (f, d) => {
 // ----- account -----
 const mySchoolsHtml = (mine) => {
   if (me.profile && me.profile.role === 'student') return '';
-  if (!me.profile || me.profile.role === 'student') return '';
+  if (!me.profile) return '';
   const cur = me.profile.school_id;
   return `<div class="sec">My schools</div><div class="card">${(mine || []).map((m) => `<div class="li"><span class="ava">${esc(((m.schools && m.schools.name) || '?').slice(0, 2).toUpperCase())}</span><span class="grow"><b>${esc(m.schools ? m.schools.name : 'School')}</b><br><small class="muted">${esc(m.role)}</small></span>${m.school_id === cur ? '<span class="pill ok">Open now</span>' : `<button class="btn s" data-act="switchschool" data-id="${esc(m.school_id)}">Open</button>`}</div>`).join('') || '<p class="muted small">Your school will show here.</p>'}
   <form data-form="joinanother" style="margin-top:12px"><b>Teach at another school?</b><p class="muted small" style="margin:4px 0 8px">Type its short name and its teacher password.</p>${fld('School short name', 'code', { attrs: 'autocapitalize="off" autocomplete="off"' })}${fld('Teacher password', 'invite', { attrs: 'autocomplete="off"' })}<button class="btn s" type="submit">Add this school</button></form></div>`;
