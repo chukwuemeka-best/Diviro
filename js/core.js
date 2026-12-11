@@ -74,8 +74,8 @@ export function shell(v, path) {
   const meta = (me.user && me.user.user_metadata) || {};
   const name = me.profile ? me.profile.full_name : (meta.full_name || meta.name || (me.user && me.user.email ? me.user.email.split('@')[0] : ''));
   const acct = me.user ? `<a class="iconbtn" href="#/account" aria-label="My account">${myAvatar(name || 'Account', 40, me.user.id)}</a>` : `<a class="iconbtn" href="#/signin" aria-label="Sign in">${ic('user', 20)}</a>`;
-  const returnHome = me.owner || me.worker ? ['/owner', 'Console'] : me.profile && me.profile.role === 'admin' ? ['/admin', 'School'] : me.profile && me.profile.role === 'teacher' ? ['/mine', 'My notes'] : ['/home', 'Home'];
-  const accountReturn = path === '/account' && me.user ? `<a class="topreturn" href="#${returnHome[0]}">${esc(returnHome[1])}</a>` : '';
+  const returnHome = me.owner || me.worker ? ['/owner', 'Back to Console'] : me.profile && me.profile.role === 'admin' ? ['/admin', 'Back to School'] : me.profile && me.profile.role === 'teacher' ? ['/mine', 'Back to My Notes'] : ['/home', 'Back to Home'];
+  const accountReturn = path === '/account' && me.user ? `<a class="topreturn" href="#${returnHome[0]}" aria-label="${esc(returnHome[1])}">${esc(returnHome[1])}</a>` : '';
   const extra = [];
   if ((me.owner || me.worker) && !path.startsWith('/owner')) extra.push(`<a class="nv" href="#/owner">${ic('shield', 20)}<span>DIVIRO console</span></a>`);
   if (me.profile && me.profile.role === 'admin' && path.startsWith('/owner')) extra.push(`<a class="nv" href="#/admin">${ic('home', 20)}<span>My school</span></a>`);
