@@ -62,6 +62,8 @@ addRoute('/admin/website', async () => {
         const status = $('#webuploadstatus');
         try {
           const type = allowed(f);
+          const total = await api.from('school_website_files').select('id').eq('school_id', sel.id).count();
+          if (total >= 20) throw new Error('You can store up to 20 website source files.');
           status.textContent = 'Uploading ' + f.name + '…';
           const up = await api.uploadFile(f, { school_id: sel.id, kind: 'website' });
           await api.from('school_website_files').insert({ school_id: sel.id, file_path: up.path, file_name: up.name, file_bytes: up.bytes, mime_type: f.type || 'text/plain', asset_type: type });
