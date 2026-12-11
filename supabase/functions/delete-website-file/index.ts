@@ -16,7 +16,7 @@ export async function handle(req: Request, env: Record<string, string | undefine
     const b = await req.json();
     const path = String(b.path || '');
     if (!PATH.test(path) || path.includes('..')) return j(400, { error: 'Bad file path' });
-    const check = await f(`${env.SUPABASE_URL}/rest/v1/rpc/file_access`, {
+    const check = await f(`${env.SUPABASE_URL}/rest/v1/rpc/website_file_access`, {
       method: 'POST',
       headers: { apikey: env.SUPABASE_ANON_KEY || '', Authorization: auth, 'x-school-key': req.headers.get('x-school-key') || '', 'Content-Type': 'application/json' },
       body: JSON.stringify({ p_path: path }),
