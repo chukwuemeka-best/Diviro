@@ -36,7 +36,7 @@ grant select on public.community_messages to authenticated;
 create or replace function app.can_access_community(p_school uuid,p_audience text)
 returns boolean language sql stable security definer set search_path=''
 as $$
- select coalesce((select app.uid_school()=p_school and app.uid_role() in ('admin','teacher','student')
+ select coalesce(app.uid_school()=p_school and app.uid_role() in ('admin','teacher','student')
   and (p_audience='all' or (p_audience='students' and app.uid_role()='student')
   or (p_audience='teachers' and app.uid_role() in ('teacher','admin'))),false)
 $$;
