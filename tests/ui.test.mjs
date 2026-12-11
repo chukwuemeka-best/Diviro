@@ -83,7 +83,7 @@ for (const { p, w } of [{ p: phone.p, w: 'phone' }, { p: desk.p, w: 'laptop' }])
 role = 'admin';
 for (const { p, w } of [{ p: phone.p, w: 'phone' }, { p: desk.p, w: 'laptop' }]) {
   await p.goto('http://localhost:8099/'); await p.evaluate((u) => localStorage.setItem('diviro.session', JSON.stringify({ access_token: 'a', refresh_token: 'r', expires_at: Math.floor(Date.now() / 1000) + 3000, user: u })), U); await p.reload(); await p.waitForTimeout(700);
-  await seeAll(p, w + ' admin', ['/admin', '/admin/results', '/admin/results/new', '/admin/notices', '/admin/showcase', '/admin/team', '/admin/plan', '/admin/settings', '/admin/store', '/admin/gallery', '/upload', '/notes', '/account']);
+  await seeAll(p, w + ' admin', ['/admin', '/admin/results', '/admin/results/new', '/admin/notices', '/admin/showcase', '/admin/team', '/admin/website', '/admin/plan', '/admin/settings', '/admin/store', '/admin/gallery', '/upload', '/notes', '/account']);
 }
 { const p = desk.p; await p.goto('http://localhost:8099/#/admin/results/new'); await p.waitForTimeout(500);
   await p.fill('[name=data]', 'Name\tClass\tMaths\tEnglish\nAda Obi\tJSS 1\t78\t65\nBayo Ade\tJSS 1\t101\t50'); await p.click('button[type=submit]'); await p.waitForTimeout(400);

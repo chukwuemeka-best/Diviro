@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import { presign } from '../supabase/functions/upload-url/s3.ts';
 import { handle as upload } from '../supabase/functions/upload-url/index.ts';
 import { handle as fileUrl } from '../supabase/functions/file-url/index.ts';
+import { handle as deleteWebsiteFile } from '../supabase/functions/delete-website-file/index.ts';
 import { handle as init, PRICE } from '../supabase/functions/paystack-init/index.ts';
 import { handle as hook } from '../supabase/functions/paystack-webhook/index.ts';
 
@@ -30,6 +31,7 @@ r = await upload(req({ school_id: SCHOOL, kind: 'note', filename: 'a.pdf', size:
 j = await r.json(); ok('upload: database refusal shown plainly', r.status === 403 && j.error === 'this school has no storage left', JSON.stringify(j));
 r = await upload(req({ school_id: SCHOOL, kind: 'note', filename: 'a', size: 10 }, null), env, dbOk); ok('upload: needs sign-in', r.status === 401);
 r = await upload(req({ school_id: SCHOOL, kind: 'gallery', filename: 'a.jpg', size: 10 }), env, dbOk); ok('upload: gallery kind accepted', r.status === 200);
+r = await upload(req({ school_id: SCHOOL, kind: 'website', filename: 'index.html', size: 100 }), env, dbOk); ok('upload: website source kind accepted', r.status === 200);
 r = await upload(req({ school_id: SCHOOL, kind: 'virus', filename: 'a', size: 10 }), env, dbOk); ok('upload: unknown kind rejected', r.status === 400);
 r = await upload(req({ school_id: 'not-a-uuid', kind: 'note', filename: 'a', size: 10 }), env, dbOk); ok('upload: bad school id rejected', r.status === 400);
 r = await upload(req({ school_id: SCHOOL, kind: 'note', filename: 'a', size: 0 }), env, dbOk); ok('upload: empty file rejected', r.status === 400);
@@ -62,6 +64,31 @@ ok('file-url (Supabase Storage): download adds name', j.url.includes('&download=
 r = await fileUrl(req({ path: SB }, 'Bearer anon'), sbEnv, async () => res(false)); ok('file-url (Supabase Storage): not allowed -> 404', r.status === 404);
 r = await fileUrl(req({ path: P }, 'Bearer anon'), sbEnv, async () => res(true)); ok('file-url: old-style path without Backblaze says not set up', r.status === 503);
 r = await fileUrl(req({ path: 's/' + SCHOOL + '/../../secret' }, 'Bearer anon'), env, async () => res(true)); ok('file-url: path tricks rejected', r.status === 400);
+
+// 3b. delete-website-file: deletion is limited to website assets owned by the school admin.
+const WP = 's/' + SCHOOL + '/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/index.html';
+let deleteCalls = [];
+r = await deleteWebsiteFile(req({ path: WP }), env, async (url, o) => {
+  deleteCalls.push([String(url), o && o.method]);
+  if (String(url).includes('/rpc/website_file_access')) return res(true);
+  return new Response(null, { status: 204 });
+});
+ok('website delete: admin-owned B2 file removed', r.status === 200 && deleteCalls.length === 2 && deleteCalls[0][0].includes('website_file_access') && deleteCalls[1][1] === 'DELETE');
+deleteCalls = [];
+r = await deleteWebsiteFile(req({ path: WP }), env, async (url, o) => {
+  deleteCalls.push(String(url));
+  return res(false);
+});
+ok('website delete: refuses files not owned by website manager', r.status === 404 && deleteCalls.length === 1);
+deleteCalls = [];
+r = await deleteWebsiteFile(req({ path: 'sb/' + WP }), sbEnv, async (url, o) => {
+  deleteCalls.push([String(url), o && o.method]);
+  if (String(url).includes('/rpc/website_file_access')) return res(true);
+  return new Response(null, { status: 204 });
+});
+ok('website delete: Supabase Storage object removed', r.status === 200 && deleteCalls[1][0].includes('/storage/v1/object/diviro-files/sb/') && deleteCalls[1][1] === 'DELETE');
+r = await deleteWebsiteFile(req({ path: 's/' + SCHOOL + '/../private' }), env, async () => res(true));
+ok('website delete: path traversal rejected', r.status === 400);
 
 // 4. paystack-init
 const admin = { id: 'u1', email: 'a@b.test' };
