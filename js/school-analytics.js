@@ -9,7 +9,13 @@ addRoute('/admin/analytics', async () => {
   if (!sel) return { title: 'School analytics', html: '<div class="empty">Choose a school first.</div>' };
   const notes = await api.from('notes').select('id').eq('school_id', sel.id).limit(1000);
   const since = new Date(); since.setDate(since.getDate() - 31);
-  const rows = await api.from('note_stats').select('note_id,day,views').gte('day', dayKey(since)).limit(10000);
+  // The API query builder supports gt(), not gte(). Query from the day before
+  // the reporting window so the first day is included, and restrict stats to
+  // notes belonging to this school.
+  const beforeSince = new Date(since); beforeSince.setDate(beforeSince.getDate() - 1);
+  const rows = notes.length
+    ? await api.from('note_stats').select('note_id,day,views').in('note_id', notes.map((n) => n.id)).gt('day', dayKey(beforeSince)).limit(10000)
+    : [];
   const now = new Date();
   const week = new Date(); week.setDate(now.getDate() - 7);
   const month = new Date(); month.setDate(now.getDate() - 30);
