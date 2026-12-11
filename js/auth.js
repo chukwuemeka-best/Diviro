@@ -159,7 +159,7 @@ addRoute('/account', async () => {
   const p = me.profile;
   const meta = (me.user && me.user.user_metadata) || {};
   const displayName = (p && p.full_name) || meta.full_name || meta.name || (me.user.email ? me.user.email.split('@')[0] : 'Account');
-  const avatarPath = (p && p.avatar_path) || ((me.owner || me.worker) && meta.avatar_path) || null;
+  const avatarPath = (p && p.avatar_path) || (me.owner && meta.avatar_path) || null;
   const returnHome = me.owner || me.worker ? ['/owner', 'Back to Console'] : p && p.role === 'admin' ? ['/admin', 'Back to School'] : p && p.role === 'teacher' ? ['/mine', 'Back to My Notes'] : ['/home', 'Back to Home'];
   const backToWorkspace = `<a class="btn block account-workspace-return" href="#${returnHome[0]}">${ic('arrow-left', 16)} ${esc(returnHome[1])}</a>`;
   return {
@@ -205,7 +205,7 @@ document.addEventListener('change', async (e) => {
     if (!me.user) throw new Error('Sign in before adding a profile picture.');
     const file = await setAvatarFile(i.files[0], me.user.id);
     const uploaded = await api.uploadFile(file, { kind: 'general' });
-    if ((me.owner || me.worker) && !me.profile) {
+    if (me.owner && !me.profile) {
       const metadata = { ...(me.user.user_metadata || {}), avatar_path: uploaded.path };
       await api.updateUserData(metadata);
       me.user = await api.loadUser();
@@ -228,7 +228,7 @@ document.addEventListener('change', async (e) => {
 acts.avremove = async () => {
   if (!me.user) return;
   try {
-    if ((me.owner || me.worker) && !me.profile) {
+    if (me.owner && !me.profile) {
       const metadata = { ...(me.user.user_metadata || {}) };
       delete metadata.avatar_path;
       await api.updateUserData(metadata);
