@@ -53,13 +53,13 @@ addRoute('/schools', async () => {
   const list = await allSchools().catch(() => []);
   return {
     title: 'Find your school', html: `<div class="fs-page">
-      <h1 class="fs-title">Find your school</h1>
+      <div class="fs-top"><h1 class="fs-title">Find your school</h1><a class="fs-me" href="#/account" aria-label="Account">${ic('user', 34)}</a></div>
       <div class="fs-search"><span>${ic('search', 22)}</span><input id="sq" placeholder="School name, town or short name" autocomplete="off"><button class="btn" id="sgo" type="button">Search</button></div>
       <section class="fs-banner"><h2>No account needed.</h2><p><b>Pick your school to continue.</b></p><p>Search from all registered schools on Diviro.</p></section>
       <h3 class="fs-h">Registered Schools</h3>
       <div id="slist">${list.length ? list.map(schoolRow).join('') : `<div class="card empty">${ic('search', 32)}<p>No school is open yet.</p></div>`}</div>
       <section class="fs-more"><h3>Is your school not here?</h3>
-        <div class="fs-two"><a class="fs-out" href="#/signup?as=school">Register a school</a><button class="fs-out" data-act="reqopen" data-k="register" data-t="Ask us to add your school" data-h="Tell us the school name, town and a phone number. We will contact the principal.">Ask us to contact my school</button></div>
+        <div class="fs-two"><a class="fs-out" href="#/signup?as=school">Register a school</a><button class="fs-out" data-act="reqopen" data-k="register" data-t="Ask Diviro to add your school" data-h="Tell us the school name, town and a phone number. We will contact the principal.">Ask Diviro to contact my school</button></div>
         <a class="fs-result" href="#/results">Check my result</a></section></div>`,
     after() { const q = $('#sq'); const run = debounce(async () => { const v = q.value.trim().toLowerCase(); const r = list.filter((s) => !v || (s.name + ' ' + (s.town || '') + ' ' + (s.state || '') + (s.hideCode ? '' : ' ' + s.code)).toLowerCase().includes(v)); if (!r.length && v.length >= 2) { try { const hit = await api.from('schools').select('id,name,code,town,state,type,logo_path,verified').ilike('code', likeEsc(v)).eq('status', 'active').first(); if (hit && !list.some((x) => x.id === hit.id)) { list.push({ ...hit, hideCode: false }); r.push(hit); } } catch (_) { /* offline */ } }
  $('#slist').innerHTML = r.length ? r.map(schoolRow).join('') : '<div class="empty">No school found. If your school is hidden, type its exact short name.</div>'; hydrateLogos($('#slist')); }, 120); q.addEventListener('input', run); $('#sgo').addEventListener('click', run); hydrateLogos($('#slist')); },

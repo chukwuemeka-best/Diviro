@@ -327,7 +327,7 @@ export function renderResult(set, student, school) {
   const subs = set.subjects || [], sc = set.scores || [];
   const vals = sc.map((v) => (v === null || v === '' ? null : Number(v))); const got = vals.filter((v) => v !== null && !isNaN(v));
   const total = got.reduce((a, b) => a + b, 0), avg = got.length ? total / got.length : 0;
-  const head = `<div class="rh"><span class="ava" style="background:#fff;color:#0F2A8F">${esc(initials(school.name))}</span><div><h3>${esc(student.name)}</h3><small>${esc(school.name)} · ${esc(student.class || '')} · ${esc(set.term)}</small></div></div>`;
+  const head = `<div class="rh"><span class="school-badge"${school.logo_path ? ` data-logo="${esc(school.logo_path)}"` : ''}>${esc(initials(school.name))}</span><div><h3>${esc(student.name)}</h3><small>${esc(school.name)} · ${esc(student.class || '')} · ${esc(set.term)}</small></div></div>`;
   const summary = `<div class="sum"><div><b>${total}</b><small>Total</small></div><div><b>${avg.toFixed(1)}</b><small>Average</small></div><div><b>${set.position ? ord(set.position) : '-'}</b><small>Position${set.of ? ' of ' + set.of : ''}</small></div></div>`;
   const t = set.template; let rows = '';
   if (t === 'tiles') rows = `<div class="subs">${subs.map((s, i) => `<div class="sub"><small>${esc(s)}</small><b>${vals[i] ?? '-'}</b><span class="gr g${vals[i] == null ? 'F' : grade(vals[i])}">${vals[i] == null ? '-' : grade(vals[i])}</span></div>`).join('')}</div>`;
@@ -351,7 +351,7 @@ forms.checkres = async (f, d) => {
   if (!r.ok) { out.innerHTML = `<div class="banner bad">${ic('alert')}<div>${esc(r.message)}</div></div>`; return; }
   lsSet(RES_KEY, { code, no }); f.pin.value = '';
   out.innerHTML = (r.sets.length ? r.sets.map((s) => renderResult(s, r.student, r.school)).join('') + `<div class="center noprint"><button class="btn ghost" onclick="window.print()">${ic('print', 18)} Print or save as PDF</button></div>` : `<div class="empty">${ic('chart', 34)}<h3>No result published yet</h3><p class="muted">Hello ${esc(r.student.name)}. Your school has not published a result for you yet.</p></div>`);
-  out.scrollIntoView({ behavior: 'smooth' });
+  hydrateLogos(out); out.scrollIntoView({ behavior: 'smooth' });
 };
 addRoute('/school-profile/:code', async ({ params }) => {
   const school = await api.from('schools').select('*').eq('code', params.code.toUpperCase()).eq('status', 'active').first();
@@ -366,6 +366,7 @@ addRoute('/school-profile/:code', async ({ params }) => {
     html: `<section class="school-profile">
       <div class="school-profile-cover">${cover ? `<img data-profile-cover="${esc(cover)}" alt="">` : `<div class="school-profile-cover-placeholder">${school.logo_path ? `<span data-logo="${esc(school.logo_path)}">${esc(school.name.slice(0,2).toUpperCase())}</span>` : ic('school',48)}</div>`}</div>
       <div class="school-profile-card">
+        <span class="school-badge school-badge-lg"${school.logo_path ? ` data-logo="${esc(school.logo_path)}"` : ''}>${esc(school.name.slice(0,2).toUpperCase())}</span>
         <div class="school-profile-title"><span class="school-profile-pin">${ic('map-pin',23)}</span><h1>${esc(school.name)}</h1></div>${school.verified ? `<div style="margin:8px 0 0">${vbadge()}</div>` : ''}
         ${[school.town, school.state].filter(Boolean).length ? `<p class="school-profile-location">${esc([school.town, school.state].filter(Boolean).join(', '))}</p>` : ''}
         ${school.phone && settings.show_contact ? `<p class="school-profile-detail">${ic('phone',20)} <span>Contact number: ${esc(school.phone)}</span></p>` : ''}

@@ -92,3 +92,64 @@ body{background:linear-gradient(180deg,#F8F5FD 0,#F2EEFA 100%) fixed}
 @media(max-width:380px){.fs-two{grid-template-columns:1fr}}
 .fs-out{display:grid;place-items:center;text-align:center;min-height:54px;padding:10px 12px;border:2px solid var(--blue);border-radius:16px;background:#fff;color:var(--blue);font:inherit;font-weight:800;text-decoration:none;cursor:pointer;line-height:1.2}
 .fs-result{display:grid;place-items:center;margin-top:14px;min-height:62px;border-radius:18px;background:linear-gradient(135deg,#3F13A8,#5B21C8);color:#fff;font-size:1.3rem;font-weight:850;text-decoration:none;box-shadow:0 16px 28px -16px rgba(63,19,168,.9)}
+/* school badge (logo): a proper round badge everywhere, never a tiny square */
+.school-badge,.student-school-logo,.school-logo{width:88px;height:88px;border-radius:50%;display:grid;place-items:center;overflow:hidden;flex:none;background:#fff;border:4px solid #fff;box-shadow:0 0 0 2px var(--soft),0 12px 24px -12px rgba(var(--glow),.55);color:var(--blue);font-weight:850;font-size:1.5rem}
+.school-badge img,.student-school-logo img,.school-logo img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.student-school-logo svg,.school-logo svg{width:44px;height:44px}
+.school-badge-lg{width:112px;height:112px;margin:-70px auto 12px;position:relative;z-index:2;font-size:1.9rem}
+.rh .school-badge{width:64px;height:64px;font-size:1.1rem;border-width:3px}
+@media(max-width:600px){.student-school-logo{width:84px;height:84px}}
+/* Find your school: matches the approved picture */
+.app:has(.fs-page) .top{display:none}
+.app:has(.fs-page),body:has(.fs-page){background:#F3F3F6}
+.fs-page{--fs:#4B0FA0;max-width:640px;padding-top:max(14px,env(safe-area-inset-top,0px))}
+.fs-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 22px}
+.fs-title{margin:0;font-size:clamp(2.2rem,10.5vw,3rem);line-height:1.05;font-weight:850;letter-spacing:-.035em;color:#13132A}
+.fs-me{flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:#F6F6F8;color:#8C8C98;border:3px solid #fff;box-shadow:0 8px 20px -10px rgba(0,0,0,.25)}
+.fs-search{border-radius:20px;border:0;padding:12px 12px 12px 20px;box-shadow:0 10px 30px -18px rgba(0,0,0,.3)}
+.fs-search span{color:#13132A}
+.fs-search input{color:#13132A;font-size:1.05rem}
+.fs-search input::placeholder{color:#9A9AA6}
+.fs-search .btn{background:var(--fs);border-radius:12px;padding:14px 20px;font-size:1.1rem;font-weight:700;box-shadow:none}
+.fs-banner{background:radial-gradient(circle at 30% 8%,rgba(255,255,255,.35) 0 2px,transparent 3px),radial-gradient(70% 90% at 100% 100%,rgba(138,70,230,.55),transparent 70%),linear-gradient(120deg,#2B0A6E 0%,#3A0F9C 55%,#4515B8 100%);padding:34px 26px;border-radius:22px;margin:22px 0 38px;box-shadow:0 22px 36px -24px rgba(75,15,160,.9)}
+.fs-banner h2{font-size:clamp(2rem,9vw,2.6rem);margin:0 0 8px}
+.fs-banner p{font-size:1.2rem;margin:6px 0;line-height:1.3}
+.fs-h{font-size:1.5rem;margin:0 0 14px 22px;color:#13132A}
+.fs-card{grid-template-columns:96px minmax(0,1fr);gap:6px 20px;padding:22px 22px;border:0;border-radius:24px;box-shadow:0 10px 30px -18px rgba(0,0,0,.28)}
+.fs-logo{width:96px;height:96px;border:4px solid #1D8A2E;background:#fff;font-size:1.5rem;color:#1D8A2E}
+.fs-logo img{border-radius:50%}
+.fs-info b{font-size:1.35rem;line-height:1.25;color:#0F0F1E}
+.fs-info small{font-size:1.1rem;color:#7A7A88}
+.fs-card .vbadge{background:#DDF3DD;color:#1E7B2E;font-weight:700;font-size:1.05rem;padding:8px 16px 8px 9px}
+.fs-more{background:#F7F5FB;border:0;border-radius:24px;padding:26px 24px;box-shadow:0 10px 30px -18px rgba(0,0,0,.2)}
+.fs-more h3{font-size:1.5rem;margin:0 0 20px}
+.fs-out{border:2px solid var(--fs);color:var(--fs);border-radius:16px;min-height:70px;font-size:1.15rem;font-weight:700}
+.fs-result{background:var(--fs);border-radius:18px;min-height:84px;font-size:1.7rem;font-weight:700;margin-top:22px;box-shadow:none}
+.app:has(.fs-page) .bottom a.on{color:var(--fs)}
+.app:has(.fs-page) .bottom a.on .ic{filter:none}
+.app:has(.fs-page) .bottom{background:#F7F5F8;box-shadow:0 10px 30px -14px rgba(0,0,0,.25);border:0}
+/* Find your school: sizes tuned to the approved picture on a phone */
+.fs-top{margin:6px 0 16px}
+.fs-title{font-size:clamp(1.55rem,7.4vw,2.4rem)}
+.fs-me{width:48px;height:48px;border-width:2px}.fs-me .ic{width:26px;height:26px}
+.fs-search{padding:8px 8px 8px 16px;border-radius:16px}
+.fs-search input{font-size:.95rem;padding:8px 4px}
+.fs-search .btn{padding:11px 16px;font-size:1rem;border-radius:10px}
+.fs-banner{padding:26px 22px;margin:16px 0 26px;border-radius:18px}
+.fs-banner h2{font-size:clamp(1.45rem,6.2vw,2rem);margin:0 0 6px}
+.fs-banner p{font-size:1rem;margin:4px 0}
+.fs-h{font-size:1.2rem;margin:0 0 10px 14px}
+.fs-card{grid-template-columns:72px minmax(0,1fr);gap:4px 16px;padding:16px;border-radius:18px;margin-bottom:12px}
+.fs-logo{width:72px;height:72px;border-width:3px;font-size:1.2rem}
+.fs-info b{font-size:1.05rem}
+.fs-info small{font-size:.9rem}
+.fs-card .vbadge{font-size:.85rem;padding:6px 12px 6px 7px}
+.fs-card .vbadge svg{width:20px;height:20px}
+.fs-more{padding:20px 18px;border-radius:18px;margin-top:16px}
+.fs-more h3{font-size:1.2rem;margin:0 0 14px}
+.fs-two{gap:10px}
+.fs-out{min-height:46px;font-size:.95rem;border-radius:12px;border-width:1.5px}
+.fs-result{min-height:60px;font-size:1.3rem;margin-top:16px;border-radius:14px}
+@media(min-width:700px){.fs-title{font-size:2.6rem}.fs-card{grid-template-columns:96px 1fr}.fs-logo{width:96px;height:96px}}
+.app:has(.fs-page) .view{padding-top:0}
+.fs-page{padding-top:max(10px,env(safe-area-inset-top,0px))}
