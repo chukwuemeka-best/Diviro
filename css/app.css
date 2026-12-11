@@ -669,7 +669,7 @@ a{ text-underline-offset:3px }
 
 
 /* ===== notification bell and inbox ===== */
-.top .notification-bell{position:relative;display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;text-decoration:none}
+.top a.notification-bell{position:relative;display:grid;place-items:center;flex:none;width:42px;height:42px;min-width:42px;border:1px solid rgba(255,255,255,.42);border-radius:50%;background:rgba(255,255,255,.22);color:#fff;text-decoration:none;opacity:1;visibility:visible;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .top .notification-bell:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .notification-badge{position:absolute;top:-3px;right:-3px;min-width:19px;height:19px;padding:0 4px;border:2px solid var(--blue);border-radius:99px;background:#EF233C;color:#fff;font-size:.68rem;font-weight:800;line-height:15px;text-align:center;box-shadow:0 2px 7px rgba(0,0,0,.2)}
 .notification-badge[hidden]{display:none}
@@ -689,4 +689,4 @@ a{ text-underline-offset:3px }
 .notification-item p{margin:7px 0 0;color:var(--muted);font-size:.9rem;white-space:pre-wrap;overflow-wrap:anywhere}
 .notification-item .notification-time{color:var(--muted);font-size:.75rem;white-space:nowrap}
 .notification-unread-dot{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:#EF233C;vertical-align:middle}
-@media(min-width:900px){.top .notification-bell{background:var(--soft2);color:var(--blue)}.notification-badge{border-color:#fff}}
+@media(min-width:900px){.top a.notification-bell{background:var(--soft2);color:var(--blue);border:1px solid var(--line);box-shadow:0 1px 4px rgba(20,40,90,.12)}.notification-badge{border-color:#fff}}
