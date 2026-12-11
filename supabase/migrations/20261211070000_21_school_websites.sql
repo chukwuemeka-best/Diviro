@@ -50,11 +50,12 @@ create policy school_public_links_owner_all on public.school_public_links for al
   using (app.is_owner()) with check (app.is_owner());
 
 create or replace function app.used_bytes(sid uuid) returns bigint language sql stable security definer set search_path = '' as
-$$ select coalesce((select sum(file_bytes) from public.notes where school_id = sid),0)
+$ select coalesce((select sum(file_bytes) from public.notes where school_id = sid),0)
       + coalesce((select sum(file_bytes) from public.library_items where school_id = sid),0)
       + coalesce((select sum(image_bytes) from public.notices where school_id = sid),0)
       + coalesce((select sum(image_bytes) from public.projects where school_id = sid),0)
-      + coalesce((select sum(file_bytes) from public.school_website_files where school_id = sid),0) $$;
+      + coalesce((select sum(image_bytes) from public.school_gallery where school_id = sid),0)
+      + coalesce((select sum(file_bytes) from public.school_website_files where school_id = sid),0) $;
 
 create or replace function public.check_upload(p_school uuid, p_kind text, p_bytes bigint) returns void
 language plpgsql stable security definer set search_path = '' as $$
@@ -68,12 +69,14 @@ begin
     when 'library' then app.is_staff(p_school)
     when 'notice' then app.is_admin(p_school)
     when 'logo' then app.is_admin(p_school)
+    when 'gallery' then app.is_admin(p_school)
     when 'project' then (select app.uid_school()) = p_school
+    when 'general' then p_school is null and exists (select 1 from public.profiles p where p.id = auth.uid())
     when 'website' then app.is_admin(p_school)
     else false end;
   if not coalesce(ok,false) then raise exception 'You are not allowed to upload here'; end if;
-  if not app.can_write(p_school) then raise exception 'plan_inactive: this school plan has ended, uploads are paused'; end if;
-  if p_kind <> 'logo' and app.used_bytes(p_school) + p_bytes > app.limit_bytes(p_school) then raise exception 'storage_full: this school has no storage left'; end if;
+  if p_kind <> 'general' and not app.can_write(p_school) then raise exception 'plan_inactive: this school plan has ended, uploads are paused'; end if;
+  if p_kind not in ('logo', 'general') and app.used_bytes(p_school) + p_bytes > app.limit_bytes(p_school) then raise exception 'storage_full: this school has no storage left'; end if;
 end $$;
 
 create or replace function public.file_access(p_path text) returns boolean
@@ -82,7 +85,9 @@ language sql stable security definer set search_path = '' as $$
       or exists (select 1 from public.library_items where file_path = p_path and app.can_read(school_id))
       or exists (select 1 from public.notices where image_path = p_path and app.can_read(school_id))
       or exists (select 1 from public.projects where image_path = p_path and not hidden and app.can_read(school_id))
+      or exists (select 1 from public.school_gallery where image_path = p_path and app.can_read(school_id))
       or exists (select 1 from public.schools where logo_path = p_path and status = 'active')
+      or exists (select 1 from public.profiles where avatar_path = p_path)
       or exists (select 1 from public.school_website_files where file_path = p_path and app.is_admin(school_id))
 $$;
 grant execute on function public.check_upload(uuid,text,bigint) to authenticated;
