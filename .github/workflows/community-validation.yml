@@ -6,6 +6,8 @@ on:
       - 'js/core.js'
       - 'js/auth.js'
       - 'js/staff.js'
+      - 'js/school.js'
+      - 'js/school-analytics.js'
       - 'js/main.js'
       - 'js/live.js'
       - 'supabase/migrations/**'
@@ -26,7 +28,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in js/community.js js/core.js js/auth.js js/staff.js js/main.js js/live.js; do
+          for file in js/community.js js/core.js js/auth.js js/staff.js js/school.js js/school-analytics.js js/main.js js/live.js; do
             cp "$file" /tmp/diviro-check.mjs
             node --check /tmp/diviro-check.mjs
           done
