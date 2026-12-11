@@ -5,7 +5,7 @@ import { fillPushBox } from './push.js';
 import { addRoute, go, me, sel, setSel, clearSel, loadMe, afterLogin, homePath, rerender } from './core.js';
 import { publicRules } from './settings.js';
 import { hydrateLogos } from './store.js';
-import { myAvatar, setAvatarFile, esc, ic, logoMark, vbadge, acts, forms, toast, confirmBox, lsGet, lsSet, debounce, $, $$, sheet, closeSheet } from './ui.js';
+import { myAvatar, setAvatarFile, esc, ic, logoMark, vbadge, badgeHue, acts, forms, toast, confirmBox, lsGet, lsSet, debounce, $, $$, sheet, closeSheet } from './ui.js';
 import { CFG } from './config.js';
 import { applyPrefs as applyAll, comfortHtml } from './prefs.js';
 
@@ -48,7 +48,7 @@ forms.newpass = async (f, d) => { await api.setPassword(d.password); toast('Pass
 // ----- find a school -----
 let schoolCache = null;
 async function allSchools() { if (!schoolCache) { const [rows, rules] = await Promise.all([api.from('schools').select('id,name,code,town,state,type,logo_path,verified').eq('status', 'active').order('name').limit(1000), publicRules()]); schoolCache = rows.filter((x) => !(rules[x.id] && rules[x.id].listed === false)).map((x) => ({ ...x, hideCode: !!(rules[x.id] && rules[x.id].show_code === false) })); } return schoolCache; }
-const schoolRow = (s) => `<button class="fs-card" data-act="pickschool" data-id="${esc(s.id)}"><span class="fs-logo"${s.logo_path ? ` data-logo="${esc(s.logo_path)}"` : ''}>${esc(s.name.slice(0, 2).toUpperCase())}</span><span class="fs-info"><b>${esc(s.name)}</b><small>${esc([s.town, s.state].filter(Boolean).join(', '))}${s.hideCode ? '' : (s.town || s.state ? ' · ' : '') + esc(s.code)}</small></span>${s.verified ? `<span class="fs-v">${vbadge()}</span>` : ''}</button>`;
+const schoolRow = (s) => `<button class="fs-card" data-act="pickschool" data-id="${esc(s.id)}"><span class="fs-logo school-badge" style="--h:${badgeHue(s.name)}"${s.logo_path ? ` data-logo="${esc(s.logo_path)}"` : ''}>${esc(s.name.slice(0, 2).toUpperCase())}</span><span class="fs-info"><b>${esc(s.name)}</b><small>${esc([s.town, s.state].filter(Boolean).join(', '))}${s.hideCode ? '' : (s.town || s.state ? ' · ' : '') + esc(s.code)}</small></span>${s.verified ? `<span class="fs-v">${vbadge()}</span>` : ''}</button>`;
 addRoute('/schools', async () => {
   const list = await allSchools().catch(() => []);
   return {

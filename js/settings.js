@@ -1,7 +1,8 @@
 // School settings: the controls a school admin has over their own school.
+import { logoEditor } from './logo.js';
 import * as api from './api.js';
 import { addRoute, sel, setSel, rerender, refreshSel } from './core.js';
-import { esc, ic, acts, forms, toast, confirmBox, copyText, $ } from './ui.js';
+import { esc, ic, acts, forms, toast, confirmBox, copyText, $, badgeHue } from './ui.js';
 import { TERMS, sessions, planBanner } from './school.js';
 
 export const DEFAULTS = { listed: true, show_code: true, join_mode: 'open', show_contact: true, showcase_on: true, showcase_comments: true, push_on_upload: true, motto: '', session: '', term: '', reading_locked: false };
@@ -31,7 +32,7 @@ addRoute('/admin/settings', async () => {
     title: 'School settings', wide: true,
     html: `${planBanner(sel)}<div class="hero"><small>School admin</small><h2>School settings</h2><p>You decide what your students see and who can join. Every change asks you to confirm first.</p></div>
     <form class="card" data-form="setprofile"><h3>School profile</h3>
-      <div class="row" style="gap:14px;align-items:center;margin-bottom:10px"><span id="logobox" class="ava" style="width:64px;height:64px;font-size:1.1rem;overflow:hidden">${s.logo_path ? '' : esc(s.name.slice(0, 2).toUpperCase())}</span><label class="btn s ghost" style="cursor:pointer">${s.logo_path ? 'Change logo' : 'Add logo'}<input type="file" accept="image/*" id="logofile" hidden></label></div>
+      <div class="row" style="gap:14px;align-items:center;margin-bottom:10px"><span id="logobox" class="school-badge" style="width:72px;height:72px;font-size:1.1rem;--h:${badgeHue(s.name)}">${s.logo_path ? '' : esc(s.name.slice(0, 2).toUpperCase())}</span><label class="btn s ghost" style="cursor:pointer">${s.logo_path ? 'Change logo' : 'Add logo'}<input type="file" accept="image/*" id="logofile" hidden></label></div>
       <label class="fld">School name<input class="in" value="${esc(s.name)}" disabled><span class="hint">The name cannot be changed here. <a href="#" data-act="reqopen" data-k="report" data-t="Ask to change the school name" data-h="Tell us the correct name. We will confirm it with your school.">Ask DIVIRO to change it</a>.</span></label>
       <div class="row2" style="margin:0"><label class="fld">Town<input class="in" name="town" maxlength="60" value="${esc(s.town || '')}"></label><label class="fld">State<input class="in" name="state" maxlength="40" value="${esc(s.state || '')}"></label></div>
       <label class="fld">School phone or WhatsApp<span class="hint">Required. Parents and students may call this number.</span><input class="in" name="phone" type="tel" required value="${esc(s.phone || '')}"></label>
@@ -74,13 +75,12 @@ addRoute('/admin/settings', async () => {
   };
 }, { need: 'admin' });
 
-function showLogo(path) { const b = $('#logobox'); if (!b || !path) return; api.fileUrl(path).then((u) => { b.innerHTML = `<img src="${u}" alt="" style="width:100%;height:100%;object-fit:cover">`; }).catch(() => {}); }
+function showLogo(path) { const b = $('#logobox'); if (!b || !path) return; api.fileUrl(path).then((u) => { b.innerHTML = `<img src="${u}" alt="">`; }).catch(() => {}); }
 async function onLogo(e) {
   const inp = e.target; let file = inp.files[0]; if (!file) return;
   try {
     if (!/^image\//.test(file.type)) throw new Error('Please choose a picture.');
-    if (!(await confirmBox({ title: 'Change the school logo?', msg: 'The new logo shows to everyone who opens your school.', ok: 'Change logo' }))) { inp.value = ''; return; }
-    file = await api.compressImage(file, 512, 0.85);
+    file = await logoEditor(file); if (!file) { inp.value = ''; return; }
     const up = await api.uploadFile(file, { school_id: sel.id, kind: 'logo' });
     await api.from('schools').update({ logo_path: up.path }).eq('id', sel.id);
     await refreshSel(); toast('Logo changed'); rerender();

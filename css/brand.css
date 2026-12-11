@@ -153,3 +153,11 @@ body{background:linear-gradient(180deg,#F8F5FD 0,#F2EEFA 100%) fixed}
 @media(min-width:700px){.fs-title{font-size:2.6rem}.fs-card{grid-template-columns:96px 1fr}.fs-logo{width:96px;height:96px}}
 .app:has(.fs-page) .view{padding-top:0}
 .fs-page{padding-top:max(10px,env(safe-area-inset-top,0px))}
+
+/* school badge, final: the whole logo in a rounded tile (never cropped); letters on a colour when there is no logo */
+.school-badge,.student-school-logo,.school-logo,.fs-logo{--h:265;border-radius:22%;background:#fff;border:1px solid var(--line);box-shadow:0 10px 22px -14px rgba(var(--glow),.55);padding:0;overflow:hidden;color:#fff;font-weight:850;background-color:hsl(var(--h) 52% 42%);background-image:linear-gradient(145deg,hsl(var(--h) 60% 52%),hsl(calc(var(--h) + 30) 55% 38%))}
+.school-badge:has(img),.student-school-logo:has(img),.school-logo:has(img),.fs-logo:has(img){background:#fff;padding:6%}
+.school-badge img,.student-school-logo img,.school-logo img,.fs-logo img{object-fit:contain;border-radius:0;width:100%;height:100%}
+.fs-logo{border-width:1px;font-size:1.3rem}
+.school-badge-lg{border-radius:22%}
+.school-badge canvas{display:block}

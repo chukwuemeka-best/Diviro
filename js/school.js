@@ -4,7 +4,7 @@ import { addRoute, go, me, sel, setSel, isStaff, isAdmin, rerender, refreshSel }
 import { aiPanel, aiAfter } from './ai.js';
 import { gallerySlideshow, hydrateLogos } from './store.js';
 import { schoolSettings } from './settings.js';
-import { shortName, esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtBytes, fmtDate, ago, daysLeft, vbadge, lsGet, lsSet, deviceId, debounce, $, $$, initials, logoMark } from './ui.js';
+import { shortName, esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtBytes, fmtDate, ago, daysLeft, vbadge, badgeHue, lsGet, lsSet, deviceId, debounce, $, $$, initials, logoMark } from './ui.js';
 
 export const TERMS = ['First term', 'Second term', 'Third term'];
 export const sessions = () => { const d = new Date(), y = d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1; return [0, 1, 2, 3].map((i) => `${y - i}/${y - i + 1}`); };
@@ -327,7 +327,7 @@ export function renderResult(set, student, school) {
   const subs = set.subjects || [], sc = set.scores || [];
   const vals = sc.map((v) => (v === null || v === '' ? null : Number(v))); const got = vals.filter((v) => v !== null && !isNaN(v));
   const total = got.reduce((a, b) => a + b, 0), avg = got.length ? total / got.length : 0;
-  const head = `<div class="rh"><span class="school-badge"${school.logo_path ? ` data-logo="${esc(school.logo_path)}"` : ''}>${esc(initials(school.name))}</span><div><h3>${esc(student.name)}</h3><small>${esc(school.name)} · ${esc(student.class || '')} · ${esc(set.term)}</small></div></div>`;
+  const head = `<div class="rh"><span class="school-badge" style="--h:${badgeHue(school.name)}"${school.logo_path ? ` data-logo="${esc(school.logo_path)}"` : ''}>${esc(initials(school.name))}</span><div><h3>${esc(student.name)}</h3><small>${esc(school.name)} · ${esc(student.class || '')} · ${esc(set.term)}</small></div></div>`;
   const summary = `<div class="sum"><div><b>${total}</b><small>Total</small></div><div><b>${avg.toFixed(1)}</b><small>Average</small></div><div><b>${set.position ? ord(set.position) : '-'}</b><small>Position${set.of ? ' of ' + set.of : ''}</small></div></div>`;
   const t = set.template; let rows = '';
   if (t === 'tiles') rows = `<div class="subs">${subs.map((s, i) => `<div class="sub"><small>${esc(s)}</small><b>${vals[i] ?? '-'}</b><span class="gr g${vals[i] == null ? 'F' : grade(vals[i])}">${vals[i] == null ? '-' : grade(vals[i])}</span></div>`).join('')}</div>`;
@@ -366,7 +366,7 @@ addRoute('/school-profile/:code', async ({ params }) => {
     html: `<section class="school-profile">
       <div class="school-profile-cover">${cover ? `<img data-profile-cover="${esc(cover)}" alt="">` : `<div class="school-profile-cover-placeholder">${school.logo_path ? `<span data-logo="${esc(school.logo_path)}">${esc(school.name.slice(0,2).toUpperCase())}</span>` : ic('school',48)}</div>`}</div>
       <div class="school-profile-card">
-        <span class="school-badge school-badge-lg"${school.logo_path ? ` data-logo="${esc(school.logo_path)}"` : ''}>${esc(school.name.slice(0,2).toUpperCase())}</span>
+        <span class="school-badge school-badge-lg" style="--h:${badgeHue(school.name)}"${school.logo_path ? ` data-logo="${esc(school.logo_path)}"` : ''}>${esc(school.name.slice(0,2).toUpperCase())}</span>
         <div class="school-profile-title"><span class="school-profile-pin">${ic('map-pin',23)}</span><h1>${esc(school.name)}</h1></div>${school.verified ? `<div style="margin:8px 0 0">${vbadge()}</div>` : ''}
         ${[school.town, school.state].filter(Boolean).length ? `<p class="school-profile-location">${esc([school.town, school.state].filter(Boolean).join(', '))}</p>` : ''}
         ${school.phone && settings.show_contact ? `<p class="school-profile-detail">${ic('phone',20)} <span>Contact number: ${esc(school.phone)}</span></p>` : ''}
@@ -412,7 +412,7 @@ addRoute('/home', async () => {
         <span>DIVIRO</span>
       </header>
       <section class="student-school-card" aria-label="School information">
-        ${sel.logo_path ? `<span class="student-school-logo" data-logo="${esc(sel.logo_path)}">${esc(sel.name.slice(0,2).toUpperCase())}</span>` : `<span class="student-school-logo student-school-logo-fallback">${ic('school',34)}</span>`}
+        ${sel.logo_path ? `<span class="student-school-logo" style="--h:${badgeHue(sel.name)}" data-logo="${esc(sel.logo_path)}">${esc(sel.name.slice(0,2).toUpperCase())}</span>` : `<span class="student-school-logo" style="--h:${badgeHue(sel.name)}">${esc(sel.name.slice(0,2).toUpperCase())}</span>`}
         <div class="student-school-copy">
           <h1>${esc(sel.name)}</h1>${sel.verified ? vbadge() : ''}
           ${ss.motto ? `<p class="student-school-motto"><span>Motto:</span> ${esc(ss.motto)}</p>` : ''}
