@@ -69,32 +69,51 @@ addRoute('/admin', async () => {
     <div class="stats"><div class="stat"><b>${nN}</b><small>Notes</small></div><div class="stat"><b>${teachers}</b><small>Teachers</small></div><div class="stat"><b>${nS}</b><small>Students with results</small></div><div class="stat"><b>${sets}</b><small>Result sets</small></div></div>
     <div class="card"><h4>Storage</h4>${meter(u)}<p><a href="#/admin/plan">Plan and storage →</a></p></div>
     ${flagged ? `<div class="banner warn">${ic('flag')}<div><b>${flagged}</b> Showcase post${flagged === 1 ? ' was' : 's were'} reported. <a href="#/admin/showcase">Review</a></div></div>` : ''}
-    <div class="tiles"><a class="tile" href="#/admin/results">${ic('chart', 22)}Publish results</a><a class="tile" href="#/upload">${ic('up', 22)}Upload note</a><a class="tile" href="#/admin/notices">${ic('bell', 22)}Post notice</a><a class="tile" href="#/admin/gallery">${ic('cam', 22)}School pictures</a><a class="tile" href="#/books">School Books</a><a class="tile" href="#/admin/settings">${ic('gear', 22)}Settings</a><a class="tile" href="#/admin/team">${ic('users', 22)}Teachers</a><a class="tile" href="#/admin/website">${ic('link', 22)}Website & Public Links</a><a class="tile" href="#/admin/showcase">${ic('grid', 22)}Showcase</a><a class="tile" href="#/admin/analytics">${ic("chart", 22)}Analytics</a><a class="tile" href="#/admin/plan">${ic('cash', 22)}Plan</a></div>
+    <div class="tiles"><a class="tile" href="#/admin/results">${ic('chart', 22)}Publish results</a><a class="tile" href="#/upload">${ic('up', 22)}Upload note</a><a class="tile" href="#/admin/notices">${ic('bell', 22)}Post notice</a><a class="tile" href="#/admin/gallery">${ic('cam', 22)}School pictures</a><a class="tile" href="#/books">${ic('lib', 22)}School Books</a><a class="tile" href="#/admin/settings">${ic('gear', 22)}Settings</a><a class="tile" href="#/admin/team">${ic('users', 22)}Teachers</a><a class="tile" href="#/admin/website">${ic('link', 22)}Website & Public Links</a><a class="tile" href="#/community">${ic('users', 22)}School Community</a><a class="tile" href="#/admin/showcase">${ic('grid', 22)}Showcase</a><a class="tile" href="#/admin/analytics">${ic("chart", 22)}Analytics</a><a class="tile" href="#/admin/plan">${ic('cash', 22)}Plan</a></div>
     <div class="card"><h4>Share with your students</h4><p class="muted small">Students open this link, then read notes without an account.</p><div class="row"><input class="in grow" readonly value="${esc(location.origin + location.pathname + '#/s/' + sel.code)}" id="sl"><button class="btn s" data-act="copyel" data-el="sl">Copy</button></div></div>`,
   };
 }, { need: 'admin' });
 acts.copyel = (el) => copyText($('#' + el.dataset.el).value);
 
-// ----- notices -----
+// ----- school notifications -----
 addRoute('/admin/notices', async () => {
   const list = await api.from('notices').select('*').eq('school_id', sel.id).order('created_at', false).limit(100);
   return {
-    title: 'Notices', wide: true,
-    html: `${planBanner(sel)}<form class="card" data-form="addnotice"><h3>Post a notice</h3><label class="fld">Title<input class="in" name="title" required minlength="3" maxlength="120"></label><label class="fld">Message<textarea class="in" name="body" rows="4" maxlength="2000"></textarea></label><label class="fld">Picture (optional)<input class="in" name="img" type="file" accept="image/*"></label><label class="row" style="gap:8px;margin:6px 0 12px"><input type="checkbox" name="notify" checked> Also send it to everyone's phone</label><button class="btn" type="submit">Post notice</button></form>
-    <div class="card"><h4 style="margin:0 0 6px">Send a notification only</h4><p class="muted small">A short message that appears on phones at once, for example "Exams start Monday".</p><form data-form="sendnote"><label class="fld">Title<input class="in" name="title" required minlength="2" maxlength="80"></label><label class="fld">Message (optional)<input class="in" name="body" maxlength="200"></label><button class="btn" type="submit">Send now</button></form></div>
-    ${list.length ? `<div class="card">${list.map((n) => `<div class="li" style="align-items:flex-start"><span class="ava">${ic('bell', 18)}</span><div class="grow"><b>${esc(n.title)}</b><br><small class="muted">${ago(n.created_at)}</small>${n.body ? `<p class="small" style="margin:6px 0 0;white-space:pre-wrap">${esc(n.body)}</p>` : ''}</div><button class="btn s ghost" data-act="delnotice" data-id="${esc(n.id)}" aria-label="Delete">${ic('trash', 16)}</button></div>`).join('')}</div>` : ''}`,
+    title: 'School notifications', wide: true,
+    html: `${planBanner(sel)}<div class="card">
+      <div class="row" style="align-items:flex-start;margin-bottom:12px"><span class="ava">${ic('bell', 20)}</span><div class="grow"><h3>Post a school announcement</h3><p class="muted small">Every announcement appears in the school notification inbox. You can also send an alert to phones that have notifications enabled.</p></div></div>
+      <form data-form="addnotice">
+        <label class="fld">Announcement title<input class="in" name="title" required minlength="3" maxlength="120" placeholder="e.g. Examination timetable"></label>
+        <label class="fld">Message<textarea class="in" name="body" rows="4" maxlength="2000" placeholder="Write the details students and teachers need to know"></textarea></label>
+        <label class="fld">Picture (optional)<input class="in" name="img" type="file" accept="image/*"></label>
+        <label class="row" style="gap:8px;margin:6px 0 12px"><input type="checkbox" name="notify" checked> Send a phone alert to subscribed members</label>
+        <button class="btn" type="submit">Post announcement</button>
+      </form>
+    </div>
+    <div class="student-section-heading"><h2>Previous announcements</h2><span class="muted small">${list.length} shown</span></div>
+    ${list.length ? `<div class="card">${list.map((n) => `<div class="li" style="align-items:flex-start"><span class="ava">${ic('bell', 18)}</span><div class="grow"><b>${esc(n.title)}</b><br><small class="muted">${ago(n.created_at)}</small>${n.body ? `<p class="small" style="margin:6px 0 0;white-space:pre-wrap">${esc(n.body)}</p>` : ''}</div><button class="btn s ghost" data-act="delnotice" data-id="${esc(n.id)}" aria-label="Delete announcement">${ic('trash', 16)}</button></div>`).join('')}</div>` : `<div class="card empty">${ic('bell', 32)}<h3>No announcements yet</h3><p class="muted">Announcements you post will appear here and in members' notification inboxes.</p></div>`}`,
   };
 }, { need: 'admin' });
 forms.addnotice = async (f, d) => {
   let up = null; const file = f.img.files[0];
   if (file) up = await api.uploadFile(await api.compressImage(file), { school_id: sel.id, kind: 'notice' });
   await api.from('notices').insert({ school_id: sel.id, title: d.title.trim(), body: d.body.trim(), image_path: up ? up.path : null, image_bytes: up ? up.bytes : 0, created_by: me.user.id });
-  let msg = 'Notice posted';
-  if (f.elements.notify && f.elements.notify.checked) { try { const r = await sendPush(d.title.trim(), d.body.trim().slice(0, 120), '#/home'); msg = 'Notice posted and sent to ' + r.sent + ' phone' + (r.sent === 1 ? '' : 's'); } catch (e) { msg = 'Notice posted. ' + e.message; } }
-  toast(msg); rerender();
+  let msg = 'Announcement posted. It is now in the school notification inbox.';
+  if (f.elements.notify && f.elements.notify.checked) {
+    try {
+      const r = await sendPush(d.title.trim(), d.body.trim().slice(0, 120), '#/notifications');
+      msg = r.sent > 0
+        ? 'Announcement posted. Phone alert sent to ' + r.sent + ' device' + (r.sent === 1 ? '' : 's') + '.'
+        : r.devices > 0
+          ? 'Announcement posted, but the phone alert could not be delivered. Members can still read it in Notifications.'
+          : 'Announcement posted. No phones are subscribed yet. Members can turn on phone alerts from the bell.';
+    } catch (e) {
+      msg = 'Announcement posted in the inbox, but the phone alert failed: ' + e.message;
+    }
+  }
+  toast(msg); await rerender(); window.dispatchEvent(new Event('diviro:notifications-changed'));
 };
-forms.sendnote = async (f, d) => { const r = await sendPush(d.title.trim(), d.body.trim(), '#/home'); toast('Sent to ' + r.sent + ' phone' + (r.sent === 1 ? '' : 's')); f.reset(); };
-acts.delnotice = async (el) => { if (!(await confirmBox({ title: 'Delete this notice?', ok: 'Delete', danger: true }))) return; await api.from('notices').del().eq('id', el.dataset.id); toast('Deleted'); rerender(); };
+acts.delnotice = async (el) => { if (!(await confirmBox({ title: 'Delete this announcement?', ok: 'Delete', danger: true }))) return; await api.from('notices').del().eq('id', el.dataset.id); toast('Deleted'); await rerender(); window.dispatchEvent(new Event('diviro:notifications-changed')); };
 
 // ----- Showcase moderation -----
 addRoute('/admin/showcase', async () => {

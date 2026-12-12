@@ -4,6 +4,7 @@ import { addRoute, go, me, sel, setSel, isStaff, isAdmin, rerender, refreshSel }
 import { aiPanel, aiAfter } from './ai.js';
 import { gallerySlideshow, hydrateLogos } from './store.js';
 import { schoolSettings } from './settings.js';
+import { unreadNotices } from './notifications.js';
 import { shortName, esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtBytes, fmtDate, ago, daysLeft, vbadge, badgeHue, myAvatar, lsGet, lsSet, deviceId, debounce, $, $$, initials, logoMark } from './ui.js';
 
 export const TERMS = ['First term', 'Second term', 'Third term'];
@@ -66,8 +67,7 @@ async function openOffline(id) {
 // ----- notes -----
 const noteRow = (n, o = {}) => {
   const sv = !!saved()[n.id];
-  return `<div class="card note"><div class="row"><span class="ava file">${esc(ext(n.file_name))}</span><div class="grow" style="min-width:0"><h4><a href="#/note/${esc(n.id)}" style="color:inherit;text-decoration:none">${esc(n.title)}</a></h4><small class="muted">${esc(n.subject)} · ${esc(n.class_level)} · ${esc(n.term)} · ${esc(n.session)}</small>${n.description ? `<p class="small" style="margin:6px 0 0">${esc(n.description)}</p>` : ''}<small class="muted">${esc(n.author_name || '')}${n.author_name ? ' · ' : ''}${ago(n.created_at)}${n.file_bytes ? ' · ' + fmtBytes(n.file_bytes) : ''}</small></div></div>
-  <div class="row" style="margin-top:10px"><a class="btn s" href="#/note/${esc(n.id)}">Open</a>${sv ? `<span class="pill ok">${ic('check', 14)} In My notes</span>` : ''}${o.mine ? `<button class="btn s ghost" data-act="delnote" data-id="${esc(n.id)}">${ic('trash', 16)} Delete</button>` : ''}</div></div>`;
+  return `<article class="premium-note-card"><div class="premium-note-main"><span class="premium-pdf-icon">${ic('file',25)}<small>${esc(ext(n.file_name))}</small></span><div class="premium-note-copy"><h3><a href="#/note/${esc(n.id)}">${esc(n.title)}</a></h3><p class="premium-note-meta">${esc(n.subject)} · ${esc(n.class_level)}</p><p class="premium-note-detail">${esc(n.term || '')}${n.session ? ' · ' + esc(n.session) : ''}${n.file_bytes ? ' · ' + fmtBytes(n.file_bytes) : ''}</p>${n.description ? `<p class="premium-note-description">${esc(n.description)}</p>` : ''}</div></div><div class="premium-note-actions"><a class="btn s" href="#/note/${esc(n.id)}">${ic('down',15)} Open resource</a>${sv ? `<span class="pill ok">${ic('book',14)} Saved</span>` : ''}${o.mine ? `<button class="btn s ghost" data-act="delnote" data-id="${esc(n.id)}">${ic('trash',15)} Delete</button>` : ''}</div></article>`;
 };
 export { noteRow };
 // ----- Library: every note in the school, in one place (the Notes button opens it for your class) -----
@@ -123,11 +123,12 @@ addRoute('/library', async ({ query }) => {
   };
   libDraw = draw;
   const name = me.profile ? me.profile.full_name : '';
+  const unread = await unreadNotices().catch(() => 0);
   const who = me.user ? `<a class="lb-me" href="#/account" aria-label="My account">${myAvatar(name || '?', 42, me.user.id)}</a>` : `<a class="lb-me lb-me-in" href="#/signin" aria-label="Sign in">${ic('user', 22)}</a>`;
   return {
     title: 'Library', wide: true, sig: notes.map((n) => n.id + (n.created_at || '')).join(),
     html: `<div class="lb-page">${planBanner(sel)}
-      <header class="lb-head"><span class="school-badge" style="--h:${badgeHue(sel.name)}"${sel.logo_path ? ` data-logo="${esc(sel.logo_path)}"` : ''}>${esc(initials(sel.name))}</span><div class="lb-hn"><h1>${esc(sel.name)}</h1><small>${sel.type === 'primary' ? 'Primary' : 'Secondary'} School${sel.town ? ' • ' + esc(sel.town) : ''}</small></div>${isStaff() ? `<a class="btn s" href="#/upload">${ic('plus', 16)} Upload</a>` : ''}${who}</header>
+      <header class="lb-head"><span class="school-badge" style="--h:${badgeHue(sel.name)}"${sel.logo_path ? ` data-logo="${esc(sel.logo_path)}"` : ''}>${esc(initials(sel.name))}</span><div class="lb-hn"><h1>${esc(sel.name)}</h1><small>${sel.type === 'primary' ? 'Primary' : 'Secondary'} School${sel.town ? ' • ' + esc(sel.town) : ''}</small></div>${isStaff() ? `<a class="btn s" href="#/upload">${ic('plus', 16)} Upload</a>` : ''}<a class="hm-bell" href="#/notifications" aria-label="Notifications${unread ? ', ' + unread + ' unread' : ''}">${ic('bell', 22)}${unread ? `<i>${unread > 99 ? '99+' : unread}</i>` : ''}</a>${who}</header>
       <div class="lb-search">${ic('search', 20)}<input id="lbq" type="search" placeholder="Search notes" value="${esc(lib.q)}" autocomplete="off" aria-label="Search notes"></div>
       <div class="lb-sel"><select class="in" data-f="cls" aria-label="Class">${opt(classes, lib.cls, 'All classes')}</select><select class="in" data-f="term" aria-label="Term">${opt(TERMS, lib.term, 'All terms')}</select><select class="in" data-f="ses" aria-label="Session">${opt(sessions(), lib.ses, 'All years')}</select></div>
       <div id="lbdraw"></div>
@@ -159,7 +160,7 @@ addRoute('/note/:id', async ({ params }) => {
   const sv = !!saved()[n.id];
   return {
     title: n.title,
-    html: `<a class="small" href="#/library">← Library</a><div class="card" style="margin-top:10px"><div class="row"><span class="ava file" style="width:56px;height:56px">${esc(ext(n.file_name))}</span><div class="grow"><h2 style="margin:0">${esc(n.title)}</h2><p class="muted small" style="margin:4px 0 0">${esc(n.subject)} · ${esc(n.class_level)}</p></div></div>
+    html: `<a class="small" href="#/library">← Library</a><div class="card" style="margin-top:10px"><div class="row"><span class="premium-pdf-icon detail">${ic('file',26)}<small>${esc(ext(n.file_name))}</small></span><div class="grow"><h2 style="margin:0">${esc(n.title)}</h2><p class="muted small" style="margin:4px 0 0">${esc(n.subject)} · ${esc(n.class_level)}</p></div></div>
     ${n.description ? `<p style="margin-top:12px">${esc(n.description)}</p>` : ''}
     <div class="stats s3" style="margin-top:12px"><div class="stat"><b style="font-size:1rem">${esc(n.term || '-')}</b><small>Term</small></div><div class="stat"><b style="font-size:1rem">${esc(n.session || '-')}</b><small>Session</small></div><div class="stat"><b style="font-size:1rem">${n.file_bytes ? fmtBytes(n.file_bytes) : '-'}</b><small>Size</small></div></div>
     <p class="muted small">${n.author_name ? 'By ' + esc(n.author_name) + ' · ' : ''}${n.created_at ? fmtDate(n.created_at) : ''}</p>
@@ -429,17 +430,15 @@ acts.enterschool = async (el) => {
 addRoute('/result', async () => ({ redirect: '/results' }));
 
 // ----- home -----
-const noticeSeen = () => lsGet('nseen:' + (sel ? sel.id : ''), 0);
 addRoute('/home', async () => {
   if (!sel) return needSchool();
   refreshSel();
-  const [notices, nCount, gal, ss] = await Promise.all([
-    api.from('notices').select('id,title,created_at').eq('school_id', sel.id).order('created_at', false).limit(20).catch(() => []),
+  const [unread, nCount, gal, ss] = await Promise.all([
+    unreadNotices().catch(() => 0),
     api.from('notes').select('id').eq('school_id', sel.id).count().catch(() => 0),
     gallerySlideshow(sel.id).catch(() => ({ html: '', after() {} })),
     schoolSettings(sel.id),
   ]);
-  const unread = notices.filter((n) => new Date(n.created_at).getTime() > noticeSeen()).length;
   const savedN = Object.keys(saved()).length;
   const sub = [sel.town, ss.motto].filter(Boolean).map(esc).join(' • ');
   const tool = (href, icon, title, text, dot) => `<a class="hm-tool" href="${href}"><span class="hm-ti">${ic(icon, 26)}${dot ? '<i class="hm-dot"></i>' : ''}</span><b>${title}</b><small>${text}</small></a>`;
@@ -447,35 +446,25 @@ addRoute('/home', async () => {
     title: sel.name, wide: true,
     html: `<div class="hm-page">
       ${planBanner(sel)}
-      <header class="hm-head"><span class="school-badge" style="--h:${badgeHue(sel.name)}"${sel.logo_path ? ` data-logo="${esc(sel.logo_path)}"` : ''}>${esc(initials(sel.name))}</span><div class="hm-name"><h1>${esc(sel.name)}${sel.verified ? ' ' + vbadge() : ''}</h1>${!me.user ? '<a class="hm-change" href="#/schools">Change school</a>' : ''}</div></header>
+      <header class="hm-head"><span class="school-badge" style="--h:${badgeHue(sel.name)}"${sel.logo_path ? ` data-logo="${esc(sel.logo_path)}"` : ''}>${esc(initials(sel.name))}</span><div class="hm-name"><h1>${esc(sel.name)}${sel.verified ? ' ' + vbadge() : ''}</h1>${!me.user ? '<a class="hm-change" href="#/schools">Change school</a>' : ''}</div><a class="hm-bell" href="#/notifications" aria-label="Notifications${unread ? ', ' + unread + ' unread' : ''}">${ic('bell', 22)}${unread ? `<i>${unread > 99 ? '99+' : unread}</i>` : ''}</a></header>
       <section class="hm-hero" aria-label="${esc(sel.name)}"><h2>${esc(sel.name)}</h2>${sub ? `<p>${sub}</p>` : ''}</section>
       <section class="hm-stats" aria-label="Your activity">
         <a class="hm-stat" href="#/saved"><span class="hm-ti">${ic('file', 24)}</span><div><b>${savedN} Note${savedN === 1 ? '' : 's'}</b><small>Saved</small></div></a>
-        <a class="hm-stat" href="#/notices"><span class="hm-ti">${ic('bell', 24)}</span><div><b>${unread} Notice${unread === 1 ? '' : 's'}</b><small>Unread</small></div></a>
+        <a class="hm-stat" href="#/notifications"><span class="hm-ti">${ic('bell', 24)}</span><div><b>${unread} Notice${unread === 1 ? '' : 's'}</b><small>Unread</small></div></a>
       </section>
       <div class="hm-sec"><h2>Tools</h2><a href="#/tools">View all ›</a></div>
       <section class="hm-tools" aria-label="Tools">
         ${tool('#/notes', 'lib', 'Library', `School notes • ${nCount}`)}
         ${tool('#/tools/notes', 'notebook', 'Notebook', 'My personal notepad')}
         ${tool('#/tools/calc', 'calc', 'Calculator', 'Quick calculations')}
+        ${tool('#/community', 'message-circle', 'Community', 'School communication')}
         ${tool('#/showcase', 'star', 'Showcase', 'Projects &amp; achievements')}
         ${tool('#/results', 'chart', 'Results', 'Grades &amp; reports')}
-        ${tool('#/notices', 'bell', 'Notices', unread ? `${unread} new notice${unread === 1 ? '' : 's'}` : 'No new notices', unread)}
+        ${tool('#/books', 'book', 'Books', 'School &amp; public books')}
+        ${tool('#/notifications', 'bell', 'Notices', unread ? `${unread} new notice${unread === 1 ? '' : 's'}` : 'No new notices', unread)}
       </section>
       ${gal.html ? `<div class="hm-sec"><h2>School Highlights</h2>${isAdmin() ? '<a href="#/admin/gallery">Manage ›</a>' : ''}</div><section class="student-highlights">${gal.html}</section>` : isAdmin() ? '<a class="hm-add" href="#/admin/gallery">' + ic('cam', 20) + '<span>Add pictures to your school highlights</span>' + ic('arrow', 16) + '</a>' : ''}
     </div>`,
     after() { gal.after(); hydrateLogos(); },
-  };
-});
-addRoute('/notices', async () => {
-  if (!sel) return needSchool();
-  const list = await api.from('notices').select('*').eq('school_id', sel.id).order('created_at', false).limit(50).catch(() => []);
-  const seen = noticeSeen();
-  lsSet('nseen:' + sel.id, Date.now());
-  return {
-    title: 'Notices', wide: true,
-    html: `<div class="hm-page"><a class="small" href="#/home">← Home</a><div class="hm-sec"><h2>Notices</h2><span class="muted small">${list.length} notice${list.length === 1 ? '' : 's'}</span></div>
-      ${list.length ? `<div class="grid">${list.map((n) => `<div class="card"><div class="row" style="align-items:flex-start"><span class="ava">${ic('bell', 18)}</span><div class="grow" style="min-width:0"><b>${esc(n.title)}</b>${new Date(n.created_at).getTime() > seen ? ' <span class="pill ok">New</span>' : ''}<br><small class="muted">${ago(n.created_at)}</small>${n.body ? `<p class="small" style="margin:8px 0 0;white-space:pre-wrap">${esc(n.body)}</p>` : ''}${n.image_path ? `<img class="pimg" data-path="${esc(n.image_path)}" alt="" style="margin-top:10px;border-radius:12px;max-width:100%">` : ''}</div></div></div>`).join('')}</div>` : `<div class="empty">${ic('bell', 34)}<h3>No notices yet</h3><p class="muted">When your school posts a notice, it appears here.</p></div>`}</div>`,
-    after() { loadPostImages(); },
   };
 });

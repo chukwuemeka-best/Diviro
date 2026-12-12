@@ -1,61 +1,27 @@
-// DIVIRO Library: each school's own uploaded collection plus public online books.
+// DIVIRO Library: each school's own uploaded collection plus a public-domain book catalogue.
 import * as api from './api.js';
 import { addRoute, sel, isStaff, me, go, rerender } from './core.js';
 import { esc, ic, acts, forms, toast, $, confirmBox } from './ui.js';
 
-let activeRequest = 0;
-const searchCache = new Map();
-const bookRows = (rows, query) => {
-  const out = $('#public-library-results');
-  if (!out) return;
-  if (!rows.length) {
-    out.innerHTML = `<div class="empty">${ic('book-open',28)}<h3>No matching books</h3><p class="muted">Try another title, author or subject.</p></div>`;
-    return;
-  }
-  out.innerHTML = `<p class="muted small">${rows.length} available book${rows.length === 1 ? '' : 's'} · “${esc(query)}”</p><div class="card" style="padding:0;overflow:hidden">${rows.map((b) => `
-    <div class="li" style="padding:14px"><span class="ava">${ic('book-open',19)}</span><span class="grow" style="min-width:0"><b>${esc(b.title || 'Untitled')}</b><br><small class="muted">${esc(b.author || 'Author unknown')}${b.language ? ' · ' + esc(b.language) : ''}${b.source ? ' · ' + esc(b.source) : ''}</small></span><a class="btn s" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">Read</a></div>`).join('')}</div>`;
-};
-async function searchPublicBooks(raw) {
-  const query = String(raw || '').trim();
-  const out = $('#public-library-results');
-  if (!out) return;
-  if (query.length < 2) { out.innerHTML = '<div class="empty"><p>Enter at least two characters.</p></div>'; return; }
-  const key = query.toLowerCase();
-  const id = ++activeRequest;
-  if (searchCache.has(key)) { bookRows(searchCache.get(key), query); return; }
-  out.innerHTML = '<div class="empty"><span class="spinner"></span><p class="muted">Searching books…</p></div>';
-  try {
-    const data = await api.http('/functions/v1/library-search', { method: 'POST', auth: false, body: { query } });
-    if (id !== activeRequest) return;
-    const rows = Array.isArray(data?.results) ? data.results.filter((x) => /^https:\/\//i.test(x.url || '')) : [];
-    searchCache.set(key, rows);
-    bookRows(rows, query);
-  } catch (_) {
-    if (id !== activeRequest) return;
-    out.innerHTML = `<div class="empty">${ic('wifi-off',28)}<h3>Book catalogues unavailable</h3><p class="muted">The public catalogues did not respond. Your school library is still available. Please try again.</p><button class="btn s" data-act="libretry" data-q="${esc(query)}">Retry</button></div>`;
-  }
-}
+// External online-book catalogue removed. School-managed resources remain.
 function schoolItemRow(item) {
   const source = item.source_url && /^https:\/\//i.test(item.source_url);
   const href = source ? item.source_url : '';
   const label = item.kind || 'Document';
-  return `<div class="li" style="align-items:center"><span class="ava">${ic('file-text',19)}</span><span class="grow" style="min-width:0"><b>${esc(item.title)}</b><br><small class="muted">${esc(label)} · ${item.file_bytes ? Math.max(1,Math.round(item.file_bytes/1024))+' KB · ' : ''}${new Date(item.created_at).toLocaleDateString()}</small></span>${href ? `<a class="btn s" href="${esc(href)}" target="_blank" rel="noopener noreferrer">Open</a>` : item.file_path ? `<button class="btn s" data-act="schoollibopen" data-path="${esc(item.file_path)}">Open</button>` : ''}${isStaff() && (me.profile?.role === 'admin' || item.created_by === me.user?.id) ? `<button class="btn s ghost" data-act="schoollibdelete" data-id="${esc(item.id)}">${ic('trash',15)}</button>` : ''}</div>`;
+  return `<div class="li" style="align-items:center"><span class="library-file-icon">${ic('file',21)}</span><span class="grow" style="min-width:0"><b>${esc(item.title)}</b><br><small class="muted">${esc(label)} · ${item.file_bytes ? Math.max(1,Math.round(item.file_bytes/1024))+' KB · ' : ''}${new Date(item.created_at).toLocaleDateString()}</small></span>${href ? `<a class="btn s" href="${esc(href)}" target="_blank" rel="noopener noreferrer">Open</a>` : item.file_path ? `<button class="btn s" data-act="schoollibopen" data-path="${esc(item.file_path)}">Open</button>` : ''}${isStaff() && (me.profile?.role === 'admin' || item.created_by === me.user?.id) ? `<button class="btn s ghost" data-act="schoollibdelete" data-id="${esc(item.id)}">${ic('trash',15)}</button>` : ''}</div>`;
 }
 addRoute('/books', async () => {
   const schoolItems = sel ? await api.from('library_items').select('*').eq('school_id', sel.id).order('created_at', false).limit(300).catch(() => []) : [];
   return {
     title: 'Books', wide: true,
-    html: `<div class="hero"><small>${sel ? esc(sel.name) : 'DIVIRO'}</small><h2>Books</h2><p>Books and learning resources.</p></div>
-    ${sel ? `<section class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0">School Library</h3><small class="muted">Resources shared by your school</small></div>${isStaff() ? `<button class="btn s" data-act="schoollibform">${ic('plus',16)} Add resource</button>` : ''}</div>
-      <div id="school-library-list" style="margin-top:8px">${schoolItems.length ? schoolItems.map(schoolItemRow).join('') : `<div class="empty">${ic('library',28)}<h3>No school resources yet</h3><p class="muted">${isStaff() ? 'Add books and learning materials for your students.' : 'Your school has not added any resources yet.'}</p></div>`}</div></section>` : ''}
-    <section class="card"><h3 style="margin:0 0 4px">Public Books</h3><p class="muted small" style="margin:0 0 12px">Search free books that open directly online.</p>
-      <form data-form="libsearch"><label class="fld" for="libq">Search by title, author or subject</label><div class="row"><input class="in grow" id="libq" name="q" type="search" minlength="2" maxlength="80" placeholder="Title, author or subject" autocomplete="off" required><button class="btn" type="submit">${ic('search',17)} Search</button></div></form>
-      <div id="public-library-results" aria-live="polite"><div class="empty">${ic('book-open',28)}<h3>Find a book</h3><p class="muted">Search the public catalogue.</p></div></div>
-    </section>`,
+    html: `<div class="library-page">
+      <header class="library-heading"><div class="library-heading-mark">${ic('lib',27)}</div><div><p class="library-kicker">${sel ? esc(sel.name) : 'DIVIRO LEARNING'}</p><h1>Books</h1><p>School learning materials shared by your teachers.</p></div></header>
+      ${sel ? `<section class="library-section"><div class="library-section-heading"><div><h2>School Library</h2><p>Learning materials shared by your school</p></div>${isStaff() ? `<button class="btn s" data-act="schoollibform">${ic('plus',16)} Add resource</button>` : ''}</div>
+      <div id="school-library-list" class="library-resource-list">${schoolItems.length ? schoolItems.map(schoolItemRow).join('') : `<div class="library-empty">${ic('lib',30)}<h3>No school resources yet</h3><p>${isStaff() ? 'Add books and learning materials for your students.' : 'Your school has not added any resources yet.'}</p></div>`}</div></section>` : ''}
+
+    </div>`,
   };
 });
-forms.libsearch = async (_form, data) => searchPublicBooks(data.q);
-acts.libretry = async (el) => searchPublicBooks(el.dataset.q || '');
 acts.schoollibform = () => {
   if (!isStaff() || !sel) return;
   const view = $('#view');

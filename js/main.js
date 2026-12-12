@@ -8,6 +8,7 @@ import './school-analytics.js';
 import './library.js';
 import './staff.js';
 import './school-website.js';
+import './community.js';
 import './results-admin.js';
 import './owner.js';
 import './owner-analytics.js';
@@ -22,6 +23,7 @@ import './prefs.js';
 import { startLive } from './live.js';
 window.__diviroBooted = true;
 import { maybeAsk, syncPush } from './push.js';
+import { startNotifications } from './notifications.js';
 import { toast, $, deviceId } from './ui.js';
 
 applyPrefs();
@@ -38,6 +40,7 @@ async function start() {
   else if (hashRes && !hashRes.error && me.user) { location.hash = me.profile || me.owner ? '#' + homePath() : '#/onboard'; }
   window.addEventListener('hashchange', route);
   await route();
+  startNotifications();
   startLive();
   setTimeout(() => { syncPush(); maybeAsk(); }, 2500);
   window.addEventListener('hashchange', () => setTimeout(maybeAsk, 2500));

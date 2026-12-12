@@ -1,6 +1,6 @@
 // The app's spine: who is signed in, which school is chosen, the router, and the page frame.
 import * as api from './api.js';
-import { $, esc, ic, logoMark, lsGet, lsSet, toast, closeSheet, initials, myAvatar } from './ui.js';
+import { $, esc, ic, logoMark, lsGet, lsSet, toast, closeSheet, initials, myAvatar, cacheAvatarUrl } from './ui.js';
 
 export const me = { user: null, profile: null, school: null, owner: false, worker: false, loaded: false };
 export let sel = null; // the school a visitor is reading (a member's own school once signed in)
@@ -21,9 +21,11 @@ export async function loadMe() {
     me.user = await api.loadUser();
     if (!api.session()) { me.user = null; me.loaded = true; restoreSel(); return; }
     me.profile = await api.from('profiles').select('*').eq('id', me.user.id).first();
-    if (me.profile && me.profile.school_id) me.school = await api.from('schools').select('*').eq('id', me.profile.school_id).first();
     try { me.owner = (await api.rpc('am_owner')) === true; } catch (_) { me.owner = false; }
     try { me.worker = !me.owner && (await api.rpc('am_worker')) === true; } catch (_) { me.worker = false; }
+    const avatarPath = (me.profile && me.profile.avatar_path) || (me.owner && me.user.user_metadata && me.user.user_metadata.avatar_path) || null;
+    if (avatarPath) { try { cacheAvatarUrl(me.user.id, await api.fileUrl(avatarPath)); } catch (_) { cacheAvatarUrl(me.user.id, null); } } else cacheAvatarUrl(me.user.id, null);
+    if (me.profile && me.profile.school_id) me.school = await api.from('schools').select('*').eq('id', me.profile.school_id).first();
     if (me.school) setSel(me.school); else restoreSel();
     lsSet('me', { user: { id: me.user.id, email: me.user.email, user_metadata: me.user.user_metadata }, profile: me.profile, school: me.school, owner: me.owner, worker: me.worker });
   } catch (e) {
@@ -69,19 +71,21 @@ export function shell(v, path) {
   const nav = navFor(path);
   const links = (cls) => nav.map(([h, l, i, m]) => `<a class="${cls}${onNav(path, m) ? ' on' : ''}" href="#${h}">${ic(i, 20)}<span>${esc(l)}</span></a>`).join('');
   const bottom = nav.slice(0, 5).map(([h, l, i, m]) => `<a class="${onNav(path, m) ? 'on' : ''}" href="#${h}">${ic(i, 22)}<span>${esc(l)}</span></a>`).join('');
-  const name = me.profile ? me.profile.full_name : '';
-  const acct = me.user ? `<a class="iconbtn" href="#/account" aria-label="My account">${myAvatar(name || '?', 40, me.user.id)}</a>` : `<a class="iconbtn" href="#/signin" aria-label="Sign in">${ic('user', 20)}</a>`;
-  const returnHome = me.owner || me.worker ? ['/owner', 'Console'] : me.profile && me.profile.role === 'admin' ? ['/admin', 'School'] : me.profile && me.profile.role === 'teacher' ? ['/mine', 'My notes'] : ['/home', 'Home'];
-  const accountReturn = path === '/account' && me.user ? `<a class="topreturn" href="#${returnHome[0]}">${esc(returnHome[1])}</a>` : '';
+  const meta = (me.user && me.user.user_metadata) || {};
+  const name = me.profile ? me.profile.full_name : (meta.full_name || meta.name || (me.user && me.user.email ? me.user.email.split('@')[0] : ''));
+  const acct = me.user ? `<a class="iconbtn" href="#/account" aria-label="My account">${myAvatar(name || 'Account', 40, me.user.id)}</a>` : `<a class="iconbtn" href="#/signin" aria-label="Sign in">${ic('user', 20)}</a>`;
+  const returnHome = me.owner || me.worker ? ['/owner', 'Back to Console'] : me.profile && me.profile.role === 'admin' ? ['/admin', 'Back to School'] : me.profile && me.profile.role === 'teacher' ? ['/mine', 'Back to My Notes'] : ['/home', 'Back to Home'];
+  const accountReturn = path === '/account' && me.user ? `<a class="topreturn" href="#${returnHome[0]}" aria-label="${esc(returnHome[1])}">${esc(returnHome[1])}</a>` : '';
+  const notificationBell = `<a class="notification-bell" id="notification-bell" href="#/notifications" aria-label="Notifications" title="Notifications">${ic('bell', 21)}<span class="notification-badge" id="notification-badge" hidden aria-live="polite"></span></a>`;
   const extra = [];
   if ((me.owner || me.worker) && !path.startsWith('/owner')) extra.push(`<a class="nv" href="#/owner">${ic('shield', 20)}<span>DIVIRO console</span></a>`);
   if (me.profile && me.profile.role === 'admin' && path.startsWith('/owner')) extra.push(`<a class="nv" href="#/admin">${ic('home', 20)}<span>My school</span></a>`);
   return `<div class="app"><aside class="side"><a class="brand" href="#/">${logoMark(34)}DIVIRO</a>${links('nv')}${extra.join('')}<a class="nv${path === '/account' ? ' on' : ''}" href="#/account">${ic('user', 20)}<span>Account</span></a><div class="foot">${sel ? esc(sel.name) : 'No school chosen'}</div></aside>
-  <div class="main"><header class="top"><a class="brand" href="#/">${logoMark(32)}</a><div class="ttl">${esc(v.title || (sel ? sel.name : 'DIVIRO'))}</div>${accountReturn}${acct}</header>
+  <div class="main"><header class="top"><a class="brand" href="#/">${logoMark(32)}</a><div class="ttl">${esc(v.title || (sel ? sel.name : 'DIVIRO'))}</div>${accountReturn}${notificationBell}${acct}</header>
   <main id="view" class="view${v.wide ? ' wide' : ''}">${v.html}</main></div><nav class="bottom" aria-label="Main">${bottom}</nav></div>`;
 }
 
-const LIVE = /^\/(home|notes|library|books|notices|showcase|mine|admin|admin\/notices|admin\/showcase|admin\/results|owner|owner\/schools|owner\/alerts|owner\/requests)$/;
+const LIVE = /^\/(home|notes|library|books|notices|showcase|mine|admin|admin\/notices|admin\/showcase|admin\/results|owner|owner\/schools|owner\/alerts|owner\/requests|community|notifications)$/;
 let busy = 0; let lastSig = '';
 export async function route(arg) {
   const soft = arg === 'soft';

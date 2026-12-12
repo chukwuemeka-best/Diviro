@@ -63,3 +63,6 @@ html[data-theme="plum"]{--blue:#7E22CE;--blue2:#A855F7;--violet:#9333EA;--cyan:#
 .bgadd i{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--soft);color:var(--blue);font-size:25px;font-style:normal;font-weight:500}
 .pref-bgrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 16px 12px}
 .pref-reset{padding:0 16px 16px}
+
+/* App-wide display scale */
+html[data-ts="s"]{font-size:14px}html[data-ts="m"]{font-size:16px}html[data-ts="l"]{font-size:18px}html[data-ts="xl"]{font-size:16px}@media(max-width:380px){html[data-ts="l"]{font-size:17px}}

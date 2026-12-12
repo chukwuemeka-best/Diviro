@@ -5,7 +5,7 @@ import { fillPushBox } from './push.js';
 import { addRoute, go, me, sel, setSel, clearSel, loadMe, afterLogin, homePath, rerender } from './core.js';
 import { publicRules } from './settings.js';
 import { hydrateLogos } from './store.js';
-import { myAvatar, setAvatarFile, esc, ic, logoMark, vbadge, badgeHue, acts, forms, toast, confirmBox, lsGet, lsSet, debounce, $, $$, sheet, closeSheet } from './ui.js';
+import { myAvatar, setAvatarFile, cacheAvatarUrl, esc, ic, logoMark, vbadge, badgeHue, acts, forms, toast, confirmBox, lsGet, lsSet, debounce, $, $$, sheet, closeSheet } from './ui.js';
 import { CFG } from './config.js';
 import { applyPrefs as applyAll, comfortHtml } from './prefs.js';
 
@@ -14,7 +14,16 @@ const likeEsc = (v) => String(v || '').trim().replace(/[\\%_]/g, '\\$&');
 const fld = (label, name, o = {}) => `<label class="fld">${esc(label)}${o.hint ? `<span class="hint">${esc(o.hint)}</span>` : ''}<input class="in" name="${name}" type="${o.type || 'text'}" ${o.req === false ? '' : 'required'} ${o.ph ? `placeholder="${esc(o.ph)}"` : ''} ${o.val ? `value="${esc(o.val)}"` : ''} ${o.auto ? `autocomplete="${o.auto}"` : ''} ${o.attrs || ''}></label>`;
 const authPage = (inner) => ({ full: true, html: `<div class="authwrap"><div class="authbox"><a class="brand" href="#/about" style="text-decoration:none;color:inherit">${logoMark(36)}DIVIRO</a>${inner}</div></div>` });
 const GOOGLE = `<button type="button" class="btn gbtn block" data-act="google"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.4 30.4 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 019.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 000 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Continue with Google</button><div class="or">or use your email</div>`;
-acts.google = () => api.googleSignIn();
+acts.google = () => {
+  if ((location.hash || '').split('?')[0] === '#/signup') {
+    const name = ($('input[name=name]')?.value || '').trim();
+    const username = ($('input[name=uname]')?.value || '').trim();
+    if (name.length < 2) { toast('Enter your full name before continuing with Google.', 'err'); return; }
+    if (!/^[A-Za-z0-9][A-Za-z0-9._]{2,19}$/.test(username)) { toast('Choose a username with 3 to 20 letters, numbers, dots or underscores.', 'err'); return; }
+    lsSet('signupDraft', { full_name: name, username });
+  }
+  api.googleSignIn();
+};
 
 // ----- sign in -----
 addRoute('/signin', async () => authPage(`<h2>Welcome back</h2><p class="muted">Sign in to your DIVIRO account.</p>${GOOGLE}<form data-form="signin">${fld('Email', 'email', { type: 'email', auto: 'email' })}${fld('Password', 'password', { type: 'password', auto: 'current-password' })}<button class="btn block" type="submit">Sign in</button></form><p class="center small" style="margin-top:14px"><a href="#/reset">Forgot your password?</a> · <a href="#/linkin">Email me a sign-in link</a></p><p class="center small">New here? <a href="#/signup">Create an account</a> · <a href="#/schools">Just read notes</a></p>`), { full: true });
@@ -26,13 +35,17 @@ forms.signin = async (f, d) => {
   go(next && !/^\/(signin|signup)/.test(next) ? next : homePath());
 };
 // ----- sign up -----
-addRoute('/signup', async ({ query }) => {
-  const as = query.as || 'student'; lsSet('as', as);
-  const t = { school: 'Register your school', teacher: 'Create your teacher account', student: 'Create your account' }[as] || 'Create your account';
-  return authPage(`<h2>${t}</h2><p class="muted">${as === 'school' ? 'First create your own login. Next you add your school.' : 'Your account belongs to one school. You can delete it any time.'}</p>${GOOGLE}<form data-form="signup">${fld('Full name', 'name', { auto: 'name' })}${fld('Email', 'email', { type: 'email', auto: 'email' })}${fld('Password', 'password', { type: 'password', auto: 'new-password', attrs: 'minlength="6"', hint: 'At least 6 characters.' })}<button class="btn block" type="submit">Create account</button></form><p class="center small" style="margin-top:14px">Already have an account? <a href="#/signin">Sign in</a></p>`);
+addRoute('/signup', async () => {
+  const page = authPage(`<h2>Create your DIVIRO account</h2><p class="muted">Start with your name and a username. After signing up, you will choose whether you are a student, teacher or school administrator.</p>${GOOGLE}<form data-form="signup">${fld('Full name', 'name', { auto: 'name' })}${fld('Choose a username', 'uname', { ph: 'e.g. ada_lovelace', hint: '3 to 20 letters, numbers, dots or underscores. This is how people can find you.', attrs: 'minlength="3" maxlength="20" pattern="[A-Za-z0-9][A-Za-z0-9._]{2,19}" autocapitalize="off" autocomplete="username" spellcheck="false"' })}<div class="small" id="unmsg" style="margin:-6px 0 10px"></div>${fld('Email', 'email', { type: 'email', auto: 'email' })}${fld('Password', 'password', { type: 'password', auto: 'new-password', attrs: 'minlength="6"', hint: 'At least 6 characters.' })}<button class="btn block" type="submit">Create account</button></form><p class="center small" style="margin-top:14px">Already have an account? <a href="#/signin">Sign in</a></p>`);
+  page.after = bindChecks;
+  return page;
 }, { full: true });
 forms.signup = async (f, d) => {
-  const r = await api.signUp(d.email.trim(), d.password, { full_name: d.name.trim() });
+  if (d.name.trim().length < 2) throw new Error('Please enter your full name.');
+  if (!/^[A-Za-z0-9][A-Za-z0-9._]{2,19}$/.test(d.uname.trim())) throw new Error('Choose a username with 3 to 20 letters, numbers, dots or underscores.');
+  if (!(await api.rpc('username_free', { p_name: d.uname.trim() }))) throw new Error('That username is already taken. Please choose another.');
+  lsSet('signupDraft', { full_name: d.name.trim(), username: d.uname.trim() });
+  const r = await api.signUp(d.email.trim(), d.password, { full_name: d.name.trim(), username: d.uname.trim() });
   if (r.signedIn) { await afterLogin(); return; }
   $('.authbox').innerHTML = `<div class="center" style="padding:10px 0">${logoMark(48)}<h2>Check your email</h2><p class="muted">We sent a link to <b>${esc(d.email)}</b>.</p><ol class="small" style="text-align:left;margin:12px auto;max-width:300px;line-height:1.7"><li>Open your email app (Gmail, Yahoo, Outlook or any other).</li><li>Find the message from DIVIRO.</li><li>Tap the link inside. Your account starts working.</li></ol><a class="btn block" href="#/signin" style="margin-top:10px">I tapped the link, sign in</a><button class="btn ghost block" style="margin-top:8px" data-act="resendconfirm" data-e="${esc(d.email)}">Send the email again</button><p class="small muted" style="margin-top:12px">Nothing there? Check Spam or Promotions, and wait a minute or two.</p></div>`;
 };
@@ -74,38 +87,47 @@ addRoute('/s/:code', async ({ params }) => {
 
 // ----- onboarding: after sign-in, the account must belong to a school -----
 addRoute('/onboard', async ({ query }) => {
-  if (me.profile) return { redirect: homePath() };
-  const m = query.m || '';
+  if (me.profile || me.owner || me.worker) return { redirect: homePath() };
   const meta = (me.user && me.user.user_metadata) || {};
-  const name = meta.full_name || meta.name || ''; const phone = meta.phone || '';
-  const intro = `<div class="hero"><small>One last step</small><h2>Where do you belong?</h2><p>Your account is linked to one school.</p></div>`;
-  if (!m) {
-    const first = lsGet('as') === 'school' ? 'school' : lsGet('as') === 'teacher' ? 'teacher' : '';
+  const draft = lsGet('signupDraft') || {};
+  const name = draft.full_name || meta.full_name || meta.name || '';
+  const username = meta.username || draft.username || '';
+  const phone = meta.phone || '';
+  const m = ['student', 'teacher', 'school'].includes(query.m) ? query.m : '';
+  const intro = `<div class="hero"><small>Set up your account</small><h2>Choose how you will use DIVIRO</h2><p>You decide your account type. DIVIRO will not assign a school until you choose one and confirm.</p></div>`;
+  if (!name || !username || !/^[A-Za-z0-9][A-Za-z0-9._]{2,19}$/.test(username)) {
     return {
-      title: 'Welcome', html: `${intro}<div class="card link" data-act="ob" data-m="student"><div class="row"><span class="ava">${ic('user', 20)}</span><div class="grow"><h4>I am a student</h4><p class="muted small">Join your school to post projects and comment.</p></div></div></div>
-      <div class="card link" data-act="ob" data-m="teacher"><div class="row"><span class="ava">${ic('book', 20)}</span><div class="grow"><h4>I am a teacher</h4><p class="muted small">Your school gives you an invite code.</p></div></div></div>
-      <div class="card link" data-act="ob" data-m="school"><div class="row"><span class="ava">${ic('home', 20)}</span><div class="grow"><h4>I want to register my school</h4><p class="muted small">You become the school admin.</p></div></div></div>${first ? `<script></script>` : ''}`,
+      title: 'Complete your profile',
+      html: `<div class="hero"><small>Before you continue</small><h2>Your name and username</h2><p>Every DIVIRO account needs a name and a unique username.</p></div><form class="card" data-form="profilecomplete">${fld('Your full name', 'name', { val: name, auto: 'name' })}${fld('Choose a username', 'uname', { val: username, ph: 'e.g. ada_lovelace', hint: '3 to 20 letters, numbers, dots or underscores.', attrs: 'minlength="3" maxlength="20" pattern="[A-Za-z0-9][A-Za-z0-9._]{2,19}" autocapitalize="off" autocomplete="username" spellcheck="false"' })}<div class="small" id="unmsg" style="margin:-6px 0 10px"></div><button class="btn block" type="submit">Continue</button></form>`,
+      after: bindChecks,
+    };
+  }
+  if (!m) {
+    return {
+      title: 'Choose account type', html: `${intro}<div class="card link" data-act="ob" data-m="student"><div class="row"><span class="ava">${ic('user', 20)}</span><div class="grow"><h4>I am a student</h4><p class="muted small">Join your school using its details.</p></div></div></div>
+      <div class="card link" data-act="ob" data-m="teacher"><div class="row"><span class="ava">${ic('book', 20)}</span><div class="grow"><h4>I am a teacher</h4><p class="muted small">Join with your school's short name and teacher invite.</p></div></div></div>
+      <div class="card link" data-act="ob" data-m="school"><div class="row"><span class="ava">${ic('home', 20)}</span><div class="grow"><h4>I am a school administrator</h4><p class="muted small">Register a school that you are authorised to manage.</p></div></div></div>`,
     };
   }
   const needPhone = !phoneOk(phone);
-  const common = `${fld('Your full name', 'name', { val: name, auto: 'name' })}${fld('Choose a username', 'uname', { ph: 'e.g. ada_lovelace', hint: 'Others see this instead of your email. 3 to 20 letters, numbers, dot or underscore. You cannot change it later.', attrs: 'minlength="3" maxlength="20" pattern="[A-Za-z0-9][A-Za-z0-9._]{2,19}" autocapitalize="off" autocomplete="off" spellcheck="false"' })}<div class="small" id="unmsg" style="margin:-6px 0 10px"></div>`;
+  const identity = `<div class="banner"><div>Account: <b>${esc(name)}</b> · <b>@${esc(username)}</b></div></div>`;
   const after = bindChecks;
   if (m === 'student') {
     const list = await allSchools().catch(() => []);
     return {
-      title: 'Join your school', html: `${intro}<form class="card" data-form="joinstudent"><h3>I am a student</h3>${common}<label class="fld">Your school<select class="in" name="school" required><option value="">Choose your school</option>${list.map((s) => `<option value="${esc(s.id)}"${sel && sel.id === s.id ? ' selected' : ''}>${esc(s.name)} (${esc(s.town || s.state || s.code)})</option>`).join('')}</select></label>${fld('School password (only if your school uses one)', 'jcode', { req: false, ph: 'Leave empty if none', attrs: 'autocomplete="off"' })}<button class="btn block" type="submit">Join school</button><p class="small muted center" style="margin-top:10px"><a href="#/onboard">Back</a></p></form>`, after,
+      title: 'Join your school', html: `${intro}${identity}<form class="card" data-form="joinstudent"><h3>I am a student</h3><label class="fld">Your school<select class="in" name="school" required><option value="">Choose your school</option>${list.map((s) => `<option value="${esc(s.id)}"${(lsGet('onboardSchool') && lsGet('onboardSchool').user_id === me.user.id && lsGet('onboardSchool').school_id === s.id) ? ' selected' : ''}>${esc(s.name)} (${esc(s.town || s.state || s.code)})</option>`).join('')}</select></label>${fld('School password (only if your school uses one)', 'jcode', { req: false, ph: 'Leave empty if none', attrs: 'autocomplete="off"' })}<button class="btn block" type="submit">Join school</button><p class="small muted center" style="margin-top:10px"><a href="#/onboard">Back to account type</a></p></form>`, after() { const s = $('select[name=school]'); if (s) s.addEventListener('change', () => lsSet('onboardSchool', s.value ? { user_id: me.user.id, school_id: s.value } : null)); },
     };
   }
   if (m === 'teacher') {
-    return { title: 'Teacher sign-up', html: `${intro}<form class="card" data-form="jointeacher"><h3>I am a teacher</h3>${common}${fld('School short name', 'code', { ph: 'e.g. BHS-1', hint: 'The short name your school admin chose. Ask the admin.', val: query.code || '', attrs: 'autocapitalize="off" autocomplete="off"' })}${fld('Teacher password (or invite code)', 'invite', { val: query.invite || '', attrs: 'autocomplete="off"', hint: 'Your school admin gives you this.' })}<button class="btn block" type="submit">Join as teacher</button><p class="small muted center" style="margin-top:10px"><a href="#/onboard">Back</a></p></form>`, after };
+    return { title: 'Teacher sign-up', html: `${intro}${identity}<form class="card" data-form="jointeacher"><h3>I am a teacher</h3>${fld('School short name', 'code', { ph: 'e.g. BHS-1', hint: 'The short name your school admin chose. Ask the admin.', val: query.code || '', attrs: 'autocapitalize="off" autocomplete="off"' })}${fld('Teacher password (or invite code)', 'invite', { val: query.invite || '', attrs: 'autocomplete="off"', hint: 'Your school admin gives you this.' })}<button class="btn block" type="submit">Join as teacher</button><p class="small muted center" style="margin-top:10px"><a href="#/onboard">Back to account type</a></p></form>`, after };
   }
   const guess = (n) => (n.match(/[A-Za-z]+/g) || []).filter((w) => !/^(of|the|and|school|schools)$/i.test(w)).map((w) => w[0]).join('').toUpperCase().slice(0, 5);
   return {
-    title: 'Register your school', html: `${intro}<form class="card" data-form="regschool"><h3>Register your school</h3>
+    title: 'Register your school', html: `${intro}${identity}<form class="card" data-form="regschool"><h3>Register your school</h3>
     <div class="row2" style="margin:0"><label class="fld">School type<select class="in" name="type" required><option value="">Choose</option><option value="secondary">Secondary</option><option value="primary">Primary</option></select></label>${fld('School short name', 'code', { ph: 'BHS', hint: 'Letters, numbers and - . _ @ + (2 to 16). Capitals are fine but not needed. If a name is taken, add a number or dash, like BHS-1.', attrs: 'maxlength="16" autocapitalize="off" autocomplete="off" spellcheck="false"' })}</div><div class="small" id="codemsg" style="margin:-6px 0 10px"></div>
     ${fld('School name', 'sname', { auto: 'organization' })}<div class="row2" style="margin:0">${fld('Town', 'town')}${fld('State', 'state')}</div>
     ${fld('School phone or WhatsApp', 'sphone', { type: 'tel', hint: 'Students and parents see this.' })}${fld('School email (optional)', 'semail', { type: 'email', req: false })}
-    <h4 style="margin:8px 0">You, the admin</h4>${common}${fld('Referral code (only if an agent told you about DIVIRO)', 'refcode', { req: false, ph: 'Leave empty if you have none', attrs: 'style="text-transform:uppercase" autocomplete="off"' })}
+    <h4 style="margin:8px 0">You, the admin</h4><p class="muted small">Your admin account will use ${esc(name)} (@${esc(username)}).</p>${fld('Referral code (only if an agent told you about DIVIRO)', 'refcode', { req: false, ph: 'Leave empty if you have none', attrs: 'style="text-transform:uppercase" autocomplete="off"' })}
     <button class="btn block" type="submit">Register school</button><p class="small muted center" style="margin-top:10px">After you register, DIVIRO activates your school once your first payment is confirmed. <a href="#/onboard">Back</a></p></form>`,
     after() { const n = $('input[name=sname]'), c = $('input[name=code]'); n.addEventListener('input', () => { if (!c.dataset.touched) c.value = guess(n.value); }); c.addEventListener('input', () => { c.dataset.touched = 1; c.value = c.value.replace(/[^A-Za-z0-9._@+-]/g, ''); }); bindChecks(); },
   };
@@ -116,22 +138,40 @@ function bindChecks() {
   const c = $('input[name=code]'); if (c && $('#codemsg')) c.addEventListener('blur', async () => { const v = c.value.trim(); if (v.length < 2) return; try { const free = await api.rpc('school_code_free', { p_code: v }); note($('#codemsg'), free, free ? 'This short name is free.' : 'This short name has already been taken. Add a number or a dash, like ' + v + '-1.'); } catch (_) { /* offline */ } });
 }
 acts.ob = (el) => go('/onboard?m=' + el.dataset.m);
-const checkId = (d) => { if (d.name.trim().length < 2) throw new Error('Please enter your full name.'); };
-forms.joinstudent = async (f, d) => { checkId(d); if (!d.school) throw new Error('Choose your school.'); await api.rpc('join_school', { p_school: d.school, p_name: d.name.trim(), p_phone: '', p_invite: (d.jcode || '').trim() || null, p_username: d.uname.trim() }); toast('Welcome!'); await afterLogin(); };
+const onboardingIdentity = () => {
+  const m = (me.user && me.user.user_metadata) || {};
+  const name = String(m.full_name || m.name || '').trim();
+  const username = String(m.username || '').trim();
+  if (name.length < 2) throw new Error('Please complete your full name first.');
+  if (!/^[A-Za-z0-9][A-Za-z0-9._]{2,19}$/.test(username)) throw new Error('Please complete your username first.');
+  return { name, username };
+};
+forms.profilecomplete = async (f, d) => {
+  const name = d.name.trim(), username = d.uname.trim();
+  if (name.length < 2) throw new Error('Please enter your full name.');
+  if (!/^[A-Za-z0-9][A-Za-z0-9._]{2,19}$/.test(username)) throw new Error('Choose a username with 3 to 20 letters, numbers, dots or underscores.');
+  if (!(await api.rpc('username_free', { p_name: username }))) throw new Error('That username is already taken. Please choose another.');
+  await api.updateUserData({ full_name: name, username });
+  await loadMe();
+  lsSet('signupDraft', null);
+  go('/onboard');
+};
+forms.joinstudent = async (f, d) => { const identity = onboardingIdentity(); if (!d.school) throw new Error('Choose your school.'); await api.rpc('join_school', { p_school: d.school, p_name: identity.name, p_phone: '', p_invite: (d.jcode || '').trim() || null, p_username: identity.username }); lsSet('onboardSchool', null); lsSet('signupDraft', null); toast('Welcome!'); await afterLogin(); };
 forms.jointeacher = async (f, d) => {
-  checkId(d);
+  const identity = onboardingIdentity();
   const s = await api.from('schools').select('id,name').ilike('code', likeEsc(d.code)).first();
   if (!s) throw new Error('We could not find a school with that short name.');
-  await api.rpc('join_school', { p_school: s.id, p_name: d.name.trim(), p_phone: '', p_invite: d.invite.trim(), p_username: d.uname.trim() });
+  await api.rpc('join_school', { p_school: s.id, p_name: identity.name, p_phone: '', p_invite: d.invite.trim(), p_username: identity.username });
+  lsSet('onboardSchool', null); lsSet('signupDraft', null);
   toast('Welcome, teacher!'); await afterLogin();
 };
 forms.regschool = async (f, d) => {
-  checkId(d);
+  const identity = onboardingIdentity();
   if (!phoneOk(d.sphone)) throw new Error('Please enter the school phone number.');
   if (!/^[A-Za-z0-9][A-Za-z0-9._@+-]{1,15}$/.test(d.code.trim())) throw new Error('The school short name must be 2 to 16 letters or numbers. You may also use - . _ @ +');
-  await api.rpc('register_school', { p_code: d.code.trim(), p_name: d.sname.trim(), p_type: d.type, p_town: d.town.trim(), p_state: d.state.trim(), p_phone: d.sphone.trim(), p_email: d.semail.trim() || null, p_admin_name: d.name.trim(), p_admin_phone: '', p_username: d.uname.trim() });
+  await api.rpc('register_school', { p_code: d.code.trim(), p_name: d.sname.trim(), p_type: d.type, p_town: d.town.trim(), p_state: d.state.trim(), p_phone: d.sphone.trim(), p_email: d.semail.trim() || null, p_admin_name: identity.name, p_admin_phone: '', p_username: identity.username });
   if ((d.refcode || '').trim()) { try { await api.rpc('apply_referral', { p_code: d.refcode.trim().toUpperCase() }); } catch (e) { toast('School registered, but the referral code was not accepted: ' + e.message, 'err'); } }
-  toast('School registered'); await afterLogin();
+  lsSet('onboardSchool', null); lsSet('signupDraft', null); toast('School registered'); await afterLogin();
 };
 
 // ----- account -----
@@ -157,9 +197,14 @@ addRoute('/account', async () => {
   const mine = me.user && me.profile && me.profile.role !== 'student' ? await api.from('memberships').select('school_id,role,schools(name,code)').eq('user_id', me.user.id).catch(() => []) : [];
   if (!me.user) return { title: 'Account', html: `<div class="card"><h3>You are reading as a guest</h3><p class="muted">${sel ? 'School: <b>' + esc(sel.name) + '</b>. ' : ''}Reading needs no account. An account lets you post projects and comment.</p><div class="row"><a class="btn" href="#/signin">Sign in</a><a class="btn ghost" href="#/signup">Create account</a><a class="btn ghost" href="#/schools">Change school</a></div></div>${prefs}${tail}`, after };
   const p = me.profile;
+  const meta = (me.user && me.user.user_metadata) || {};
+  const displayName = (p && p.full_name) || meta.full_name || meta.name || (me.user.email ? me.user.email.split('@')[0] : 'Account');
+  const avatarPath = (p && p.avatar_path) || (me.owner && meta.avatar_path) || null;
+  const returnHome = me.owner || me.worker ? ['/owner', 'Back to Console'] : p && p.role === 'admin' ? ['/admin', 'Back to School'] : p && p.role === 'teacher' ? ['/mine', 'Back to My Notes'] : ['/home', 'Back to Home'];
+  const backToWorkspace = `<a class="btn block account-workspace-return" href="#${returnHome[0]}">${ic('arrow-left', 16)} ${esc(returnHome[1])}</a>`;
   return {
-    title: 'Account', after, html: `<div class="card"><div class="row">${myAvatar(p ? p.full_name : '?', 64, me.user.id)}<div class="grow"><h3>${esc(p ? p.full_name : 'New account')}</h3>${p && p.username ? `<small class="muted">@${esc(p.username)}</small><br>` : ''}${p ? `<span class="pill">${esc(p.role)}</span> ` : ''}${me.owner ? '<span class="pill ok">DIVIRO owner</span>' : ''}${me.school ? `<br><small class="muted">${esc(me.school.name)}</small>` : ''}</div></div><div class="row" style="margin-top:12px"><label class="btn s ghost" style="cursor:pointer">${ic('cam', 16)} ${lsGet('avatar:' + me.user.id) ? 'Change photo' : 'Add a photo'}<input type="file" accept="image/*" id="avfile" hidden></label>${lsGet('avatar:' + me.user.id) ? '<button class="btn s ghost" data-act="avremove">Remove photo</button>' : ''}</div><p class="muted small" style="margin:8px 0 0">Your photo is kept on this device, like WhatsApp, so it shows even without internet.</p></div>
-    ${p ? `<div class="sec">Your name</div><form class="card" data-form="profile">${fld('Your full name', 'name', { val: p.full_name })}${p.role === 'student' ? '' : fld('Phone or WhatsApp (optional)', 'phone', { type: 'tel', val: p.phone, req: false })}<button class="btn s" type="submit">Save</button></form>` : `<div class="banner warn">${ic('alert')}<div>Your account does not belong to a school yet. <a href="#/onboard">Choose your school</a></div></div>`}
+    title: 'Account', after, html: `${backToWorkspace}<div class="card"><div class="row">${myAvatar(displayName, 64, me.user.id)}<div class="grow"><h3>${esc(displayName)}</h3>${p && p.username ? `<small class="muted">@${esc(p.username)}</small><br>` : ''}${p ? `<span class="pill">${esc(p.role)}</span> ` : ''}${me.owner ? '<span class="pill ok">DIVIRO owner</span>' : ''}${me.school ? `<br><small class="muted">${esc(me.school.name)}</small>` : ''}</div></div><div class="row" style="margin-top:12px"><label class="btn s ghost" style="cursor:pointer">${ic('cam', 16)} ${avatarPath ? 'Change photo' : 'Add a photo'}<input type="file" accept="image/*" id="avfile" hidden></label>${avatarPath ? '<button class="btn s ghost" data-act="avremove">Remove photo</button>' : ''}</div><p class="muted small" style="margin:8px 0 0">Your profile photo is saved to your Diviro account and follows you across devices.</p></div>
+    ${p ? `<div class="sec">Your name</div><form class="card" data-form="profile">${fld('Your full name', 'name', { val: p.full_name })}${p.role === 'student' ? '' : fld('Phone or WhatsApp (optional)', 'phone', { type: 'tel', val: p.phone, req: false })}<button class="btn s" type="submit">Save</button></form>` : (me.owner ? '' : `<div class="banner warn">${ic('alert')}<div>Your account does not belong to a school yet. <a href="#/onboard">Choose your school</a></div></div>`)}
     ${mySchoolsHtml(mine)}${prefs}${tail}<div class="sec">Sign out or delete</div><div class="card"><div class="row"><button class="btn ghost" data-act="signout">${ic('logout', 18)} Sign out</button><button class="btn danger" data-act="delacct">${ic('trash', 18)} Delete my account</button></div><p class="muted small" style="margin-top:10px">Deleting removes your login, your details and your Showcase posts for good.</p></div>`,
   };
 });
@@ -193,5 +238,48 @@ async function runDiag() {
   const el = $('#dg'); if (el) el.innerHTML = out.map(([n, ok, m]) => `<div class="li"><span class="pill ${ok ? 'ok' : 'bad'}">${ok ? 'OK' : 'Problem'}</span><span class="grow"><b>${esc(n)}</b>${m ? `<br><small class="muted">${esc(m)}</small>` : ''}</span></div>`).join('');
 }
 
-document.addEventListener('change', async (e) => { const i = e.target; if (i && i.id === 'avfile' && i.files && i.files[0]) { try { await setAvatarFile(i.files[0], me.user && me.user.id); toast('Photo saved on this device'); rerender(); } catch (err) { toast(err.message, 'err'); } i.value = ''; } });
-acts.avremove = () => { lsSet('avatar:' + (me.user && me.user.id), null); toast('Photo removed'); rerender(); };
+document.addEventListener('change', async (e) => {
+  const i = e.target;
+  if (!i || i.id !== 'avfile' || !i.files || !i.files[0]) return;
+  try {
+    if (!me.user) throw new Error('Sign in before adding a profile picture.');
+    const file = await setAvatarFile(i.files[0], me.user.id);
+    const uploaded = await api.uploadFile(file, { kind: 'general' });
+    if (me.owner && !me.profile) {
+      const metadata = { ...(me.user.user_metadata || {}), avatar_path: uploaded.path };
+      await api.updateUserData(metadata);
+      me.user = await api.loadUser();
+      if (!me.user || !me.user.user_metadata || me.user.user_metadata.avatar_path !== uploaded.path) {
+        throw new Error('The picture uploaded, but the owner account did not confirm the saved photo. Please try again.');
+      }
+    } else {
+      const saved = await api.from('profiles').update({ avatar_path: uploaded.path }).eq('id', me.user.id).select('id,avatar_path');
+      if (!Array.isArray(saved) || !saved.some((row) => row.id === me.user.id && row.avatar_path === uploaded.path)) {
+        throw new Error('The picture uploaded, but Diviro could not save it to your profile. Please try again.');
+      }
+    }
+    const photoUrl = await api.fileUrl(uploaded.path);
+    cacheAvatarUrl(me.user.id, photoUrl);
+    if (me.profile) me.profile = { ...me.profile, avatar_path: uploaded.path };
+    toast('Profile photo saved and displayed'); rerender();
+  } catch (err) { toast(err.message || 'Could not save your profile photo.', 'err'); }
+  i.value = '';
+});
+acts.avremove = async () => {
+  if (!me.user) return;
+  try {
+    if (me.owner && !me.profile) {
+      const metadata = { ...(me.user.user_metadata || {}) };
+      delete metadata.avatar_path;
+      await api.updateUserData(metadata);
+      me.user = await api.loadUser();
+    } else {
+      const saved = await api.from('profiles').update({ avatar_path: null }).eq('id', me.user.id).select('id,avatar_path');
+      if (!Array.isArray(saved) || !saved.some((row) => row.id === me.user.id && row.avatar_path === null)) {
+        throw new Error('Diviro could not remove the saved profile photo. Please try again.');
+      }
+    }
+    cacheAvatarUrl(me.user.id, null); await loadMe();
+    toast('Profile photo removed'); rerender();
+  } catch (err) { toast(err.message || 'Could not remove your profile photo.', 'err'); }
+};
