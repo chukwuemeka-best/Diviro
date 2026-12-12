@@ -15,7 +15,7 @@ for (const [w, h] of [[360, 740], [1280, 900]]) {
   const base = `http://localhost:${PORT}/`;
   await p.goto(base + '#/tools'); await p.waitForTimeout(500);
   const noX = async () => !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1));
-  ok(/Notes/.test(await p.innerText('body')) && await noX(), `${w}px tools hub`);
+  ok(/Notebook/.test(await p.innerText('body')) && await noX(), `${w}px tools hub`);
   // calculator
   await p.goto(base + '#/tools/calc'); await p.waitForTimeout(500);
   for (const k of ['7', '×', '8']) await p.click(`[data-act=ckey][data-v="${k}"]`);
