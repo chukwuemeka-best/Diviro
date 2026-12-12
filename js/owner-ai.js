@@ -6,7 +6,9 @@ import { esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox } from './ui
 const DEF = { gemini: 'gemini-2.0-flash', groq: 'openai/gpt-oss-120b' };
 let cache = [];
 
+import { prepCard } from './ai-prep.js';
 addRoute('/owner/ai', async () => {
+  const prep = await prepCard(null);
   cache = (await api.rpc('ai_list_providers')) || [];
   let envKeys = []; try { envKeys = ((await api.fn('ai-note', { action: 'ping', status: true })) || {}).env || []; } catch (_e) {}
   const row = (p) => `<div class="li"><span class="ava">${p.kind === 'gemini' ? 'G' : 'Q'}</span><span class="grow" style="min-width:0"><b>${esc(p.label || p.kind)}</b><br><small class="muted">${esc(p.kind)} · ${esc(p.model)} · order ${p.priority} · ${p.has_key ? 'key saved' : 'no key'}</small></span><span class="pill ${p.enabled ? 'ok' : 'gray'}">${p.enabled ? 'on' : 'off'}</span></div><div class="row" style="padding:0 0 10px"><button class="btn s ghost" data-act="aiping" data-id="${esc(p.id)}">Test</button><button class="btn s ghost" data-act="aiedit" data-id="${esc(p.id)}">Edit</button><button class="btn s ghost" data-act="aidel" data-id="${esc(p.id)}">Delete</button></div>`;
@@ -17,7 +19,7 @@ addRoute('/owner/ai', async () => {
     ${envKeys.length ? `<div class="card"><h4 style="margin:0 0 6px">Found in your Supabase secrets</h4>${envKeys.map((k) => `<div class="li"><span class="ava">${k.kind === 'gemini' ? 'G' : 'Q'}</span><span class="grow"><b>${esc(k.kind)}</b><br><small class="muted">${esc(k.model)} · connected automatically</small></span><button class="btn s ghost" data-act="aiping-env" data-kind="${esc(k.kind)}">Test</button></div>`).join('')}</div>` : ''}
     <div class="card">${cache.length ? cache.map(row).join('') : '<div class="empty">No AI key yet.</div>'}<button class="btn block" data-act="aiadd">${ic('plus', 18)} Add an AI key</button></div>
     <div class="card"><h4 style="margin:0 0 6px">How to get a key</h4><p class="small"><b>Gemini (best, reads PDFs and pictures):</b> open aistudio.google.com, sign in, press "Get API key", copy it and paste it here.</p><p class="small"><b>Groq (fast backup, text only):</b> open console.groq.com, sign in, open "API Keys", create one, copy and paste it here.</p><p class="small muted">If two keys are on, the one with the smaller order number is tried first. The next one is used if it fails.</p></div>
-    <p class="muted small">Every result is made once and saved, so each note costs very little.</p>`,
+    <p class="muted small">Every result is made once and saved, so each note costs very little.</p>${prep}`,
   };
 }, { need: 'owner' });
 

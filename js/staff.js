@@ -6,6 +6,7 @@ import { addRoute, go, me, sel, isAdmin, rerender, refreshSel, loadMe } from './
 import { esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtBytes, fmtDate, fmtDateTime, ago, daysLeft, naira, copyText, $, $$ } from './ui.js';
 import { nextYearCard } from './store.js';
 import { schoolSettings, schoolIdCard } from './settings.js';
+import { prepareOne, prepCard } from './ai-prep.js';
 import { TERMS, sessions, classesFor, SUBJECTS, noteRow, planBanner, loadPostImages } from './school.js';
 
 const usage = async () => api.rpc('school_usage', { p_school: sel.id });
@@ -49,7 +50,8 @@ forms.upnote = async (f, d) => {
   file = await api.compressImage(file);
   const bar = $('#upbar'); bar.hidden = false;
   const up = await api.uploadFile(file, { school_id: sel.id, kind: 'note', onProgress: (p) => { bar.firstElementChild.style.width = Math.round(p * 100) + '%'; } });
-  await api.from('notes').insert({ school_id: sel.id, author_id: me.user.id, author_name: me.profile.full_name, title: d.title.trim(), class_level: d.cls, subject: d.subject.trim(), term: d.term, session: d.session, description: d.desc.trim(), file_path: up.path, file_name: up.name, file_bytes: up.bytes });
+  const made = await api.from('notes').insert({ school_id: sel.id, author_id: me.user.id, author_name: me.profile.full_name, title: d.title.trim(), class_level: d.cls, subject: d.subject.trim(), term: d.term, session: d.session, description: d.desc.trim(), file_path: up.path, file_name: up.name, file_bytes: up.bytes });
+  try { prepareOne(Array.isArray(made) ? made[0] && made[0].id : made && made.id); } catch (_) { /* optional */ }
   let msg = 'Uploaded to the Library';
   if (f.elements.tell && f.elements.tell.checked) { try { await sendPush('New in the Library: ' + d.title.trim().slice(0, 60), d.cls + ' · ' + d.subject.trim(), '#/library'); } catch (_) { /* notification is optional */ } }
   toast(msg); go(isAdmin() ? '/library' : '/mine');
@@ -61,6 +63,7 @@ addRoute('/admin', async () => {
     usage(), api.from('notes').select('id').eq('school_id', sel.id).count(), api.from('students').select('id').eq('school_id', sel.id).count(),
     api.rpc('school_team', { p_school: sel.id }).then((r) => r.filter((x) => x.granted === 'teacher').length).catch(() => 0), api.rpc('report_counts', { p_school: sel.id }).catch(() => []), api.from('result_sets').select('id').eq('school_id', sel.id).count(),
   ]);
+  const aiCard = await prepCard(sel.id);
   const flagged = reps.filter((r) => Number(r.reports) > 0).length;
   const d = daysLeft(u.plan_end);
   return {
@@ -68,6 +71,7 @@ addRoute('/admin', async () => {
     html: `${planBanner(sel)}<div class="hero"><small>School admin</small><h2>${esc(sel.name)}</h2><p>Code <b>${esc(sel.code)}</b> · ${sel.type === 'primary' ? 'Primary' : 'Secondary'} school${u.plan_end ? ' · plan ends ' + fmtDate(u.plan_end) + (d >= 0 ? ' (' + d + ' days)' : '') : ''}</p></div>
     <div class="stats"><div class="stat"><b>${nN}</b><small>Library items</small></div><div class="stat"><b>${teachers}</b><small>Teachers</small></div><div class="stat"><b>${nS}</b><small>Students with results</small></div><div class="stat"><b>${sets}</b><small>Result sets</small></div></div>
     <div class="card"><h4>Storage</h4>${meter(u)}<p><a href="#/admin/plan">Plan and storage →</a></p></div>
+    ${aiCard}
     ${flagged ? `<div class="banner warn">${ic('flag')}<div><b>${flagged}</b> Showcase post${flagged === 1 ? ' was' : 's were'} reported. <a href="#/admin/showcase">Review</a></div></div>` : ''}
     <div class="tiles"><a class="tile" href="#/admin/results">${ic('chart', 22)}Publish results</a><a class="tile" href="#/upload">${ic('up', 22)}Upload to Library</a><a class="tile" href="#/admin/uploads">${ic('file', 22)}Who uploaded what</a><a class="tile" href="#/admin/notices">${ic('bell', 22)}Post notice</a><a class="tile" href="#/admin/gallery">${ic('cam', 22)}School pictures</a><a class="tile" href="#/books">${ic('lib', 22)}School Books</a><a class="tile" href="#/admin/settings">${ic('gear', 22)}Settings</a><a class="tile" href="#/admin/team">${ic('users', 22)}Teachers</a><a class="tile" href="#/admin/website">${ic('link', 22)}Website & Public Links</a><a class="tile" href="#/community">${ic('users', 22)}School Community</a><a class="tile" href="#/admin/showcase">${ic('grid', 22)}Showcase</a><a class="tile" href="#/admin/analytics">${ic("chart", 22)}Analytics</a><a class="tile" href="#/admin/plan">${ic('cash', 22)}Plan</a></div>
     <div class="card"><h4>Share with your students</h4><p class="muted small">Students open this link, then open the Library without an account.</p><div class="row"><input class="in grow" readonly value="${esc(location.origin + location.pathname + '#/s/' + sel.code)}" id="sl"><button class="btn s" data-act="copyel" data-el="sl">Copy</button></div></div>`,
