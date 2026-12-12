@@ -27,6 +27,7 @@ const RPC = {
   check_result: (a) => (a.p_pin === '1234' ? { ok: true, school: { name: S1.name, code: 'BHS' }, student: { name: 'Chidi Okeke', class: 'JSS 1', student_no: 'BHS-0001' }, sets: [{ term: '2026/2027 First term', template: 'tiles', subjects: ['Maths', 'English'], scores: [78, 55], total: 133, position: 1, of: 30 }] } : { ok: false, error: 'invalid', message: 'We could not find a result with these details.' }),
   publish_results: (a) => ({ set_id: 'r2', kept: 0, new_students: a.p_rows.map((r, i) => ({ id: 'n' + i, student_no: 'BHS-010' + i, name: r.name, class: r.class, pin: '48' + i + '271' })) }),
   export_school_data: () => ({ students: [{ student_no: 'BHS-0001', name: 'A', class: 'JSS 1' }], results: [{ term: 'T', subjects: ['M'], rows: [{ student_no: 'BHS-0001', name: 'A', class: 'JSS 1', scores: [5] }] }] }),
+  school_team: () => [{ user_id: U.id, full_name: 'Ada Obi', username: 'ada', phone: '08031112222', granted: 'admin', using_type: 'admin', active_here: true, joined: new Date().toISOString() }, { user_id: '55555555-5555-5555-5555-555555555555', full_name: 'Mr Eze', username: 'eze', phone: '08030000001', granted: 'teacher', using_type: 'teacher', active_here: true, joined: new Date().toISOString() }, { user_id: '66666666-6666-6666-6666-666666666666', full_name: 'Chidi Okeke', username: 'chidi', phone: '', granted: 'student', using_type: 'student', active_here: true, joined: new Date().toISOString() }], set_account_type: (a) => a.p_type, set_member_role: () => null, remove_member: () => null,
   reset_pin: () => ({ student_no: 'BHS-0001', name: 'Chidi Okeke', pin: '112233' }), join_school: () => 'student', register_school: () => S1.id,
 };
 const errors = []; let fails = 0;
@@ -79,11 +80,20 @@ for (const { p, w } of [{ p: phone.p, w: 'phone' }, { p: desk.p, w: 'laptop' }])
   await p.evaluate(() => { const b = document.querySelector('[data-act=libtab][data-v=general]'); if (b) b.click(); }); await p.waitForTimeout(700);
   const y = await p.evaluate(() => window.scrollY); ok(y > 400, 'page keeps its place after a refresh (scrollY ' + y + ')');
   const tabs = await p.$$eval('.bottom a', (a) => a.map((x) => x.textContent.trim())); ok(tabs.join(',') === 'Home,Library,Showcase,Account', 'student tabs are Home, Library, Showcase, Account: ' + tabs.join(',')); }
+// account type: a student sees three types, the locked ones explain how to get them
+{ role = 'student'; const p = phone.p; await p.goto('http://localhost:8099/'); await p.evaluate((u) => localStorage.setItem('diviro.session', JSON.stringify({ access_token: 'a', refresh_token: 'r', expires_at: Math.floor(Date.now() / 1000) + 3000, user: u })), U); await p.reload(); await p.waitForTimeout(500); await p.goto('http://localhost:8099/#/s/BHS'); await p.waitForTimeout(500); await p.goto('http://localhost:8099/#/account'); await p.waitForTimeout(700);
+  ok((await p.textContent('#view')).includes('Account type'), 'account page has an Account type line');
+  await p.click('[data-act=acctype]'); await p.waitForTimeout(300);
+  ok((await p.$$('.atype')).length === 3, 'account type sheet lists student, teacher, administrator');
+  await p.click('[data-act=settype][data-t=teacher]'); await p.waitForTimeout(300);
+  ok(!!(await p.$('[data-form=joinanother] input[name=invite]')), 'a locked type asks for the school teacher password');
+  await p.goto('http://localhost:8099/#/home'); await p.waitForTimeout(300); await p.goto('http://localhost:8099/#/account'); await p.waitForTimeout(500); await p.click('[data-act=acctype]'); await p.click('[data-act=settype][data-t=admin]'); await p.waitForTimeout(300);
+  ok((await p.textContent('#sheet')).includes('Make administrator'), 'administrator type explains how to get it'); }
 // admin
 role = 'admin';
 for (const { p, w } of [{ p: phone.p, w: 'phone' }, { p: desk.p, w: 'laptop' }]) {
   await p.goto('http://localhost:8099/'); await p.evaluate((u) => localStorage.setItem('diviro.session', JSON.stringify({ access_token: 'a', refresh_token: 'r', expires_at: Math.floor(Date.now() / 1000) + 3000, user: u })), U); await p.reload(); await p.waitForTimeout(700);
-  await seeAll(p, w + ' admin', ['/admin', '/admin/results', '/admin/results/new', '/admin/notices', '/admin/showcase', '/admin/team', '/admin/website', '/admin/plan', '/admin/settings', '/admin/store', '/admin/gallery', '/upload', '/notes', '/account']);
+  await seeAll(p, w + ' admin', ['/admin', '/admin/results', '/admin/results/new', '/admin/notices', '/admin/showcase', '/admin/team', '/admin/website', '/admin/plan', '/admin/settings', '/admin/store', '/admin/gallery', '/admin/uploads', '/upload', '/notes', '/account']);
 }
 { const p = desk.p; await p.goto('http://localhost:8099/#/admin/results/new'); await p.waitForTimeout(500);
   await p.fill('[name=data]', 'Name\tClass\tMaths\tEnglish\nAda Obi\tJSS 1\t78\t65\nBayo Ade\tJSS 1\t101\t50'); await p.click('button[type=submit]'); await p.waitForTimeout(400);

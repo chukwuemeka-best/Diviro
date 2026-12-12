@@ -3,7 +3,7 @@ import * as api from './api.js';
 import { referralBox } from './extras.js';
 import { sendPush } from './push.js';
 import { addRoute, go, me, sel, isAdmin, rerender, refreshSel, loadMe } from './core.js';
-import { esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtBytes, fmtDate, ago, daysLeft, naira, copyText, $, $$ } from './ui.js';
+import { esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtBytes, fmtDate, fmtDateTime, ago, daysLeft, naira, copyText, $, $$ } from './ui.js';
 import { nextYearCard } from './store.js';
 import { schoolSettings } from './settings.js';
 import { TERMS, sessions, classesFor, SUBJECTS, noteRow, planBanner, loadPostImages } from './school.js';
@@ -20,10 +20,10 @@ addRoute('/mine', async () => {
   if (notes.length) { try { const st = await api.from('note_stats').select('note_id,views').in('note_id', notes.map((n) => n.id)).limit(5000); st.forEach((r) => { views[r.note_id] = (views[r.note_id] || 0) + r.views; }); } catch (_) { /* optional */ } }
   const total = Object.values(views).reduce((a, b) => a + b, 0);
   return {
-    title: 'My notes', wide: true,
-    html: `${planBanner(sel)}<div class="hero"><small>Hello, ${esc(me.profile.full_name.split(' ')[0])}</small><h2>My notes</h2><p>${esc(sel.name)}</p><a class="btn s soft" href="#/upload">${ic('up', 16)} Upload a note</a></div>
-    <div class="stats"><div class="stat"><b>${notes.length}</b><small>Notes</small></div><div class="stat"><b>${total}</b><small>Times opened</small></div>${u ? `<div class="stat"><b>${Math.round((u.used_bytes / Math.max(1, u.limit_bytes)) * 100)}%</b><small>School storage</small></div>` : ''}</div>
-    ${notes.length ? `<div class="grid">${notes.map((n) => noteRow(n, { mine: true }).replace('</div></div>\n', '</div></div>\n')).join('')}</div>` : `<div class="empty">${ic('file', 34)}<h3>You have not uploaded anything</h3><p class="muted">Share your first note with your students.</p><a class="btn" href="#/upload">Upload a note</a></div>`}`,
+    title: 'My uploads', wide: true,
+    html: `${planBanner(sel)}<div class="hero"><small>Hello, ${esc(me.profile.full_name.split(' ')[0])}</small><h2>My uploads</h2><p>${esc(sel.name)}</p><a class="btn s soft" href="#/upload">${ic('up', 16)} Upload to Library</a></div>
+    <div class="stats"><div class="stat"><b>${notes.length}</b><small>Uploads</small></div><div class="stat"><b>${total}</b><small>Times opened</small></div>${u ? `<div class="stat"><b>${Math.round((u.used_bytes / Math.max(1, u.limit_bytes)) * 100)}%</b><small>School storage</small></div>` : ''}</div>
+    ${notes.length ? `<div class="grid">${notes.map((n) => noteRow(n, { mine: true }).replace('</div></div>\n', '</div></div>\n')).join('')}</div>` : `<div class="empty">${ic('file', 34)}<h3>You have not uploaded anything</h3><p class="muted">Share your first material with your students.</p><a class="btn" href="#/upload">Upload to Library</a></div>`}`,
   };
 }, { need: 'staff' });
 
@@ -34,13 +34,13 @@ addRoute('/upload', async () => {
   const u = await usage().catch(() => null);
   const ro = u && !u.can_write;
   return {
-    title: 'Upload', html: `${planBanner(sel)}${ro ? `<div class="banner ${sel.status === 'pending' ? 'warn' : 'bad'}">${ic(sel.status === 'pending' ? 'clock' : 'lock')}<div>${sel.status === 'pending' ? 'Your school is registered. Uploads will be available after its first payment activates the school.' : 'Uploads are paused because the school plan has ended.'}</div></div>` : ''}<form class="card" data-form="upnote"><h3>Upload a note</h3>
+    title: 'Upload', html: `${planBanner(sel)}${ro ? `<div class="banner ${sel.status === 'pending' ? 'warn' : 'bad'}">${ic(sel.status === 'pending' ? 'clock' : 'lock')}<div>${sel.status === 'pending' ? 'Your school is registered. Uploads will be available after its first payment activates the school.' : 'Uploads are paused because the school plan has ended.'}</div></div>` : ''}<form class="card" data-form="upnote"><h3>Upload to the Library</h3>
     <label class="fld">Title<input class="in" name="title" required minlength="3" maxlength="120" placeholder="e.g. Algebra: simple equations"></label>
     <div class="row2" style="margin:0"><label class="fld">Class<select class="in" name="cls" required><option value="">Choose</option>${cls.map((c) => `<option>${c}</option>`).join('')}</select></label><label class="fld">Subject<input class="in" name="subject" required list="subs" maxlength="60" autocomplete="off"><datalist id="subs">${SUBJECTS.map((s) => `<option>${s}</option>`).join('')}</datalist></label></div>
     <div class="row2" style="margin:0"><label class="fld">Term<select class="in" name="term">${TERMS.map((t) => `<option${t === ss.term ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label class="fld">Session<select class="in" name="session">${sessions().map((x) => `<option${x === ss.session ? ' selected' : ''}>${x}</option>`).join('')}</select></label></div>
     <label class="fld">Short description (optional)<input class="in" name="desc" maxlength="200"></label>
     <label class="fld">File<span class="hint">PDF, Word, PowerPoint or a photo</span><input class="in" name="file" type="file" required accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,image/*"></label>
-    <label class="row" style="gap:8px;margin:8px 0"><input type="checkbox" name="tell" ${ss.push_on_upload ? 'checked' : ''}> Tell students on their phones</label><div class="bar" id="upbar" hidden><i></i></div><button class="btn block" type="submit" ${ro ? 'disabled' : ''}>Upload note</button></form>`,
+    <label class="row" style="gap:8px;margin:8px 0"><input type="checkbox" name="tell" ${ss.push_on_upload ? 'checked' : ''}> Tell students on their phones</label><div class="bar" id="upbar" hidden><i></i></div><button class="btn block" type="submit" ${ro ? 'disabled' : ''}>Upload</button></form>`,
   };
 }, { need: 'staff' });
 forms.upnote = async (f, d) => {
@@ -50,8 +50,8 @@ forms.upnote = async (f, d) => {
   const bar = $('#upbar'); bar.hidden = false;
   const up = await api.uploadFile(file, { school_id: sel.id, kind: 'note', onProgress: (p) => { bar.firstElementChild.style.width = Math.round(p * 100) + '%'; } });
   await api.from('notes').insert({ school_id: sel.id, author_id: me.user.id, author_name: me.profile.full_name, title: d.title.trim(), class_level: d.cls, subject: d.subject.trim(), term: d.term, session: d.session, description: d.desc.trim(), file_path: up.path, file_name: up.name, file_bytes: up.bytes });
-  let msg = 'Note uploaded';
-  if (f.elements.tell && f.elements.tell.checked) { try { await sendPush('New note: ' + d.title.trim().slice(0, 60), d.cls + ' · ' + d.subject.trim(), '#/library'); } catch (_) { /* notification is optional */ } }
+  let msg = 'Uploaded to the Library';
+  if (f.elements.tell && f.elements.tell.checked) { try { await sendPush('New in the Library: ' + d.title.trim().slice(0, 60), d.cls + ' · ' + d.subject.trim(), '#/library'); } catch (_) { /* notification is optional */ } }
   toast(msg); go(isAdmin() ? '/library' : '/mine');
 };
 
@@ -59,18 +59,18 @@ forms.upnote = async (f, d) => {
 addRoute('/admin', async () => {
   const [u, nN, nS, teachers, reps, sets] = await Promise.all([
     usage(), api.from('notes').select('id').eq('school_id', sel.id).count(), api.from('students').select('id').eq('school_id', sel.id).count(),
-    api.from('profiles').select('id').eq('school_id', sel.id).eq('role', 'teacher').count(), api.rpc('report_counts', { p_school: sel.id }).catch(() => []), api.from('result_sets').select('id').eq('school_id', sel.id).count(),
+    api.rpc('school_team', { p_school: sel.id }).then((r) => r.filter((x) => x.granted === 'teacher').length).catch(() => 0), api.rpc('report_counts', { p_school: sel.id }).catch(() => []), api.from('result_sets').select('id').eq('school_id', sel.id).count(),
   ]);
   const flagged = reps.filter((r) => Number(r.reports) > 0).length;
   const d = daysLeft(u.plan_end);
   return {
     title: 'Dashboard', wide: true,
     html: `${planBanner(sel)}<div class="hero"><small>School admin</small><h2>${esc(sel.name)}</h2><p>Code <b>${esc(sel.code)}</b> · ${sel.type === 'primary' ? 'Primary' : 'Secondary'} school${u.plan_end ? ' · plan ends ' + fmtDate(u.plan_end) + (d >= 0 ? ' (' + d + ' days)' : '') : ''}</p></div>
-    <div class="stats"><div class="stat"><b>${nN}</b><small>Notes</small></div><div class="stat"><b>${teachers}</b><small>Teachers</small></div><div class="stat"><b>${nS}</b><small>Students with results</small></div><div class="stat"><b>${sets}</b><small>Result sets</small></div></div>
+    <div class="stats"><div class="stat"><b>${nN}</b><small>Library items</small></div><div class="stat"><b>${teachers}</b><small>Teachers</small></div><div class="stat"><b>${nS}</b><small>Students with results</small></div><div class="stat"><b>${sets}</b><small>Result sets</small></div></div>
     <div class="card"><h4>Storage</h4>${meter(u)}<p><a href="#/admin/plan">Plan and storage →</a></p></div>
     ${flagged ? `<div class="banner warn">${ic('flag')}<div><b>${flagged}</b> Showcase post${flagged === 1 ? ' was' : 's were'} reported. <a href="#/admin/showcase">Review</a></div></div>` : ''}
-    <div class="tiles"><a class="tile" href="#/admin/results">${ic('chart', 22)}Publish results</a><a class="tile" href="#/upload">${ic('up', 22)}Upload note</a><a class="tile" href="#/admin/notices">${ic('bell', 22)}Post notice</a><a class="tile" href="#/admin/gallery">${ic('cam', 22)}School pictures</a><a class="tile" href="#/books">${ic('lib', 22)}School Books</a><a class="tile" href="#/admin/settings">${ic('gear', 22)}Settings</a><a class="tile" href="#/admin/team">${ic('users', 22)}Teachers</a><a class="tile" href="#/admin/website">${ic('link', 22)}Website & Public Links</a><a class="tile" href="#/community">${ic('users', 22)}School Community</a><a class="tile" href="#/admin/showcase">${ic('grid', 22)}Showcase</a><a class="tile" href="#/admin/analytics">${ic("chart", 22)}Analytics</a><a class="tile" href="#/admin/plan">${ic('cash', 22)}Plan</a></div>
-    <div class="card"><h4>Share with your students</h4><p class="muted small">Students open this link, then read notes without an account.</p><div class="row"><input class="in grow" readonly value="${esc(location.origin + location.pathname + '#/s/' + sel.code)}" id="sl"><button class="btn s" data-act="copyel" data-el="sl">Copy</button></div></div>`,
+    <div class="tiles"><a class="tile" href="#/admin/results">${ic('chart', 22)}Publish results</a><a class="tile" href="#/upload">${ic('up', 22)}Upload to Library</a><a class="tile" href="#/admin/uploads">${ic('file', 22)}Who uploaded what</a><a class="tile" href="#/admin/notices">${ic('bell', 22)}Post notice</a><a class="tile" href="#/admin/gallery">${ic('cam', 22)}School pictures</a><a class="tile" href="#/books">${ic('lib', 22)}School Books</a><a class="tile" href="#/admin/settings">${ic('gear', 22)}Settings</a><a class="tile" href="#/admin/team">${ic('users', 22)}Teachers</a><a class="tile" href="#/admin/website">${ic('link', 22)}Website & Public Links</a><a class="tile" href="#/community">${ic('users', 22)}School Community</a><a class="tile" href="#/admin/showcase">${ic('grid', 22)}Showcase</a><a class="tile" href="#/admin/analytics">${ic("chart", 22)}Analytics</a><a class="tile" href="#/admin/plan">${ic('cash', 22)}Plan</a></div>
+    <div class="card"><h4>Share with your students</h4><p class="muted small">Students open this link, then open the Library without an account.</p><div class="row"><input class="in grow" readonly value="${esc(location.origin + location.pathname + '#/s/' + sel.code)}" id="sl"><button class="btn s" data-act="copyel" data-el="sl">Copy</button></div></div>`,
   };
 }, { need: 'admin' });
 acts.copyel = (el) => copyText($('#' + el.dataset.el).value);
@@ -130,20 +130,46 @@ acts.hidepost = async (el) => { await api.from('projects').update({ hidden: el.d
 
 // ----- team -----
 addRoute('/admin/team', async () => {
-  const [team, studs, inv] = await Promise.all([api.from('profiles').select('*').eq('school_id', sel.id).in('role', ['teacher', 'admin']).order('created_at').limit(200), api.from('profiles').select('*').eq('school_id', sel.id).eq('role', 'student').order('created_at', false).limit(300), api.from('invites').select('*').eq('school_id', sel.id).is('used_by', null).gt('expires_at', new Date().toISOString()).order('created_at', false).limit(50)]);
+  const [all, inv] = await Promise.all([api.rpc('school_team', { p_school: sel.id }), api.from('invites').select('*').eq('school_id', sel.id).is('used_by', null).gt('expires_at', new Date().toISOString()).order('created_at', false).limit(50)]);
+  const team = all.filter((x) => x.granted !== 'student'), studs = all.filter((x) => x.granted === 'student');
   const link = (t) => `${location.origin}${location.pathname}#/onboard?m=teacher&code=${sel.code}&invite=${t}`;
   return {
     title: 'Team', wide: true,
     html: `<div class="hero"><small>Team</small><h2>Teachers</h2><p>Invite a teacher with a link. Each link works once and lasts 7 days.</p><button class="btn s soft" data-act="newinvite">${ic('plus', 16)} Create invite link</button></div>
     ${inv.length ? `<div class="sec">Open invites</div><div class="card">${inv.map((i) => `<div class="li"><span class="ava">${ic('link', 18)}</span><div class="grow" style="min-width:0"><b>${esc(i.token)}</b><br><small class="muted">Expires ${fmtDate(i.expires_at)}</small></div><button class="btn s" data-act="copytxt" data-t="${esc(link(i.token))}">Copy link</button><button class="btn s ghost" data-act="delinvite" data-id="${esc(i.token)}" aria-label="Cancel">${ic('x', 16)}</button></div>`).join('')}</div>` : ''}
-    <div class="sec">Members</div><div class="card">${team.map((t) => `<div class="li"><span class="ava">${esc(t.full_name.slice(0, 2).toUpperCase())}</span><div class="grow"><b>${esc(t.full_name)}</b><br><small class="muted">${t.username ? '@' + esc(t.username) + ' · ' : ''}${esc(t.role)}${t.phone ? ' · ' + esc(t.phone) : ''}</small></div>${t.role === 'teacher' ? `<button class="btn s ghost" data-act="rmteacher" data-id="${esc(t.id)}" data-n="${esc(t.full_name)}">Remove</button>` : ''}</div>`).join('')}</div>
-    <div class="sec">Students with accounts (${studs.length})</div><div class="card">${studs.length ? studs.map((t) => `<div class="li"><span class="ava">${esc(t.full_name.slice(0, 2).toUpperCase())}</span><div class="grow" style="min-width:0"><b>${esc(t.full_name)}</b><br><small class="muted">${esc(t.phone)}</small></div><button class="btn s ghost" data-act="rmteacher" data-id="${esc(t.id)}" data-n="${esc(t.full_name)}" data-m="1">Remove</button></div>`).join('') : '<p class="muted small">No student has created an account yet. Students can read notes without one. An account is only for posting in Showcase.</p>'}</div>`,
+    <div class="sec">Members</div><div class="card">${team.map((t) => `<div class="li" style="flex-wrap:wrap"><span class="ava">${esc(t.full_name.slice(0, 2).toUpperCase())}</span><div class="grow" style="min-width:0"><b>${esc(t.full_name)}</b>${t.user_id === me.user.id ? ' <span class="pill">You</span>' : ''}<br><small class="muted">${t.username ? '@' + esc(t.username) + ' · ' : ''}${t.granted === 'admin' ? 'School administrator' : 'Teacher'}${t.phone ? ' · ' + esc(t.phone) : ''}</small></div>${t.user_id === me.user.id ? '' : `<div class="row" style="flex-basis:100%;gap:8px;padding-left:52px;flex-wrap:wrap">${t.granted === 'teacher' ? `<button class="btn s" data-act="mkadmin" data-id="${esc(t.user_id)}" data-n="${esc(t.full_name)}" data-r="admin">Make administrator</button><button class="btn s ghost" data-act="rmteacher" data-id="${esc(t.user_id)}" data-n="${esc(t.full_name)}">Remove</button>` : `<button class="btn s ghost" data-act="mkadmin" data-id="${esc(t.user_id)}" data-n="${esc(t.full_name)}" data-r="teacher">Make teacher</button>`}</div>`}</div>`).join('')}</div>
+    <div class="sec">Students with accounts (${studs.length})</div><div class="card">${studs.length ? studs.map((t) => `<div class="li"><span class="ava">${esc(t.full_name.slice(0, 2).toUpperCase())}</span><div class="grow" style="min-width:0"><b>${esc(t.full_name)}</b><br><small class="muted">${t.username ? '@' + esc(t.username) : ''}</small></div><button class="btn s ghost" data-act="rmteacher" data-id="${esc(t.user_id)}" data-n="${esc(t.full_name)}" data-m="1">Remove</button></div>`).join('') : '<p class="muted small">No student has created an account yet. Students can open the Library without one. An account is only for posting in Showcase.</p>'}</div>`,
   };
 }, { need: 'admin' });
+// ----- who uploaded what -----
+addRoute('/admin/uploads', async () => {
+  const [notes, items] = await Promise.all([
+    api.from('notes').select('id,title,subject,class_level,author_name,created_at').eq('school_id', sel.id).order('created_at', false).limit(500),
+    api.from('library_items').select('id,title,created_by_name,created_at').eq('school_id', sel.id).order('created_at', false).limit(500).then((x) => x, () => []),
+  ]);
+  const rows = [
+    ...notes.map((n) => ({ who: n.author_name || 'Unknown', title: n.title, meta: [n.subject, n.class_level].filter(Boolean).join(' · '), at: n.created_at, href: '#/note/' + n.id })),
+    ...items.map((n) => ({ who: n.created_by_name || 'Unknown', title: n.title, meta: 'School book', at: n.created_at, href: '#/books' })),
+  ].sort((a, b) => (a.at < b.at ? 1 : -1));
+  const counts = {}; rows.forEach((r) => { counts[r.who] = (counts[r.who] || 0) + 1; });
+  const who = new URLSearchParams(location.hash.split('?')[1] || '').get('who') || '';
+  const shown = who ? rows.filter((r) => r.who === who) : rows;
+  return {
+    title: 'Who uploaded what', wide: true,
+    html: `<div class="hero"><small>Library</small><h2>Who uploaded what</h2><p>Every upload with the teacher's name and the time.</p></div>
+    <div class="chips" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><a class="btn s ${who ? 'ghost' : ''}" href="#/admin/uploads">All (${rows.length})</a>${Object.keys(counts).map((k) => `<a class="btn s ${who === k ? '' : 'ghost'}" href="#/admin/uploads?who=${encodeURIComponent(k)}">${esc(k)} (${counts[k]})</a>`).join('')}</div>
+    ${shown.length ? `<div class="card">${shown.map((r) => `<a class="li" style="text-decoration:none;color:inherit" href="${r.href}"><span class="ava">${ic('file', 18)}</span><div class="grow" style="min-width:0"><b>${esc(r.title)}</b><br><small class="muted">${esc(r.who)} · ${esc(fmtDateTime(r.at))}${r.meta ? ' · ' + esc(r.meta) : ''}</small></div></a>`).join('')}</div>` : '<div class="card"><p class="muted">Nothing uploaded yet.</p></div>'}`,
+  };
+}, { need: 'admin' });
+acts.mkadmin = async (el) => {
+  const up = el.dataset.r === 'admin';
+  if (!(await confirmBox({ title: up ? 'Make ' + el.dataset.n + ' an administrator?' : 'Make ' + el.dataset.n + ' a teacher?', msg: up ? 'They will be able to manage the whole school: team, results, notices, the plan and settings.' : 'They will no longer manage the school, but stay on the team as a teacher.', ok: up ? 'Make administrator' : 'Make teacher' }))) return;
+  await api.rpc('set_member_role', { p_user: el.dataset.id, p_school: sel.id, p_role: el.dataset.r }); toast('Done'); rerender();
+};
 acts.copytxt = (el) => copyText(el.dataset.t);
 acts.newinvite = async () => { await api.from('invites').insert({ school_id: sel.id, created_by: me.user.id }); toast('Invite created'); rerender(); };
 acts.delinvite = async (el) => { await api.from('invites').del().eq('token', el.dataset.id); rerender(); };
-acts.rmteacher = async (el) => { if (!(await confirmBox({ title: 'Remove ' + el.dataset.n + '?', msg: 'They lose access to this school. Their account stays, and their notes stay.', ok: 'Remove', danger: true }))) return; await api.rpc('remove_member', { p_user: el.dataset.id }); toast('Removed'); rerender(); };
+acts.rmteacher = async (el) => { if (!(await confirmBox({ title: 'Remove ' + el.dataset.n + '?', msg: 'They lose access to this school. Their account stays, and what they uploaded stays.', ok: 'Remove', danger: true }))) return; await api.rpc('remove_member', { p_user: el.dataset.id, p_school: sel.id }); toast('Removed'); rerender(); };
 
 // ----- plan, payments, export -----
 const PRICE = { secondary: { term: 30000, year: 90000 }, primary: { term: 20000, year: 60000 } };

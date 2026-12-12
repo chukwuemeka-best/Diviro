@@ -47,12 +47,12 @@ addRoute('/admin/settings', async () => {
 
     <div class="card"><h3>Passwords</h3><p class="muted small">Two separate passwords. Share each one only with the right people.</p>
       <form data-form="setstudentpw" style="margin-top:10px"><b>Student password</b> <span class="pill ${pw.student ? 'ok' : ''}">${pw.student ? 'Locked: password needed' : 'Not set: anyone can read'}</span>
-        <p class="muted small" style="margin:6px 0">Set one to make your school private. Only people who know it can read your notes or create a student account. Give it to your students. Changing it signs everyone out of reading until they type the new one.</p>
+        <p class="muted small" style="margin:6px 0">Set one to make your school private. Only people who know it can open your Library or create a student account. Give it to your students. Changing it signs everyone out of reading until they type the new one.</p>
         <label class="fld"><input class="in" name="pw" type="text" minlength="6" maxlength="40" autocomplete="off" placeholder="${pw.student ? 'New student password' : 'Choose a student password'}" required></label>
         <div class="row"><button class="btn s" type="submit">${pw.student ? 'Change student password' : 'Lock my school'}</button>${pw.student ? '<button type="button" class="btn s ghost" data-act="rmpw" data-k="student">Make school open again</button>' : ''}</div></form>
       <hr style="border:0;border-top:1px solid var(--line,#e5e7eb);margin:16px 0">
       <form data-form="setteacherpw"><b>Teacher password</b> <span class="pill ${pw.teacher ? 'ok' : ''}">${pw.teacher ? 'Set' : 'Not set'}</span>
-        <p class="muted small" style="margin:6px 0">Teachers type your school short name and this password to join and write notes. A teacher can join many schools. When you change it, the old password stops working at once. Teachers already inside lose access at once and must type the new password.</p>
+        <p class="muted small" style="margin:6px 0">Teachers type your school short name and this password to join and upload to the Library. A teacher can join many schools. When you change it, the old password stops working at once. Teachers already inside lose access at once and must type the new password.</p>
         <label class="fld"><input class="in" name="pw" type="text" minlength="6" maxlength="40" autocomplete="off" placeholder="${pw.teacher ? 'New teacher password' : 'Choose a teacher password'}" required></label>
         <div class="row"><button class="btn s" type="submit">${pw.teacher ? 'Change teacher password' : 'Set teacher password'}</button>${pw.teacher ? '<button type="button" class="btn s ghost" data-act="rmpw" data-k="teacher">Remove it</button>' : ''}</div></form></div>
 
@@ -60,8 +60,8 @@ addRoute('/admin/settings', async () => {
       ${sw('show_code', 'Show the school short name', 'The short letters like ' + esc(s.code) + ' appear on the school page and in the school list. Result checking still works either way.', ss.show_code)}
       ${sw('show_contact', 'Show the school phone number', 'Students and visitors see your phone or WhatsApp on the school page.', ss.show_contact)}
       <div class="row2" style="margin:12px 0 0"><label class="fld">Current session<select class="in" name="session"><option value="">Not set</option>${sessions().map((x) => `<option ${ss.session === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label><label class="fld">Current term<select class="in" name="term"><option value="">Not set</option>${TERMS.map((x) => `<option ${ss.term === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div>
-      <p class="muted small">Your session and term appear on the school page and are chosen by default when a teacher uploads a note. It has nothing to do with your payment dates, so change it whenever a new term starts.</p>
-      ${sw('push_on_upload', 'Tell students about new notes', 'The box "Tell students on their phones" starts ticked when a teacher uploads a note.', ss.push_on_upload)}
+      <p class="muted small">Your session and term appear on the school page and are chosen by default when a teacher uploads to the Library. It has nothing to do with your payment dates, so change it whenever a new term starts.</p>
+      ${sw('push_on_upload', 'Tell students about new uploads', 'The box "Tell students on their phones" starts ticked when a teacher uploads to the Library.', ss.push_on_upload)}
       <button class="btn" type="submit">Save</button></form>
 
     <form class="card" data-form="setshow"><h3>Showcase</h3>
@@ -111,7 +111,7 @@ forms.setshow = async (f) => {
 };
 const setPw = async (kind, pw, msg) => { await api.rpc('set_school_password', { p_school: sel.id, p_kind: kind, p_password: pw }); toast(msg); rerender(); };
 forms.setstudentpw = async (f, d) => {
-  if (!(await confirmBox({ title: 'Save the student password?', msg: 'Only people with this password can read your notes. Everyone who already unlocked the school must type the new password.', ok: 'Save password' }))) return;
+  if (!(await confirmBox({ title: 'Save the student password?', msg: 'Only people with this password can open your Library. Everyone who already unlocked the school must type the new password.', ok: 'Save password' }))) return;
   await setPw('student', d.pw.trim(), 'Your school is locked');
 };
 forms.setteacherpw = async (f, d) => {
@@ -120,7 +120,7 @@ forms.setteacherpw = async (f, d) => {
 };
 acts.rmpw = async (el) => {
   const st = el.dataset.k === 'student';
-  if (!(await confirmBox({ title: st ? 'Open the school again?' : 'Remove the teacher password?', msg: st ? 'Anyone will be able to read your notes without a password.' : 'No new teacher can join with a password until you set one (invite links still work).', ok: 'Yes, remove', danger: true }))) return;
+  if (!(await confirmBox({ title: st ? 'Open the school again?' : 'Remove the teacher password?', msg: st ? 'Anyone will be able to open your Library without a password.' : 'No new teacher can join with a password until you set one (invite links still work).', ok: 'Yes, remove', danger: true }))) return;
   await setPw(el.dataset.k, '', st ? 'School is open again' : 'Teacher password removed');
 };
 void setSel; void copyText;

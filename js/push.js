@@ -1,4 +1,4 @@
-// Notifications: anyone who reads a school's notes can turn them on or off. No account needed.
+// Notifications: anyone who opens a school's Library can turn them on or off. No account needed.
 import * as api from './api.js';
 import { CFG } from './config.js';
 import { sel } from './core.js';
@@ -37,7 +37,7 @@ export async function syncPush() { try { if (sel && (await pushState()) === 'on'
 export function maybeAsk() {
   if (!pushSupported() || !sel || lsGet('pushAsked', false) || Notification.permission !== 'default' || document.getElementById('sheet')) return;
   lsSet('pushAsked', true);
-  sheet(`<h3>${ic('bell', 20)} Get school news instantly</h3><p class="muted">Allow notifications and ${esc(sel.name)} can tell you at once about new notes, notices and results. You can turn this off any time in Account.</p><div class="row"><button class="btn" data-act="pushyes">Allow notifications</button><button class="btn ghost" data-act="pushno">Not now</button></div>`);
+  sheet(`<h3>${ic('bell', 20)} Get school news instantly</h3><p class="muted">Allow notifications and ${esc(sel.name)} can tell you at once about new Library uploads, notices and results. You can turn this off any time in Account.</p><div class="row"><button class="btn" data-act="pushyes">Allow notifications</button><button class="btn ghost" data-act="pushno">Not now</button></div>`);
 }
 acts.pushyes = async () => { closeSheet(); if (await enablePush()) toast('Notifications are on'); };
 acts.pushno = () => closeSheet();
@@ -47,7 +47,7 @@ export async function fillPushBox() {
   const st = await pushState();
   box.innerHTML = st === 'unsupported' ? '<p class="muted small">This phone or browser cannot show notifications. On iPhone, add DIVIRO to the home screen first.</p>'
     : st === 'denied' ? '<p class="muted small">Notifications are blocked for this app. Allow them in your phone settings, then come back here.</p>'
-    : `<label class="sw"><span><b>School notifications</b><br><small class="muted">New notes, notices and results from ${esc(sel ? sel.name : 'your school')}.</small></span><input type="checkbox" id="pushsw" data-act="pushtoggle" ${st === 'on' ? 'checked' : ''}></label>`;
+    : `<label class="sw"><span><b>School notifications</b><br><small class="muted">New Library uploads, notices and results from ${esc(sel ? sel.name : 'your school')}.</small></span><input type="checkbox" id="pushsw" data-act="pushtoggle" ${st === 'on' ? 'checked' : ''}></label>`;
 }
 acts.pushtoggle = async (el) => {
   if (el.checked) { const ok = await enablePush().catch((e) => { toast(e.message, 'err'); return false; }); if (!ok) el.checked = false; else toast('Notifications are on'); }

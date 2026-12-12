@@ -48,3 +48,5 @@
 .lb-books{display:flex;align-items:center;gap:12px;margin-top:22px;padding:14px;border-radius:16px;background:#F5F2FB;color:var(--lbk);text-decoration:none}
 .lb-books span{flex:1;display:grid}.lb-books small{color:var(--lbm)}.lb-books .ic{color:var(--lb)}
 @media(max-width:350px){.lb-row{grid-template-columns:minmax(0,1fr) auto}.lb-ft{display:none}}
+
+.lb-by{color:#8C89A3;font-size:.8rem}

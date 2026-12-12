@@ -45,7 +45,7 @@ function quizQ() {
 }
 acts.aians = (el) => { if (!S.quiz || S.quiz.picked !== null) return; const k = Number(el.dataset.k); S.quiz.picked = k; if (k === S.quiz.qs[S.quiz.i].answer) S.quiz.score++; box().innerHTML = quizQ(); };
 acts.ainext = () => { if (S.quiz.i + 1 < S.quiz.qs.length) { S.quiz.i++; S.quiz.picked = null; } else S.quiz.done = true; quizHome(); };
-const quizDone = () => { const n = S.quiz.qs.length, s = S.quiz.score; return `<div class="center" style="padding:8px 0"><h2 style="margin:0">${s} / ${n}</h2><p class="muted">${s === n ? 'Perfect!' : s >= n * .7 ? 'Very good!' : s >= n * .5 ? 'Good try. Read the note again and retry.' : 'Read the note again, then try once more.'}</p><button class="btn" data-act="airetry">Try again</button></div>`; };
+const quizDone = () => { const n = S.quiz.qs.length, s = S.quiz.score; return `<div class="center" style="padding:8px 0"><h2 style="margin:0">${s} / ${n}</h2><p class="muted">${s === n ? 'Perfect!' : s >= n * .7 ? 'Very good!' : s >= n * .5 ? 'Good try. Read the material again and retry.' : 'Read the material again, then try once more.'}</p><button class="btn" data-act="airetry">Try again</button></div>`; };
 acts.airetry = () => { S.quiz = { ...S.quiz, i: 0, score: 0, picked: null, done: false }; quizHome(); };
 
 // ----- summary -----

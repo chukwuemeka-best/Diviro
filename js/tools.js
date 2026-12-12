@@ -7,7 +7,7 @@ import { evaluate } from './calc-engine.js';
 addRoute('/tools', async () => ({
   title: 'Tools',
   html: `<div class="hero"><small>On your device</small><h2>Tools</h2><p>These work without internet and nothing here is sent anywhere.</p></div>
-  <a class="card link tl" href="#/tools/notes"><span class="ava">${ic('file', 20)}</span><div class="grow"><h4>Notebook</h4><p class="muted small">Write, save and print your own notes.</p></div></a>
+  <a class="card link tl" href="#/tools/notes"><span class="ava">${ic('file', 20)}</span><div class="grow"><h4>Notes</h4><p class="muted small">Write, save and print your own notes.</p></div></a>
   <a class="card link tl" href="#/tools/calc"><span class="ava">${ic('grid', 20)}</span><div class="grow"><h4>Calculator</h4><p class="muted small">Scientific calculator for every kind of maths.</p></div></a>`,
 }));
 
@@ -35,31 +35,45 @@ export function clean(html) {
   d.querySelectorAll('*').forEach((e) => { for (const a of [...e.attributes]) { const k = a.name.toLowerCase(); if (k.startsWith('on') || k === 'style' && /expression|url\(|javascript/i.test(a.value) || (k === 'href' || k === 'src') && /^\s*javascript:/i.test(a.value)) e.removeAttribute(a.name); } });
   return d.innerHTML;
 }
-const titleOf = (n) => (plain(n.html).slice(0, 60) || 'New note');
+const titleOf = (n) => ((n.title || '').trim() || plain(n.html).slice(0, 60) || 'Untitled note');
 const dateOf = (t) => new Date(t).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' });
+const timeOf = (t) => new Date(t).toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' });
+const dayDiff = (t) => { const f = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); return Math.round((f(new Date()) - f(new Date(t))) / 86400000); };
+const groupOf = (t) => { const d = dayDiff(t); return d <= 0 ? 'Today' : d === 1 ? 'Yesterday' : d < 7 ? 'This week' : 'Earlier'; };
+const COLORS = ['', '#F2C94C', '#6FCF97', '#56CCF2', '#B38CF5', '#F2994A', '#EB5757'];
+const words = (n) => { const t = plain(n.html); return t ? t.split(' ').length : 0; };
+const metaOf = (n) => 'Edited ' + (dayDiff(n.at) <= 0 ? 'today, ' + timeOf(n.at) : dateOf(n.at)) + ' · ' + words(n) + ' word' + (words(n) === 1 ? '' : 's');
+let filter = 'all';
 let cur = null; let list = []; let q = ''; let saveT = null; let wide = false;
 
 function listHtml() {
   const v = q.trim().toLowerCase();
-  const rows = list.filter((n) => !v || plain(n.html).toLowerCase().includes(v)).sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || b.at - a.at);
-  return rows.length ? rows.map((n) => `<button class="nrow${cur && cur.id === n.id ? ' on' : ''}" data-act="nopen" data-id="${esc(n.id)}"><b>${n.pin ? '📌 ' : ''}${esc(titleOf(n))}</b><small class="muted">${dateOf(n.at)} · ${esc(plain(n.html).slice(titleOf(n).length, titleOf(n).length + 50))}</small></button>`).join('') : `<div class="empty"><p class="muted">${list.length ? 'No note matches.' : 'No notes yet. Press New note to start.'}</p></div>`;
+  const rows = list.filter((n) => (!v || (titleOf(n) + ' ' + plain(n.html)).toLowerCase().includes(v)) && (filter !== 'pin' || n.pin)).sort((a, b) => b.at - a.at);
+  const card = (n) => { const t = titleOf(n); const body = plain(n.html); const pv = n.title && n.title.trim() ? body : body.slice(t.length); return `<button class="nrow${cur && cur.id === n.id ? ' on' : ''}" data-act="nopen" data-id="${esc(n.id)}" style="--c:${n.color || 'transparent'}"><b>${esc(t)}</b>${pv ? `<span class="np">${esc(pv.slice(0, 110))}</span>` : ''}<small class="muted">${dayDiff(n.at) <= 0 ? timeOf(n.at) : dateOf(n.at)}${n.pin ? ' · Pinned' : ''}</small></button>`; };
+  if (!rows.length) return `<div class="nempty">${ic('file', 34)}<h3>${list.length ? 'No note matches' : 'Your notebook is empty'}</h3><p class="muted">${list.length ? 'Try another word.' : 'Press New note to write your first one. Notes stay on this phone, even without internet.'}</p></div>`;
+  const out = []; const pinned = rows.filter((n) => n.pin); const rest = rows.filter((n) => !n.pin);
+  if (pinned.length) out.push(`<div class="ngrp">Pinned</div>${pinned.map(card).join('')}`);
+  for (const g of ['Today', 'Yesterday', 'This week', 'Earlier']) { const r = rest.filter((n) => groupOf(n.at) === g); if (r.length) out.push(`<div class="ngrp">${g}</div>${r.map(card).join('')}`); }
+  return out.join('');
 }
 const BTN = (c, l, t) => `<button type="button" class="tb" data-cmd="${c}" aria-label="${t}" title="${t}">${l}</button>`;
 function editorHtml() {
-  if (!cur) return `<div class="empty"><p class="muted">Choose a note or press New note.</p></div>`;
-  return `<div class="ebar"><button class="btn s ghost nback" data-act="nlist">← Notes</button><span class="grow"></span><button class="btn s ghost" data-act="npin">${cur.pin ? 'Unpin' : 'Pin'}</button><button class="btn s ghost" data-act="nprint">${ic('print', 16)} Print</button><button class="btn s ghost" data-act="ndoc">Download</button><button class="btn s ghost" data-act="ndel">${ic('trash', 16)}</button></div>
+  if (!cur) return `<div class="nempty big">${ic('file', 40)}<h3>Pick a note, or start a new one</h3><p class="muted">Everything you write is saved on this phone by itself.</p></div>`;
+  return `<div class="ebar"><button class="btn s ghost nback" data-act="nlist">← Notes</button><span class="grow"></span><span class="nsave" id="nsaved" aria-live="polite">Saved</span><button class="btn s ghost" data-act="npin" aria-label="${cur.pin ? 'Unpin' : 'Pin'}">${ic('bookmark', 16)} ${cur.pin ? 'Unpin' : 'Pin'}</button><button class="btn s ghost" data-act="nprint">${ic('print', 16)} Print</button><button class="btn s ghost" data-act="ndoc">${ic('down', 16)} Download</button><button class="btn s ghost" data-act="ndel" aria-label="Delete note">${ic('trash', 16)}</button></div>
+  <div class="npaper"><input class="ntitle" id="ntitle" placeholder="Title" value="${esc(cur.title || '')}" maxlength="120" autocomplete="off"><div class="nmeta"><span id="nmeta">${esc(metaOf(cur))}</span><span class="ncol" role="group" aria-label="Note colour">${COLORS.map((c) => `<button type="button" class="cdot${(cur.color || '') === c ? ' on' : ''}" style="--c:${c || '#fff'}" data-act="ncolor" data-c="${c}" aria-label="${c ? 'Colour ' + c : 'No colour'}"></button>`).join('')}</span></div>
   <div class="tbar">${BTN('bold', '<b>B</b>', 'Bold')}${BTN('italic', '<i>I</i>', 'Italic')}${BTN('underline', '<u>U</u>', 'Underline')}${BTN('h', 'H', 'Heading')}${BTN('insertUnorderedList', '• List', 'Bullet list')}${BTN('insertOrderedList', '1. List', 'Numbered list')}${BTN('check', '☑', 'Checklist')}${BTN('fs-', 'A−', 'Smaller text')}${BTN('fs+', 'A+', 'Bigger text')}${BTN('undo', '↶', 'Undo')}${BTN('redo', '↷', 'Redo')}</div>
-  <input class="in hf" id="nhead" placeholder="Header (optional, shown when you print)" value="${esc(cur.head || '')}" maxlength="120">
-  <div id="ned" class="ned" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Note" spellcheck="true">${cur.html || ''}</div>
-  <input class="in hf" id="nfoot" placeholder="Footer (optional, shown when you print)" value="${esc(cur.foot || '')}" maxlength="120">`;
+  <div id="ned" class="ned" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Note" spellcheck="true" data-ph="Start writing…">${cur.html || ''}</div></div>
+  <details class="nopts"><summary>Print options: header and footer</summary><input class="in hf" id="nhead" placeholder="Header (optional, shown when you print)" value="${esc(cur.head || '')}" maxlength="120"><input class="in hf" id="nfoot" placeholder="Footer (optional, shown when you print)" value="${esc(cur.foot || '')}" maxlength="120"></details>`;
 }
 function paint(root) {
-  root.innerHTML = `<div class="nwrap${cur ? ' editing' : ''}"><div class="nside"><div class="row"><input class="in grow" id="nq" placeholder="Search notes" value="${esc(q)}" autocomplete="off"><button class="btn s" data-act="nnew">${ic('plus', 16)} New note</button></div><div id="nlist">${listHtml()}</div></div><div class="nmain" id="nmain">${editorHtml()}</div></div><div id="nprint" class="nprint" aria-hidden="true"></div>`;
+  const n = list.length;
+  root.innerHTML = `<div class="nwrap${cur ? ' editing' : ''}"><div class="nside"><div class="nhead"><div><h2>Notes</h2><small id="ncount">${n} note${n === 1 ? '' : 's'} · private, on this phone</small></div><button class="btn" data-act="nnew">${ic('plus', 16)} New note</button></div><div class="nsearch">${ic('search', 18)}<input id="nq" placeholder="Search your notes" value="${esc(q)}" autocomplete="off" aria-label="Search your notes"></div><div class="nchips"><button class="nchip${filter === 'all' ? ' on' : ''}" data-act="nfilter" data-f="all">All</button><button class="nchip${filter === 'pin' ? ' on' : ''}" data-act="nfilter" data-f="pin">Pinned</button></div><div id="nlist">${listHtml()}</div></div><div class="nmain" id="nmain">${editorHtml()}</div></div><div id="nprint" class="nprint" aria-hidden="true"></div>`;
   wire(root);
 }
 function save() {
   if (!cur) return; clearTimeout(saveT);
-  saveT = setTimeout(async () => { const e = $('#ned'); if (!e || !cur) return; cur.html = clean(e.innerHTML); cur.head = ($('#nhead') || {}).value || ''; cur.foot = ($('#nfoot') || {}).value || ''; cur.at = Date.now(); await putNote(cur); const i = list.findIndex((x) => x.id === cur.id); if (i >= 0) list[i] = cur; const l = $('#nlist'); if (l) l.innerHTML = listHtml(); }, 400);
+  const sv = $('#nsaved'); if (sv) sv.textContent = 'Saving…';
+  saveT = setTimeout(async () => { const e = $('#ned'); if (!e || !cur) return; cur.html = clean(e.innerHTML); cur.title = (($('#ntitle') || {}).value || '').trim(); cur.head = ($('#nhead') || {}).value || ''; cur.foot = ($('#nfoot') || {}).value || ''; cur.at = Date.now(); await putNote(cur); const i = list.findIndex((x) => x.id === cur.id); if (i >= 0) list[i] = cur; const l = $('#nlist'); if (l) l.innerHTML = listHtml(); const m = $('#nmeta'); if (m) m.textContent = metaOf(cur); const sd = $('#nsaved'); if (sd) sd.textContent = 'Saved'; }, 400);
 }
 function wire(root) {
   const qi = $('#nq', root); if (qi) qi.addEventListener('input', () => { q = qi.value; $('#nlist').innerHTML = listHtml(); });
@@ -68,7 +82,7 @@ function wire(root) {
     ed.addEventListener('input', save); ed.addEventListener('blur', save);
     ed.addEventListener('paste', (e) => { e.preventDefault(); const t = (e.clipboardData || window.clipboardData); const h = t.getData('text/html'); document.execCommand('insertHTML', false, h ? clean(h) : esc(t.getData('text/plain')).replace(/\n/g, '<br>')); });
     ed.addEventListener('click', (e) => { const c = e.target.closest && e.target.closest('.ck'); if (c) { c.classList.toggle('done'); save(); } });
-    for (const id of ['nhead', 'nfoot']) { const i = $('#' + id, root); if (i) i.addEventListener('input', save); }
+    for (const id of ['nhead', 'nfoot', 'ntitle']) { const i = $('#' + id, root); if (i) i.addEventListener('input', save); }
   }
   $$('.tb', root).forEach((b) => b.addEventListener('mousedown', (e) => e.preventDefault()));
   $$('.tb', root).forEach((b) => b.addEventListener('click', () => { const c = b.dataset.cmd; const e = $('#ned'); if (!e) return; e.focus();
@@ -78,19 +92,21 @@ function wire(root) {
     else document.execCommand(c); save(); }));
 }
 async function openNotes(root) { list = await allNotes(); wide = window.innerWidth >= 900; if (!cur && wide && list.length) cur = list.sort((a, b) => b.at - a.at)[0]; paint(root); }
-addRoute('/tools/notes', async () => ({ title: 'Notes', wide: true, html: `<a class="small" href="#/tools">← Tools</a><div id="nroot" style="margin-top:8px"></div>`, after() { cur = null; openNotes($('#nroot')); } }));
+addRoute('/tools/notes', async () => ({ title: 'Notes', wide: true, html: `<div id="nroot"></div>`, after() { cur = null; q = ''; filter = 'all'; openNotes($('#nroot')); } }));
 const root = () => $('#nroot');
-acts.nnew = async () => { cur = { id: uid(), html: '', head: '', foot: '', pin: false, at: Date.now() }; list.push(cur); await putNote(cur); paint(root()); const e = $('#ned'); if (e) e.focus(); };
+acts.nnew = async () => { cur = { id: uid(), title: '', color: '', html: '', head: '', foot: '', pin: false, at: Date.now() }; list.push(cur); await putNote(cur); paint(root()); const e = $('#ntitle') || $('#ned'); if (e) e.focus(); };
+acts.nfilter = (el) => { filter = el.dataset.f === 'pin' ? 'pin' : 'all'; $$('.nchip').forEach((c) => c.classList.toggle('on', c.dataset.f === filter)); $('#nlist').innerHTML = listHtml(); };
+acts.ncolor = async (el) => { if (!cur) return; cur.color = el.dataset.c || ''; await putNote(cur); $$('.cdot').forEach((d) => d.classList.toggle('on', d.dataset.c === cur.color)); $('#nlist').innerHTML = listHtml(); };
 acts.nopen = (el) => { cur = list.find((n) => n.id === el.dataset.id) || null; paint(root()); };
 acts.nlist = () => { cur = null; paint(root()); };
 acts.npin = async () => { if (!cur) return; cur.pin = !cur.pin; await putNote(cur); paint(root()); };
 acts.ndel = async () => { if (!cur) return; if (!(await confirmBox({ title: 'Delete this note?', msg: 'It is removed from this device for good.', ok: 'Delete', danger: true }))) return; await delNote(cur.id); list = list.filter((n) => n.id !== cur.id); cur = null; paint(root()); toast('Note deleted'); };
-function snapshot() { const e = $('#ned'); if (e && cur) { cur.html = clean(e.innerHTML); cur.head = ($('#nhead') || {}).value || ''; cur.foot = ($('#nfoot') || {}).value || ''; } return cur; }
-acts.nprint = () => { const n = snapshot(); if (!n) return; const p = $('#nprint'); p.innerHTML = `${n.head ? `<div class="ph">${esc(n.head)}</div>` : ''}<div class="pb">${n.html}</div>${n.foot ? `<div class="pf">${esc(n.foot)}</div>` : ''}`; document.body.classList.add('printing-note'); setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('printing-note'), 400); }, 80); };
+function snapshot() { const e = $('#ned'); if (e && cur) { cur.title = (($('#ntitle') || {}).value || '').trim(); cur.html = clean(e.innerHTML); cur.head = ($('#nhead') || {}).value || ''; cur.foot = ($('#nfoot') || {}).value || ''; } return cur; }
+acts.nprint = () => { const n = snapshot(); if (!n) return; const p = $('#nprint'); p.innerHTML = `${n.head ? `<div class="ph">${esc(n.head)}</div>` : ''}${n.title ? `<h1 class="pt">${esc(n.title)}</h1>` : ''}<div class="pb">${n.html}</div>${n.foot ? `<div class="pf">${esc(n.foot)}</div>` : ''}`; document.body.classList.add('printing-note'); setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('printing-note'), 400); }, 80); };
 function dl(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 acts.ndoc = () => {
   const n = snapshot(); if (!n) return; const nm = (titleOf(n).replace(/[^\w\- ]+/g, '').trim().slice(0, 40) || 'note');
-  const html = `<html><head><meta charset="utf-8"><title>${esc(nm)}</title></head><body>${n.head ? `<p><b>${esc(n.head)}</b></p>` : ''}${n.html}${n.foot ? `<p><small>${esc(n.foot)}</small></p>` : ''}</body></html>`;
+  const html = `<html><head><meta charset="utf-8"><title>${esc(nm)}</title></head><body>${n.head ? `<p><b>${esc(n.head)}</b></p>` : ''}${n.title ? `<h1>${esc(n.title)}</h1>` : ''}${n.html}${n.foot ? `<p><small>${esc(n.foot)}</small></p>` : ''}</body></html>`;
   dl(nm + '.doc', html, 'application/msword'); toast('Downloaded');
 };
 

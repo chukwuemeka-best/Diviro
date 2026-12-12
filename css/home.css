@@ -45,3 +45,10 @@ label.row input[type=checkbox]{flex:none;width:18px;height:18px;margin-top:2px}
 .card h3+.fld,form h3+.fld,.card h3+form,form>h3+label{margin-top:12px}
 .card h4+.meter{margin-top:10px}
 .card h4+.meter+.row{margin-top:6px}
+
+/* account type sheet */
+.atypes{display:grid;gap:10px;margin-top:12px}
+.atype{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border:1.5px solid #E3DEEF;border-radius:16px;background:#fff;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.atype .grow{display:grid;gap:2px}.atype small{color:#5B5877;font-weight:500}
+.atype.on{border-color:#4B0FA0;background:#F5F0FD}.atype.on>.ic{color:#4B0FA0}
+.atype.lock{opacity:.78}
