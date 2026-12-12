@@ -35,11 +35,14 @@ addRoute('/admin/website', async () => {
     title: 'Website & Public Links', wide: true,
     html: `${planBanner(sel)}
       <div class="hero"><small>School management</small><h2>Website & Public Links</h2><p>Manage your school's website files and the important links you want visitors to find.</p></div>
-      <div class="web-note" style="margin-bottom:14px"><b>Website workspace</b><br>Your website is saved as a draft while we prepare the public publishing address. Uploaded source is kept separate from the Diviro app. The public location and search-engine setup will be decided in the next publishing stage.</div>
+      <div class="web-note" style="margin-bottom:14px"><b>Website workspace</b><br>Add a website link or upload your HTML page, then tick the box below to show a "View Website" button on your school. Uploaded pages open inside DIVIRO in a safe, isolated frame.</div>
       <form class="card" data-form="webprofile"><h3>Website information</h3>
         <label class="fld">Website name<input class="in" name="site_title" required maxlength="120" value="${esc(s.site_title || sel.name)}"></label>
         <label class="fld">Tagline<input class="in" name="tagline" maxlength="160" value="${esc(s.tagline || '')}" placeholder="A short welcome message"></label>
         <label class="fld">About the school<textarea class="in" name="description" rows="4" maxlength="2000" placeholder="Tell visitors about your school">${esc(s.description || '')}</textarea></label>
+        <label class="fld">Website link (optional)<span class="hint">If your school already has a website, paste its address. Students who tap "View Website" will be taken there.</span><input class="in" name="external_url" type="url" maxlength="500" placeholder="https://myschool.com" value="${esc(s.external_url || '')}"></label>
+        <label class="row" style="gap:8px;margin:8px 0"><input type="checkbox" name="published" ${s.status === 'published' ? 'checked' : ''}> Show a "View Website" button on my school in the school list</label>
+        <p class="muted small">It only appears when you have a website link or an uploaded HTML page. With an uploaded page, students see it inside DIVIRO.</p>
         <button class="btn" type="submit">Save website information</button>
       </form>
       <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0">Website files</h3><small class="muted">Upload your HTML, CSS and JavaScript source.</small></div><span class="pill">${files.length} files</span></div>
@@ -77,9 +80,13 @@ addRoute('/admin/website', async () => {
 }, { need: 'admin' });
 
 forms.webprofile = async (f, d) => {
-  const payload = { school_id: sel.id, site_title: d.site_title.trim(), tagline: d.tagline.trim(), description: d.description.trim(), status: 'draft', updated_at: new Date().toISOString() };
+  let ext = (d.external_url || '').trim();
+  if (ext) { let u; try { u = new URL(ext); } catch (_) { throw new Error('Enter a valid website address.'); } if (u.protocol !== 'https:') throw new Error('The website link must start with https://'); ext = u.href; }
+  const pub = !!d.published;
+  if (pub) { const h = await api.from('school_website_files').select('id').eq('school_id', sel.id).eq('asset_type', 'html').count(); if (!ext && !h) throw new Error('Add a website link or upload an HTML page first.'); }
+  const payload = { school_id: sel.id, site_title: d.site_title.trim(), tagline: d.tagline.trim(), description: d.description.trim(), external_url: ext || null, status: pub ? 'published' : 'draft', updated_at: new Date().toISOString() };
   await api.from('school_websites').upsert(payload, 'school_id');
-  toast('Website information saved'); rerender();
+  toast(pub ? 'Saved. "View Website" is now on your school.' : 'Website information saved'); rerender();
 };
 forms.addpubliclink = async (f, d) => {
   let u;
@@ -95,23 +102,28 @@ acts.webLinkDelete = async (el) => {
   await api.from('school_public_links').del().eq('id', el.dataset.id).eq('school_id', sel.id);
   toast('Public link removed'); rerender();
 };
+export async function buildSiteHtml(rows) {
+  const latest = (type) => rows.find(x => String(x.asset_type).toLowerCase() === type);
+  const htmlFile = latest('html'); if (!htmlFile) throw new Error('Upload an HTML file first.');
+  const read = async (f) => { const url = await api.fileUrl(f.file_path); const res = await fetch(url); if (!res.ok) throw new Error('Could not read ' + f.file_name); return res.text(); };
+  let html = await read(htmlFile);
+  const cssFile = latest('css'), jsFile = latest('js');
+  const css = cssFile ? await read(cssFile) : '';
+  const js = jsFile ? await read(jsFile) : '';
+  const csp = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data: blob: https:; style-src \'unsafe-inline\' https:; script-src \'unsafe-inline\'; font-src data: https:; connect-src \'none\'; form-action \'none\'; object-src \'none\'; base-uri \'none\'">';
+  const style = css ? '<style>' + css.replace(new RegExp('</style', 'gi'), '<' + String.fromCharCode(92) + '/style') + '</style>' : '';
+  const script = js ? '<script>' + js.replace(new RegExp('</script', 'gi'), '<' + String.fromCharCode(92) + '/script') + '</script>' : '';
+  const inject = csp + style + script;
+  html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m => m + inject) : '<!doctype html><html><head>' + inject + '</head><body>' + html + '</body></html>';
+  return html;
+}
+
 acts.websitepreview = async () => {
   const host = $('#webpreviewhost'); if (!host) return;
   host.innerHTML = '<p class="muted small">Preparing a safe preview…</p>';
   try {
     const rows = await api.from('school_website_files').select('*').eq('school_id', sel.id).order('created_at', false).limit(30);
-    const latest = (type) => rows.find(x => String(x.asset_type).toLowerCase() === type);
-    const htmlFile = latest('html'); if (!htmlFile) throw new Error('Upload an HTML file first.');
-    const read = async (f) => { const url = await api.fileUrl(f.file_path); const res = await fetch(url); if (!res.ok) throw new Error('Could not read ' + f.file_name); return res.text(); };
-    let html = await read(htmlFile);
-    const cssFile = latest('css'), jsFile = latest('js');
-    const css = cssFile ? await read(cssFile) : '';
-    const js = jsFile ? await read(jsFile) : '';
-    const csp = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data: blob: https:; style-src \'unsafe-inline\' https:; script-src \'unsafe-inline\'; font-src data: https:; connect-src \'none\'; form-action \'none\'; object-src \'none\'; base-uri \'none\'">';
-    const style = css ? '<style>' + css.replace(new RegExp('</style', 'gi'), '<' + String.fromCharCode(92) + '/style') + '</style>' : '';
-    const script = js ? '<script>' + js.replace(new RegExp('</script', 'gi'), '<' + String.fromCharCode(92) + '/script') + '</script>' : '';
-    const inject = csp + style + script;
-    html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m => m + inject) : '<!doctype html><html><head>' + inject + '</head><body>' + html + '</body></html>';
+    const html = await buildSiteHtml(rows);
     host.innerHTML = '<h4 style="margin:14px 0 8px">Isolated preview</h4><iframe class="web-preview" title="School website preview" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe><p class="muted small">Preview runs in a restricted frame. Forms, external scripts and network connections are disabled.</p>';
     host.querySelector('iframe').srcdoc = html;
   } catch (e) { host.innerHTML = '<p class="muted small">' + esc(e.message || 'Preview unavailable') + '</p>'; }
@@ -122,4 +134,26 @@ acts.webFileDelete = async (el) => {
   await api.fn('delete-website-file', { path: el.dataset.path });
   await api.from('school_website_files').del().eq('id', el.dataset.id).eq('school_id', sel.id);
   toast('Website file deleted'); rerender();
+};
+
+// ----- public: view a school's website inside DIVIRO -----
+addRoute('/site/:code', async ({ params }) => {
+  const sc = await api.from('schools').select('id,name,code').ilike('code', params.code.replace(/[%_\\]/g, '\\$&')).eq('status', 'active').first();
+  const site = sc && await api.from('school_websites').select('*').eq('school_id', sc.id).eq('status', 'published').first().catch(() => null);
+  if (!site) return { title: 'Website', html: `<div class="empty">${ic('search', 34)}<h3>This school has no website here</h3><a class="btn" href="#/schools">Back to schools</a></div>` };
+  const files = await api.from('school_website_files').select('*').eq('school_id', sc.id).order('created_at', false).limit(30).catch(() => []);
+  let html = '';
+  try { html = await buildSiteHtml(files); } catch (_) { /* no uploaded page */ }
+  if (!html && site.external_url) { setTimeout(() => { location.replace('#/schools'); window.open(site.external_url, '_blank', 'noopener'); }, 0); return { title: sc.name, html: '<p class="muted">Opening website…</p>' }; }
+  return {
+    title: site.site_title || sc.name, wide: true,
+    html: `<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><a href="#/schools" class="btn s ghost">Back</a>${site.external_url ? `<a class="btn s soft" href="${esc(site.external_url)}" target="_blank" rel="noopener noreferrer">Open original website</a>` : ''}</div>
+    <h2 style="margin:4px 0">${esc(site.site_title || sc.name)}</h2>${site.tagline ? `<p class="muted">${esc(site.tagline)}</p>` : ''}
+    <iframe id="schoolsite" title="${esc(site.site_title || sc.name)}" sandbox="allow-scripts" referrerpolicy="no-referrer" style="width:100%;height:78vh;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>`,
+    after() { const fr = document.getElementById('schoolsite'); if (fr) fr.srcdoc = html; },
+  };
+}, { full: false });
+acts.viewsite = (el) => {
+  if (el.dataset.html === '1') { location.hash = '#/site/' + encodeURIComponent(el.dataset.code); return; }
+  if (el.dataset.url) window.open(el.dataset.url, '_blank', 'noopener');
 };

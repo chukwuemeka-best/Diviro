@@ -27,9 +27,9 @@ const phoneOk = (p) => String(p || '').replace(/\D/g, '').length >= 10;
 export async function schoolIdCard(schoolId) {
   const id = await api.rpc('school_join_id', { p_school: schoolId }).catch(() => null);
   if (!id) return '';
-  return `<div class="card"><h3>School ID</h3><p class="muted small">DIVIRO made this ID for your school. Give it to your teachers and students. They need it to create an account in your school. Do not post it in public places.</p>
+  return `<div class="card"><h3>School ID</h3><p class="muted small">DIVIRO made this ID for your school. It is not a secret: it shows on your school page and people can search for your school with it. Students and teachers type it to create an account. Only the passwords are secret.</p>
     <div class="row" style="gap:8px;align-items:center"><input class="in grow" readonly value="${esc(id)}" style="font-size:22px;font-weight:800;letter-spacing:2px;text-align:center"><button type="button" class="btn s" data-act="copytxt" data-t="${esc(id)}">Copy</button></div>
-    <p class="small muted" style="margin-top:8px">Someone left, or the ID got out? <a href="#" data-act="regenid">Make a new School ID</a>. People already in your school are not affected.</p></div>`;
+    <p class="small muted" style="margin-top:8px"><a href="#" data-act="regenid">Make a new School ID</a> only if you really must. People already in your school are not affected.</p></div>`;
 }
 acts.regenid = async (el, e) => { if (e && e.preventDefault) e.preventDefault(); if (!(await confirmBox({ title: 'Make a new School ID?', msg: 'The old ID stops working right away. Anyone who still needs to join must get the new one.', ok: 'Make new ID' }))) return; await api.rpc('regen_join_id', { p_school: sel.id }); toast('New School ID made'); rerender(); };
 

@@ -447,7 +447,7 @@ addRoute('/home', async () => {
     title: sel.name, wide: true,
     html: `<div class="hm-page">
       ${planBanner(sel)}
-      <header class="hm-head"><span class="school-badge" style="--h:${badgeHue(sel.name)}"${sel.logo_path ? ` data-logo="${esc(sel.logo_path)}"` : ''}>${esc(initials(sel.name))}</span><div class="hm-name"><h1>${esc(sel.name)}${sel.verified ? ' ' + vbadge() : ''}</h1>${!me.user ? '<a class="hm-change" href="#/schools">Change school</a>' : ''}</div><a class="hm-bell" href="#/notifications" aria-label="Notifications${unread ? ', ' + unread + ' unread' : ''}">${ic('bell', 22)}${unread ? `<i>${unread > 99 ? '99+' : unread}</i>` : ''}</a></header>
+      <header class="hm-head"><span class="school-badge" style="--h:${badgeHue(sel.name)}"${sel.logo_path ? ` data-logo="${esc(sel.logo_path)}"` : ''}>${esc(initials(sel.name))}</span><div class="hm-name"><h1>${esc(sel.name)}${sel.verified ? ' ' + vbadge() : ''}</h1>${sel.join_id ? `<small class="muted">School ID · <b>${esc(sel.join_id)}</b></small>` : ''}${!me.user ? '<a class="hm-change" href="#/schools">Change school</a>' : ''}</div><a class="hm-bell" href="#/notifications" aria-label="Notifications${unread ? ', ' + unread + ' unread' : ''}">${ic('bell', 22)}${unread ? `<i>${unread > 99 ? '99+' : unread}</i>` : ''}</a></header>
       <section class="hm-hero" aria-label="${esc(sel.name)}"><h2>${esc(sel.name)}</h2>${sub ? `<p>${sub}</p>` : ''}</section>
       <section class="hm-stats" aria-label="Your activity">
         <a class="hm-stat" href="#/saved"><span class="hm-ti">${ic('file', 24)}</span><div><b>${savedN} File${savedN === 1 ? '' : 's'}</b><small>Downloaded</small></div></a>
