@@ -1,6 +1,6 @@
 // DIVIRO service worker: keeps the app shell available offline. Data and files are never cached here
 // (saved notes live in the separate "diviro-files" cache, which this file never deletes).
-const V = 'diviro-shell-v31';
+const V = 'diviro-shell-v32';
 const SHELL = ['./', 'index.html', 'css/app.css', 'css/brand.css', 'css/showcase.css', 'css/library.css', 'css/home.css', 'icons/logo.jpg', 'js/main.js', 'js/api.js', 'js/ui.js', 'js/core.js', 'js/config.js', 'js/landing.js', 'js/auth.js', 'js/school.js', 'js/staff.js', 'js/results-admin.js', 'js/owner.js', 'js/owner-ai.js', 'js/extras.js', 'js/live.js', 'js/push.js', 'js/notifications.js', 'js/ai.js', 'css/ai.css', 'css/prefs.css', 'css/tools.css', 'css/community.css', 'js/community.js', 'js/prefs.js', 'js/tools.js', 'js/settings.js', 'js/gate.js', 'js/logo.js', 'js/calc-engine.js', 'js/store.js', 'js/owner-store.js', 'js/library.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => Promise.all(SHELL.map((u) => c.add(u).catch(() => {})))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('diviro-shell-') && k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
