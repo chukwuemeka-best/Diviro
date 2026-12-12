@@ -28,7 +28,7 @@ Open Supabase, then your **Diviro.edu** project, then **Edge Functions**, then *
 | `B2_BUCKET` | your bucket name |
 | `B2_ENDPOINT` | the endpoint, for example `s3.us-west-004.backblazeb2.com` |
 | `B2_REGION` | the region, for example `us-west-004` |
-| `SITE_URL` | your site address, for example `https://chukwuemeka-best.github.io/Diviro/` |
+| `SITE_URL` | your site address: `https://diviro.com.ng` |
 | `PAYSTACK_SECRET_KEY` | Paystack secret key (use the **test** key first) |
 
 Never put these in GitHub or in any file.

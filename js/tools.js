@@ -7,7 +7,7 @@ import { evaluate } from './calc-engine.js';
 addRoute('/tools', async () => ({
   title: 'Tools',
   html: `<div class="hero"><small>On your device</small><h2>Tools</h2><p>These work without internet and nothing here is sent anywhere.</p></div>
-  <a class="card link tl" href="#/tools/notes"><span class="ava">${ic('file', 20)}</span><div class="grow"><h4>Notes</h4><p class="muted small">Write, save and print your own notes.</p></div></a>
+  <a class="card link tl" href="#/tools/notes"><span class="ava">${ic('file', 20)}</span><div class="grow"><h4>Notebook</h4><p class="muted small">Write, save and print your own notes.</p></div></a>
   <a class="card link tl" href="#/tools/calc"><span class="ava">${ic('grid', 20)}</span><div class="grow"><h4>Calculator</h4><p class="muted small">Scientific calculator for every kind of maths.</p></div></a>`,
 }));
 

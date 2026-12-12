@@ -59,23 +59,26 @@ export function confirmBox({ title, msg, ok = 'Confirm', danger = false, typeWor
 
 // click and form handling: screens register handlers here
 export const acts = {}; export const forms = {};
-export async function guard(fn, btn) {
+const inflight = new Set();
+export async function guard(fn, btn, key) {
+  // The same action cannot start twice while it is still running (double tap, Enter pressed twice, slow network).
+  if (key) { if (inflight.has(key)) return undefined; inflight.add(key); }
   const old = btn && btn.innerHTML;
   if (btn) { btn.disabled = true; btn.classList.add('busy'); }
   try { return await fn(); } catch (e) { toast(e.message || 'Something went wrong', 'err'); return undefined; }
-  finally { if (btn && btn.isConnected) { btn.disabled = false; btn.classList.remove('busy'); if (old !== undefined && !btn.dataset.keep) btn.innerHTML = old; } }
+  finally { if (key) inflight.delete(key); if (btn && btn.isConnected) { btn.disabled = false; btn.classList.remove('busy'); if (old !== undefined && !btn.dataset.keep) btn.innerHTML = old; } }
 }
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const h = acts[el.dataset.act]; if (!h) return;
   if (el.tagName === 'A') e.preventDefault();
-  guard(() => h(el, e), el.tagName === 'BUTTON' && !el.dataset.free ? el : null);
+  guard(() => h(el, e), el.tagName === 'BUTTON' && !el.dataset.free ? el : null, el.dataset.free ? null : 'a:' + el.dataset.act + ':' + (el.dataset.id || el.dataset.path || el.dataset.k || ''));
 });
 document.addEventListener('submit', (e) => {
   const f = e.target.closest('form[data-form]'); if (!f) return; e.preventDefault();
   const h = forms[f.dataset.form]; if (!h) return;
   const b = f.querySelector('button[type=submit]');
-  guard(() => h(f, Object.fromEntries(new FormData(f))), b);
+  guard(() => h(f, Object.fromEntries(new FormData(f))), b, 'f:' + f.dataset.form);
 });
 export const debounce = (f, ms = 200) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
 export const copyText = async (t) => { try { await navigator.clipboard.writeText(t); toast('Copied'); } catch (_) { const i = document.createElement('input'); i.value = t; document.body.appendChild(i); i.select(); try { document.execCommand('copy'); toast('Copied'); } catch (__) { toast('Press and hold to copy: ' + t); } i.remove(); } };

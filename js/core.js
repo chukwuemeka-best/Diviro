@@ -80,7 +80,7 @@ export function shell(v, path) {
   const extra = [];
   if ((me.owner || me.worker) && !path.startsWith('/owner')) extra.push(`<a class="nv" href="#/owner">${ic('shield', 20)}<span>DIVIRO console</span></a>`);
   if (me.profile && me.profile.role === 'admin' && path.startsWith('/owner')) extra.push(`<a class="nv" href="#/admin">${ic('home', 20)}<span>My school</span></a>`);
-  return `<div class="app"><aside class="side"><a class="brand" href="#/">${logoMark(34)}DIVIRO</a>${links('nv')}${extra.join('')}<a class="nv${path === '/account' ? ' on' : ''}" href="#/account">${ic('user', 20)}<span>Account</span></a><div class="foot">${sel ? esc(sel.name) : 'No school chosen'}</div></aside>
+  return `<div class="app"><aside class="side"><a class="brand" href="#/">${logoMark(34)}DIVIRO</a>${links('nv')}${extra.join('')}${nav.some((x) => x[0] === '/account') ? '' : `<a class="nv${path === '/account' ? ' on' : ''}" href="#/account">${ic('user', 20)}<span>Account</span></a>`}<div class="foot">${sel ? esc(sel.name) : 'No school chosen'}</div></aside>
   <div class="main"><header class="top"><a class="brand" href="#/">${logoMark(32)}</a><div class="ttl">${esc(v.title || (sel ? sel.name : 'DIVIRO'))}</div>${accountReturn}${notificationBell}${acct}</header>
   <main id="view" class="view${v.wide ? ' wide' : ''}">${v.html}</main></div><nav class="bottom" aria-label="Main">${bottom}</nav></div>`;
 }
