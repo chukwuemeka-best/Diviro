@@ -3,7 +3,7 @@ import * as api from './api.js';
 import { addRoute, rerender } from './core.js';
 import { esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox } from './ui.js';
 
-const DEF = { gemini: 'gemini-2.0-flash', groq: 'llama-3.3-70b-versatile' };
+const DEF = { gemini: 'gemini-2.0-flash', groq: 'openai/gpt-oss-120b' };
 let cache = [];
 
 addRoute('/owner/ai', async () => {
