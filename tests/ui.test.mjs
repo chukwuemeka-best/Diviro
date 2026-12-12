@@ -28,7 +28,7 @@ const RPC = {
   publish_results: (a) => ({ set_id: 'r2', kept: 0, new_students: a.p_rows.map((r, i) => ({ id: 'n' + i, student_no: 'BHS-010' + i, name: r.name, class: r.class, pin: '48' + i + '271' })) }),
   export_school_data: () => ({ students: [{ student_no: 'BHS-0001', name: 'A', class: 'JSS 1' }], results: [{ term: 'T', subjects: ['M'], rows: [{ student_no: 'BHS-0001', name: 'A', class: 'JSS 1', scores: [5] }] }] }),
   school_team: () => [{ user_id: U.id, full_name: 'Ada Obi', username: 'ada', phone: '08031112222', granted: 'admin', using_type: 'admin', active_here: true, joined: new Date().toISOString() }, { user_id: '55555555-5555-5555-5555-555555555555', full_name: 'Mr Eze', username: 'eze', phone: '08030000001', granted: 'teacher', using_type: 'teacher', active_here: true, joined: new Date().toISOString() }, { user_id: '66666666-6666-6666-6666-666666666666', full_name: 'Chidi Okeke', username: 'chidi', phone: '', granted: 'student', using_type: 'student', active_here: true, joined: new Date().toISOString() }], set_account_type: (a) => a.p_type, set_member_role: () => null, remove_member: () => null,
-  reset_pin: () => ({ student_no: 'BHS-0001', name: 'Chidi Okeke', pin: '112233' }), join_school: () => 'student', register_school: () => S1.id,
+  reset_pin: () => ({ student_no: 'BHS-0001', name: 'Chidi Okeke', pin: '112233' }), join_school: () => 'student', school_join_id: () => '48213#', regen_join_id: () => '90210$', register_school: () => S1.id,
 };
 const errors = []; let fails = 0;
 const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('PASS', m); };

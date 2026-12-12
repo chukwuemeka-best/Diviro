@@ -5,7 +5,7 @@ import { sendPush } from './push.js';
 import { addRoute, go, me, sel, isAdmin, rerender, refreshSel, loadMe } from './core.js';
 import { esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtBytes, fmtDate, fmtDateTime, ago, daysLeft, naira, copyText, $, $$ } from './ui.js';
 import { nextYearCard } from './store.js';
-import { schoolSettings } from './settings.js';
+import { schoolSettings, schoolIdCard } from './settings.js';
 import { TERMS, sessions, classesFor, SUBJECTS, noteRow, planBanner, loadPostImages } from './school.js';
 
 const usage = async () => api.rpc('school_usage', { p_school: sel.id });
@@ -131,11 +131,13 @@ acts.hidepost = async (el) => { await api.from('projects').update({ hidden: el.d
 // ----- team -----
 addRoute('/admin/team', async () => {
   const [all, inv] = await Promise.all([api.rpc('school_team', { p_school: sel.id }), api.from('invites').select('*').eq('school_id', sel.id).is('used_by', null).gt('expires_at', new Date().toISOString()).order('created_at', false).limit(50)]);
+  const idCard = await schoolIdCard(sel.id);
   const team = all.filter((x) => x.granted !== 'student'), studs = all.filter((x) => x.granted === 'student');
   const link = (t) => `${location.origin}${location.pathname}#/onboard?m=teacher&code=${sel.code}&invite=${t}`;
   return {
     title: 'Team', wide: true,
     html: `<div class="hero"><small>Team</small><h2>Teachers</h2><p>Invite a teacher with a link. Each link works once and lasts 7 days.</p><button class="btn s soft" data-act="newinvite">${ic('plus', 16)} Create invite link</button></div>
+    ${idCard}
     ${inv.length ? `<div class="sec">Open invites</div><div class="card">${inv.map((i) => `<div class="li"><span class="ava">${ic('link', 18)}</span><div class="grow" style="min-width:0"><b>${esc(i.token)}</b><br><small class="muted">Expires ${fmtDate(i.expires_at)}</small></div><button class="btn s" data-act="copytxt" data-t="${esc(link(i.token))}">Copy link</button><button class="btn s ghost" data-act="delinvite" data-id="${esc(i.token)}" aria-label="Cancel">${ic('x', 16)}</button></div>`).join('')}</div>` : ''}
     <div class="sec">Members</div><div class="card">${team.map((t) => `<div class="li" style="flex-wrap:wrap"><span class="ava">${esc(t.full_name.slice(0, 2).toUpperCase())}</span><div class="grow" style="min-width:0"><b>${esc(t.full_name)}</b>${t.user_id === me.user.id ? ' <span class="pill">You</span>' : ''}<br><small class="muted">${t.username ? '@' + esc(t.username) + ' · ' : ''}${t.granted === 'admin' ? 'School administrator' : 'Teacher'}${t.phone ? ' · ' + esc(t.phone) : ''}</small></div>${t.user_id === me.user.id ? '' : `<div class="row" style="flex-basis:100%;gap:8px;padding-left:52px;flex-wrap:wrap">${t.granted === 'teacher' ? `<button class="btn s" data-act="mkadmin" data-id="${esc(t.user_id)}" data-n="${esc(t.full_name)}" data-r="admin">Make administrator</button><button class="btn s ghost" data-act="rmteacher" data-id="${esc(t.user_id)}" data-n="${esc(t.full_name)}">Remove</button>` : `<button class="btn s ghost" data-act="mkadmin" data-id="${esc(t.user_id)}" data-n="${esc(t.full_name)}" data-r="teacher">Make teacher</button>`}</div>`}</div>`).join('')}</div>
     <div class="sec">Students with accounts (${studs.length})</div><div class="card">${studs.length ? studs.map((t) => `<div class="li"><span class="ava">${esc(t.full_name.slice(0, 2).toUpperCase())}</span><div class="grow" style="min-width:0"><b>${esc(t.full_name)}</b><br><small class="muted">${t.username ? '@' + esc(t.username) : ''}</small></div><button class="btn s ghost" data-act="rmteacher" data-id="${esc(t.user_id)}" data-n="${esc(t.full_name)}" data-m="1">Remove</button></div>`).join('') : '<p class="muted small">No student has created an account yet. Students can open the Library without one. An account is only for posting in Showcase.</p>'}</div>`,

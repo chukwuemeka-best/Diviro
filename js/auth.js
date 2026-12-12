@@ -116,11 +116,11 @@ addRoute('/onboard', async ({ query }) => {
   if (m === 'student') {
     const list = await allSchools().catch(() => []);
     return {
-      title: 'Join your school', html: `${intro}${identity}<form class="card" data-form="joinstudent"><h3>I am a student</h3><label class="fld">Your school<select class="in" name="school" required><option value="">Choose your school</option>${list.map((s) => `<option value="${esc(s.id)}"${(lsGet('onboardSchool') && lsGet('onboardSchool').user_id === me.user.id && lsGet('onboardSchool').school_id === s.id) ? ' selected' : ''}>${esc(s.name)} (${esc(s.town || s.state || s.code)})</option>`).join('')}</select></label>${fld('School password (only if your school uses one)', 'jcode', { req: false, ph: 'Leave empty if none', attrs: 'autocomplete="off"' })}<button class="btn block" type="submit">Join school</button><p class="small muted center" style="margin-top:10px"><a href="#/onboard">Back to account type</a></p></form>`, after() { const s = $('select[name=school]'); if (s) s.addEventListener('change', () => lsSet('onboardSchool', s.value ? { user_id: me.user.id, school_id: s.value } : null)); },
+      title: 'Join your school', html: `${intro}${identity}<form class="card" data-form="joinstudent"><h3>I am a student</h3><label class="fld">Your school<select class="in" name="school" required><option value="">Choose your school</option>${list.map((s) => `<option value="${esc(s.id)}"${(lsGet('onboardSchool') && lsGet('onboardSchool').user_id === me.user.id && lsGet('onboardSchool').school_id === s.id) ? ' selected' : ''}>${esc(s.name)} (${esc(s.town || s.state || s.code)})</option>`).join('')}</select></label>${fld('School ID', 'jid', { req: false, ph: 'e.g. 48213#', hint: 'Your school gives you this ID. Not needed if you opened a personal invite link.', attrs: 'autocapitalize="off" autocomplete="off"' })}${fld('School password (only if your school uses one)', 'jcode', { req: false, ph: 'Leave empty if none', attrs: 'autocomplete="off"' })}<button class="btn block" type="submit">Join school</button><p class="small muted center" style="margin-top:10px"><a href="#/onboard">Back to account type</a></p></form>`, after() { const s = $('select[name=school]'); if (s) s.addEventListener('change', () => lsSet('onboardSchool', s.value ? { user_id: me.user.id, school_id: s.value } : null)); },
     };
   }
   if (m === 'teacher') {
-    return { title: 'Teacher sign-up', html: `${intro}${identity}<form class="card" data-form="jointeacher"><h3>I am a teacher</h3>${fld('School short name', 'code', { ph: 'e.g. BHS-1', hint: 'The short name your school admin chose. Ask the admin.', val: query.code || '', attrs: 'autocapitalize="off" autocomplete="off"' })}${fld('Teacher password (or invite code)', 'invite', { val: query.invite || '', attrs: 'autocomplete="off"', hint: 'Your school admin gives you this.' })}<button class="btn block" type="submit">Join as teacher</button><p class="small muted center" style="margin-top:10px"><a href="#/onboard">Back to account type</a></p></form>`, after };
+    return { title: 'Teacher sign-up', html: `${intro}${identity}<form class="card" data-form="jointeacher"><h3>I am a teacher</h3>${fld('School short name', 'code', { ph: 'e.g. BHS-1', hint: 'The short name your school admin chose. Ask the admin.', val: query.code || '', attrs: 'autocapitalize="off" autocomplete="off"' })}${fld('School ID', 'jid', { req: false, ph: 'e.g. 48213#', hint: 'Your school gives you this ID. Not needed if you opened a personal invite link.', attrs: 'autocapitalize="off" autocomplete="off"' })}${fld('Teacher password (or invite code)', 'invite', { val: query.invite || '', attrs: 'autocomplete="off"', hint: 'Your school admin gives you this.' })}<button class="btn block" type="submit">Join as teacher</button><p class="small muted center" style="margin-top:10px"><a href="#/onboard">Back to account type</a></p></form>`, after };
   }
   const guess = (n) => (n.match(/[A-Za-z]+/g) || []).filter((w) => !/^(of|the|and|school|schools)$/i.test(w)).map((w) => w[0]).join('').toUpperCase().slice(0, 5);
   return {
@@ -157,12 +157,13 @@ forms.profilecomplete = async (f, d) => {
   lsSet('signupDraft', null);
   go('/onboard');
 };
-forms.joinstudent = async (f, d) => { const identity = onboardingIdentity(); if (!d.school) throw new Error('Choose your school.'); await api.rpc('join_school', { p_school: d.school, p_name: identity.name, p_phone: '', p_invite: (d.jcode || '').trim() || null, p_username: identity.username }); lsSet('onboardSchool', null); lsSet('signupDraft', null); toast('Welcome!'); await afterLogin(); };
+const joinRpc = async (args) => { const r = await api.rpc('join_school', args); if (r === 'bad_id') throw new Error('That School ID is not right. Ask your school administrator for the correct ID.'); return r; };
+forms.joinstudent = async (f, d) => { const identity = onboardingIdentity(); if (!d.school) throw new Error('Choose your school.'); await joinRpc({ p_school: d.school, p_name: identity.name, p_phone: '', p_invite: (d.jcode || '').trim() || null, p_username: identity.username, p_join_id: d.jid }); lsSet('onboardSchool', null); lsSet('signupDraft', null); toast('Welcome!'); await afterLogin(); };
 forms.jointeacher = async (f, d) => {
   const identity = onboardingIdentity();
   const s = await api.from('schools').select('id,name').ilike('code', likeEsc(d.code)).first();
   if (!s) throw new Error('We could not find a school with that short name.');
-  await api.rpc('join_school', { p_school: s.id, p_name: identity.name, p_phone: '', p_invite: d.invite.trim(), p_username: identity.username });
+  await joinRpc({ p_school: s.id, p_name: identity.name, p_phone: '', p_invite: d.invite.trim(), p_username: identity.username, p_join_id: d.jid });
   lsSet('onboardSchool', null); lsSet('signupDraft', null);
   toast('Welcome, teacher!'); await afterLogin();
 };
@@ -180,7 +181,7 @@ const mySchoolsHtml = (mine) => {
   if (!me.profile || (me.profile.role === 'student' && (mine || []).length < 2)) return '';
   const cur = me.profile.school_id;
   return `<div class="sec">My schools</div><div class="card">${(mine || []).map((m) => `<div class="li"><span class="ava">${esc(((m.schools && m.schools.name) || '?').slice(0, 2).toUpperCase())}</span><span class="grow"><b>${esc(m.schools ? m.schools.name : 'School')}</b><br><small class="muted">${esc(m.role)}</small></span>${m.school_id === cur ? '<span class="pill ok">Open now</span>' : `<button class="btn s" data-act="switchschool" data-id="${esc(m.school_id)}">Open</button>`}</div>`).join('') || '<p class="muted small">Your school will show here.</p>'}
-  <form data-form="joinanother" style="margin-top:12px"><b>Teach at another school?</b><p class="muted small" style="margin:4px 0 8px">Type its short name and its teacher password.</p>${fld('School short name', 'code', { attrs: 'autocapitalize="off" autocomplete="off"' })}${fld('Teacher password', 'invite', { attrs: 'autocomplete="off"' })}<button class="btn s" type="submit">Add this school</button></form></div>`;
+  <form data-form="joinanother" style="margin-top:12px"><b>Teach at another school?</b><p class="muted small" style="margin:4px 0 8px">Type its short name and its teacher password.</p>${fld('School short name', 'code', { attrs: 'autocapitalize="off" autocomplete="off"' })}${fld('School ID', 'jid', { req: false, ph: 'e.g. 48213#', hint: 'Your school gives you this ID. Not needed if you opened a personal invite link.', attrs: 'autocapitalize="off" autocomplete="off"' })}${fld('Teacher password', 'invite', { attrs: 'autocomplete="off"' })}<button class="btn s" type="submit">Add this school</button></form></div>`;
 };
 const TYPE_NAME = { student: 'Student', teacher: 'Teacher', admin: 'School administrator' };
 const TYPE_RANK = { student: 1, teacher: 2, admin: 3 };
@@ -211,7 +212,7 @@ acts.switchschool = async (el) => { await api.rpc('switch_school', { p_school: e
 forms.joinanother = async (f, d) => {
   const s = await api.from('schools').select('id,name').ilike('code', likeEsc(d.code)).first();
   if (!s) throw new Error('We could not find a school with that short name.');
-  await api.rpc('join_school', { p_school: s.id, p_name: me.profile.full_name, p_phone: '', p_invite: d.invite.trim() });
+  await joinRpc({ p_school: s.id, p_name: me.profile.full_name, p_phone: '', p_invite: d.invite.trim(), p_join_id: d.jid });
   await loadMe(); toast('Added ' + s.name); go(homePath());
 };
 export const applyPrefs = applyAll;

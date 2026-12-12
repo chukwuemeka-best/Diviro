@@ -23,9 +23,20 @@ export async function publicRules() {
 const sw = (name, label, hint, on) => `<label class="li" style="cursor:pointer;align-items:flex-start"><span class="grow"><b>${label}</b><br><small class="muted">${hint}</small></span><input type="checkbox" name="${name}" ${on ? 'checked' : ''} style="width:22px;height:22px;flex:none;margin-top:2px"></label>`;
 const phoneOk = (p) => String(p || '').replace(/\D/g, '').length >= 10;
 
+// School ID: made by DIVIRO, shown only to the school administrator.
+export async function schoolIdCard(schoolId) {
+  const id = await api.rpc('school_join_id', { p_school: schoolId }).catch(() => null);
+  if (!id) return '';
+  return `<div class="card"><h3>School ID</h3><p class="muted small">DIVIRO made this ID for your school. Give it to your teachers and students. They need it to create an account in your school. Do not post it in public places.</p>
+    <div class="row" style="gap:8px;align-items:center"><input class="in grow" readonly value="${esc(id)}" style="font-size:22px;font-weight:800;letter-spacing:2px;text-align:center"><button type="button" class="btn s" data-act="copytxt" data-t="${esc(id)}">Copy</button></div>
+    <p class="small muted" style="margin-top:8px">Someone left, or the ID got out? <a href="#" data-act="regenid">Make a new School ID</a>. People already in your school are not affected.</p></div>`;
+}
+acts.regenid = async (el, e) => { if (e && e.preventDefault) e.preventDefault(); if (!(await confirmBox({ title: 'Make a new School ID?', msg: 'The old ID stops working right away. Anyone who still needs to join must get the new one.', ok: 'Make new ID' }))) return; await api.rpc('regen_join_id', { p_school: sel.id }); toast('New School ID made'); rerender(); };
+
 addRoute('/admin/settings', async () => {
   const [ss, school] = [await schoolSettings(sel.id, true), await api.from('schools').select('*').eq('id', sel.id).first().catch(() => sel)];
   const s = school || sel;
+  const idCard = await schoolIdCard(sel.id);
   const pw = await api.rpc('school_password_status', { p_school: sel.id }).catch(() => ({ student: false, teacher: false }));
   const link = location.origin + location.pathname + '#/s/' + s.code;
   return {
@@ -40,6 +51,7 @@ addRoute('/admin/settings', async () => {
       <label class="fld">Motto or short welcome (optional)<span class="hint">Shown under your school name. Up to 120 letters.</span><input class="in" name="motto" maxlength="120" value="${esc(ss.motto || '')}"></label>
       <button class="btn" type="submit">Save profile</button></form>
 
+    ${idCard}
     <form class="card" data-form="setaccess"><h3>Who can find your school</h3>
       ${sw('listed', 'Show my school in the school list', 'Turn off if you do not want strangers to find the school. Students can still open your school with the link below.', ss.listed)}
       <div class="fld"><b>Link for students</b><div class="row"><input class="in grow" readonly value="${esc(link)}"><button type="button" class="btn s" data-act="copytxt" data-t="${esc(link)}">Copy</button></div><span class="hint">Post it on your school WhatsApp group.</span></div>
