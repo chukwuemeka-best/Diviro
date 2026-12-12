@@ -224,7 +224,7 @@ const logoUrls = new Map();
 export function hydrateLogos(root = document) {
   root.querySelectorAll('[data-logo]').forEach((el) => {
     const path = el.dataset.logo; if (!path || el.dataset.done) return; el.dataset.done = '1';
-    const put = (u) => { el.innerHTML = `<img src="${u}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">`; };
+    const put = (u) => { el.innerHTML = `<img src="${u}" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:0">`; };
     if (logoUrls.has(path)) return put(logoUrls.get(path));
     api.fileUrl(path).then((u) => { logoUrls.set(path, u); if (el.isConnected) put(u); }).catch(() => {});
   });
