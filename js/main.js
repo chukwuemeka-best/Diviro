@@ -1,6 +1,6 @@
 // Starts the app.
 import * as api from './api.js';
-import { route, loadMe, go, me, homePath, addRoute } from './core.js';
+import { route, loadMe, go, me, homePath, addRoute, rerender } from './core.js';
 import { applyPrefs } from './auth.js';
 import './landing.js';
 import './school.js';
@@ -44,8 +44,15 @@ async function start() {
   startLive();
   setTimeout(() => { syncPush(); maybeAsk(); }, 2500);
   window.addEventListener('hashchange', () => setTimeout(maybeAsk, 2500));
-  window.addEventListener('offline', () => toast('You are offline. Saved notes still open.'));
-  window.addEventListener('online', () => toast('Back online'));
+  window.addEventListener('offline', () => toast('You are offline. Saved pages and notes still open.'));
+  window.addEventListener('online', () => { toast('Back online'); api.flushQueue(); });
+  // Offline: pages open from what was last read. Changes made offline wait on the phone, then are sent by themselves.
+  window.addEventListener('diviro:stale', () => toast('You are offline. Showing what was saved on this phone.'));
+  const bar = document.createElement('div'); bar.id = 'qbar'; bar.setAttribute('role', 'status'); bar.hidden = true; document.body.appendChild(bar);
+  window.addEventListener('diviro:queue', (e) => { const n = e.detail || 0; bar.hidden = !n; bar.textContent = n + (n === 1 ? ' change is' : ' changes are') + ' saved on this phone. Sending when you are online.'; });
+  window.addEventListener('diviro:synced', (e) => { const d = e.detail || {}; toast(d.dropped ? 'Some saved changes could not be sent.' : 'Your saved changes were sent.'); rerender(); });
+  api.queuedCount().then((n) => { if (n) window.dispatchEvent(new CustomEvent('diviro:queue', { detail: n })); });
+  api.flushQueue(); setInterval(() => api.flushQueue(), 30000);
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 start().catch((e) => { document.getElementById('root').innerHTML = `<div style="padding:40px 20px;text-align:center;font-family:system-ui"><h2>Something went wrong</h2><p>${String(e.message || e).replace(/</g, '&lt;')}</p><button onclick="location.reload()">Reload</button></div>`; });

@@ -54,10 +54,65 @@ async function refresh() {
   }
   return refreshing;
 }
+
+// ---------- offline: remember what was read, keep changes made offline and send them later ----------
+let IDBP = null;
+const idb = () => IDBP || (IDBP = new Promise((res, rej) => {
+  try {
+    const r = indexedDB.open('diviro-offline', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('reads'); r.result.createObjectStore('queue', { keyPath: 'id' }); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  } catch (e) { rej(e); }
+}));
+async function idbDo(store, mode, fn) {
+  try {
+    const d = await idb();
+    return await new Promise((res, rej) => { const t = d.transaction(store, mode); const q = fn(t.objectStore(store)); t.oncomplete = () => res(q ? q.result : undefined); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); });
+  } catch (_) { return undefined; }
+}
+const READ_RPC = new Set(['school_usage', 'school_team', 'report_counts', 'school_password_status', 'school_join_id', 'notes_needing_ai', 'am_owner', 'am_worker', 'owner_platform_usage', 'ai_list_providers', 'can_read_school']);
+// changes a school may make while offline (they wait on the device, then are sent). Files and account/role changes need internet.
+const QUEUE_TABLES = new Set(['notices', 'school_settings', 'schools', 'school_websites', 'school_public_links', 'notes', 'library_items', 'notice_reads', 'school_ratings']);
+const myId = () => (S && S.user && S.user.id) || 'anon';
+const readKey = (method, path, body) => myId() + '|' + method + '|' + path.replace(/\d{4}-\d{2}-\d{2}T[\d:%A-Fa-f.]+(Z|%2[Bb][\d:%A-Fa-f]+)?/g, 'T') + (method === 'POST' ? '|' + JSON.stringify(body || {}) : '');
+const cacheable = (method, path) => (method === 'GET' && path.startsWith('/rest/v1/') && !path.startsWith('/rest/v1/rpc/')) || (method === 'POST' && path.startsWith('/rest/v1/rpc/') && READ_RPC.has(path.slice(13)));
+const saveRead = (key, v) => { try { if (JSON.stringify(v).length < 1500000) idbDo('reads', 'readwrite', (st) => st.put({ v, t: Date.now() }, key)); } catch (_) { /* too big or not storable */ } };
+const loadRead = (key) => idbDo('reads', 'readonly', (st) => st.get(key));
+let lastStale = 0;
+const markStale = () => { if (Date.now() - lastStale > 30000) { lastStale = Date.now(); window.dispatchEvent(new Event('diviro:stale')); } };
+export async function queuedCount() { const all = await idbDo('queue', 'readonly', (st) => st.getAll()); return (all || []).filter((x) => x.uid === myId()).length; }
+const tellQueue = () => queuedCount().then((n) => window.dispatchEvent(new CustomEvent('diviro:queue', { detail: n })));
+async function enqueue(method, path, body, headers) {
+  if (!S || method === 'GET' || !path.startsWith('/rest/v1/') || path.startsWith('/rest/v1/rpc/')) return null;
+  const table = path.slice(9).split('?')[0];
+  if (!QUEUE_TABLES.has(table)) return null;
+  await idbDo('queue', 'readwrite', (st) => st.put({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 8), uid: myId(), method, path, body, headers, t: Date.now() }));
+  tellQueue();
+  return Object.assign([], { queued: true });
+}
+let flushing = false;
+// Send what was kept while offline, in the order it was made. Stops at the first network problem and tries again later.
+export async function flushQueue() {
+  if (flushing || !S || (typeof navigator !== 'undefined' && navigator.onLine === false)) return 0;
+  flushing = true; let sent = 0, dropped = 0;
+  try {
+    const all = ((await idbDo('queue', 'readonly', (st) => st.getAll())) || []).filter((x) => x.uid === myId()).sort((a, b) => (a.t < b.t ? -1 : 1));
+    for (const it of all) {
+      let r;
+      try { r = await http(it.path, { method: it.method, body: it.body, headers: it.headers || {}, raw: true, queue: false }); } catch (_) { break; }
+      if (r.ok) { sent++; await idbDo('queue', 'readwrite', (st) => st.delete(it.id)); }
+      else if (r.status >= 500 || r.status === 408 || r.status === 429) break;
+      else { dropped++; await idbDo('queue', 'readwrite', (st) => st.delete(it.id)); }
+    }
+  } finally { flushing = false; }
+  if (sent || dropped) { tellQueue(); window.dispatchEvent(new CustomEvent('diviro:synced', { detail: { sent, dropped } })); }
+  return sent;
+}
+
 let SKEY = '';
 // The reading key of a school that locked its notes with a student password.
 export function setSchoolKey(k) { SKEY = k || ''; }
-export async function http(path, { method = 'GET', body, headers = {}, auth = true, raw = false } = {}) {
+export async function http(path, { method = 'GET', body, headers = {}, auth = true, raw = false, queue = true } = {}) {
   let tok = CFG.KEY;
   if (auth && S) { if (S.expires_at - nowSec() < 60) await refresh(); if (S) tok = S.access_token; }
   let r;
@@ -67,11 +122,18 @@ export async function http(path, { method = 'GET', body, headers = {}, auth = tr
       headers: { apikey: CFG.KEY, Authorization: 'Bearer ' + tok, ...(SKEY ? { 'x-school-key': SKEY } : {}), ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...headers },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
-  } catch (e) { const err = new Error(friendly({ message: String(e.message || e) }, 0)); err.offline = true; throw err; }
+  } catch (e) {
+    if (!raw && queue) {
+      if (cacheable(method, path)) { const hit = await loadRead(readKey(method, path, body)); if (hit) { markStale(); return hit.v; } }
+      const q = await enqueue(method, path, body, headers); if (q) return q;
+    }
+    const err = new Error(friendly({ message: String(e.message || e) }, 0)); err.offline = true; throw err;
+  }
   if (raw) return r;
   const t = await r.text();
   let j = null; try { j = t ? JSON.parse(t) : null; } catch (_) { /* not json */ }
   if (!r.ok) { const e = new Error(r.status === 401 && !auth ? 'The public library service rejected this request. No sign-in is required; please try again shortly.' : friendly(j, r.status)); e.status = r.status; e.code = j && (j.code || j.error_code); throw e; }
+  if (cacheable(method, path)) saveRead(readKey(method, path, body), j);
   return j;
 }
 
@@ -138,10 +200,13 @@ class Q {
     const qs = this.p.map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&');
     const path = '/rest/v1/' + this.t + (qs ? '?' + qs : '');
     if (this.mode === 'count') {
-      const r = await http(path, { headers: this.h, raw: true, auth: this.auth });
+      const ck = readKey('COUNT', path);
+      let r;
+      try { r = await http(path, { headers: this.h, raw: true, auth: this.auth }); }
+      catch (e) { if (e.offline) { const hit = await loadRead(ck); if (hit) { markStale(); return hit.v; } } throw e; }
       if (!r.ok) throw new Error(friendly(await r.json().catch(() => null), r.status));
       const m = /\/(\d+)$/.exec(r.headers.get('content-range') || '');
-      return m ? Number(m[1]) : 0;
+      const n = m ? Number(m[1]) : 0; saveRead(ck, n); return n;
     }
     const j = await http(path, { method: this.m, body: this.b, headers: this.h, auth: this.auth });
     if (this.mode === 'first') return (j && j[0]) || null;

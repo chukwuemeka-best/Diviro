@@ -37,6 +37,7 @@ async function mk(w, h) {
   const ctx = await b.newContext({ viewport: { width: w, height: h } }); await ctx.addInitScript(() => { window.WebSocket = class { constructor() { setTimeout(() => { if (this.onclose) this.onclose(); }, 20); } send() {} close() {} }; }); const p = await ctx.newPage();
   p.on('pageerror', (e) => errors.push(w + ': ' + e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(w + ' console: ' + m.text()); });
   await ctx.route('**/*supabase.co/**', async (route) => {
+    if (globalThis.__off) return route.abort('connectionfailed');
     const req = route.request(); const u = new URL(req.url()); const j = (s, body, h = {}) => route.fulfill({ status: s, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', ...h }, body: JSON.stringify(body) });
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
     if (u.pathname.startsWith('/auth/v1/user')) return j(200, U);
@@ -109,6 +110,18 @@ for (const { p, w } of [{ p: phone.p, w: 'phone' }, { p: desk.p, w: 'laptop' }])
   await p.evaluate(() => window.dispatchEvent(new Event('focus'))); await p.waitForTimeout(1500);
   ok((await p.textContent('#view')).includes('Brand new live note'), 'new note appears without refreshing');
   const after = await p.evaluate(() => window.scrollY); ok(Math.abs(after - before) < 5, 'live update keeps scroll place (' + before + ' to ' + after + ')'); }
+// offline: school panel opens from what was last read; changes made offline wait, then are sent
+role = 'admin'; { const p = phone.p; await p.goto('http://localhost:8099/'); await p.reload(); await p.waitForTimeout(600); await p.goto('http://localhost:8099/#/s/BHS'); await p.waitForTimeout(500);
+  for (const h of ['/admin', '/admin/team', '/admin/notices', '/admin/settings']) { await p.goto('http://localhost:8099/#' + h); await p.waitForTimeout(600); }
+  globalThis.__off = true; await phone.ctx.setOffline(true);
+  for (const h of ['/admin', '/admin/team', '/admin/notices', '/admin/settings']) { await p.goto('http://localhost:8099/#/home'); await p.waitForTimeout(200); await p.goto('http://localhost:8099/#' + h); await p.waitForTimeout(700);
+    const t = await p.textContent('#view'); ok(!/Could not load this page/.test(t) && t.length > 40, 'offline: ' + h + ' opens from saved data' + (/Could not load/.test(t) ? ' -> ' + t.slice(0, 160) : '')); }
+  let posted = 0; p.on('requestfinished', (r) => { if (r.method() === 'POST' && /rest\/v1\/notices/.test(r.url())) posted++; });
+  const q = await p.evaluate(async () => { const api = await import('./js/api.js'); const r = await api.from('notices').insert({ school_id: 'x', title: 'Written offline', body: 'b' }); return { queued: !!r.queued, n: await api.queuedCount(), r: JSON.stringify(r).slice(0,80) }; }).catch((e) => ({ err: String(e.message) }));
+  ok(q.queued && q.n === 1, 'offline: a notice is kept on the phone'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => !document.getElementById('qbar').hidden), 'offline: waiting-changes note is shown');
+  globalThis.__off = false; await phone.ctx.setOffline(false); await p.evaluate(() => window.dispatchEvent(new Event('online'))); await p.waitForTimeout(1200);
+  ok(posted === 1, 'online again: the kept notice was sent (' + posted + ')'); ok(await p.evaluate(() => document.getElementById('qbar').hidden), 'online again: waiting note is gone'); }
 role = 'owner'; { const p = desk.p; await p.goto('http://localhost:8099/'); await p.reload(); await p.waitForTimeout(600); await seeAll(p, 'laptop owner', ['/owner', '/owner/schools', '/owner/school/' + S1.id, '/owner/payments', '/owner/alerts', '/owner/library', '/owner/ai', '/owner/settings', '/owner/team', '/owner/referrals', '/owner/requests', '/owner/audit', '/owner/sources']); }
 console.log(errors.length ? 'SCRIPT ERRORS:\n' + [...new Set(errors)].join('\n') : 'no script errors'); if (errors.length) fails++;
 await b.close(); srv.close(); console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);
