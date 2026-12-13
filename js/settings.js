@@ -5,7 +5,7 @@ import { addRoute, sel, setSel, rerender, refreshSel } from './core.js';
 import { esc, ic, acts, forms, toast, confirmBox, copyText, $, badgeHue } from './ui.js';
 import { TERMS, sessions, planBanner } from './school.js';
 
-export const DEFAULTS = { listed: true, show_code: true, join_mode: 'open', show_contact: true, showcase_on: true, showcase_comments: true, push_on_upload: true, motto: '', session: '', term: '', reading_locked: false };
+export const DEFAULTS = { listed: true, show_code: true, show_id: true, join_mode: 'open', show_contact: true, showcase_on: true, showcase_comments: true, push_on_upload: true, motto: '', session: '', term: '', reading_locked: false };
 const cache = new Map();
 // What the school has chosen. Never throws: if it cannot be read, the safe defaults apply.
 export async function schoolSettings(schoolId, fresh = false) {
@@ -17,7 +17,7 @@ export async function schoolSettings(schoolId, fresh = false) {
 }
 // For the public school list: which schools are hidden, and which hide their short name.
 export async function publicRules() {
-  try { const rows = await api.from('school_settings').select('school_id,listed,show_code').limit(2000); const m = {}; rows.forEach((r) => { m[r.school_id] = r; }); return m; } catch (_) { return {}; }
+  try { const rows = await api.from('school_settings').select('school_id,listed,show_code,show_id').limit(2000); const m = {}; rows.forEach((r) => { m[r.school_id] = r; }); return m; } catch (_) { return {}; }
 }
 
 const sw = (name, label, hint, on) => `<label class="li" style="cursor:pointer;align-items:flex-start"><span class="grow"><b>${label}</b><br><small class="muted">${hint}</small></span><input type="checkbox" name="${name}" ${on ? 'checked' : ''} style="width:22px;height:22px;flex:none;margin-top:2px"></label>`;
@@ -37,7 +37,7 @@ addRoute('/admin/settings', async () => {
   const [ss, school] = [await schoolSettings(sel.id, true), await api.from('schools').select('*').eq('id', sel.id).first().catch(() => sel)];
   const s = school || sel;
   const idCard = await schoolIdCard(sel.id);
-  const pw = await api.rpc('school_password_status', { p_school: sel.id }).catch(() => ({ student: false, teacher: false }));
+  const pw = (await api.rpc('school_password_status', { p_school: sel.id }).catch(() => null)) || { student: false, teacher: false };
   const link = location.origin + location.pathname + '#/s/' + s.code;
   return {
     title: 'School settings', wide: true,
@@ -70,6 +70,7 @@ addRoute('/admin/settings', async () => {
 
     <form class="card" data-form="setsee"><h3>What students see</h3>
       ${sw('show_code', 'Show the school short name', 'The short letters like ' + esc(s.code) + ' appear on the school page and in the school list. Result checking still works either way.', ss.show_code)}
+      ${sw('show_id', 'Show the School ID', 'Everyone can see your School ID on the school page and in the school list. Turn off to hide it. You will still see it here, and people can still join with it.', ss.show_id !== false)}
       ${sw('show_contact', 'Show the school phone number', 'Students and visitors see your phone or WhatsApp on the school page.', ss.show_contact)}
       <div class="row2" style="margin:12px 0 0"><label class="fld">Current session<select class="in" name="session"><option value="">Not set</option>${sessions().map((x) => `<option ${ss.session === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label><label class="fld">Current term<select class="in" name="term"><option value="">Not set</option>${TERMS.map((x) => `<option ${ss.term === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div>
       <p class="muted small">Your session and term appear on the school page and are chosen by default when a teacher uploads to the Library. It has nothing to do with your payment dates, so change it whenever a new term starts.</p>
@@ -115,7 +116,7 @@ forms.setaccess = async (f) => {
 };
 forms.setsee = async (f, d) => {
   if (!(await sure('Save what students see?', 'This changes the school page for everyone.'))) return;
-  await saveSettings({ show_code: f.elements.show_code.checked, show_contact: f.elements.show_contact.checked, session: d.session || null, term: d.term || null, push_on_upload: f.elements.push_on_upload.checked }); toast('Saved'); rerender();
+  await saveSettings({ show_code: f.elements.show_code.checked, show_id: f.elements.show_id.checked, show_contact: f.elements.show_contact.checked, session: d.session || null, term: d.term || null, push_on_upload: f.elements.push_on_upload.checked }); toast('Saved'); rerender();
 };
 forms.setshow = async (f) => {
   if (!(await sure('Save Showcase rules?', 'The new rules apply straight away.'))) return;
