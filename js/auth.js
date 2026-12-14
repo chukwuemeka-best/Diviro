@@ -129,7 +129,7 @@ addRoute('/onboard', async ({ query }) => {
     <div class="row2" style="margin:0"><label class="fld">School type<select class="in" name="type" required><option value="">Choose</option><option value="secondary">Secondary</option><option value="primary">Primary</option></select></label>${fld('School short name', 'code', { ph: 'BHS', hint: 'Letters, numbers and - . _ @ + (2 to 16). Capitals are fine but not needed. If a name is taken, add a number or dash, like BHS-1.', attrs: 'maxlength="16" autocapitalize="off" autocomplete="off" spellcheck="false"' })}</div><div class="small" id="codemsg" style="margin:-6px 0 10px"></div>
     ${fld('School name', 'sname', { auto: 'organization' })}<div class="row2" style="margin:0">${fld('Town', 'town')}${fld('State', 'state')}</div>
     ${fld('School phone or WhatsApp', 'sphone', { type: 'tel', hint: 'Students and parents see this.' })}${fld('School email (optional)', 'semail', { type: 'email', req: false })}
-    <h4 style="margin:8px 0">You, the admin</h4><p class="muted small">Your admin account will use ${esc(name)} (@${esc(username)}).</p>${fld('Referral code (only if an agent told you about DIVIRO)', 'refcode', { req: false, ph: 'Leave empty if you have none', attrs: 'style="text-transform:uppercase" autocomplete="off"' })}
+    <h4 style="margin:8px 0">You, the admin</h4><p class="muted small">Your admin account will use ${esc(name)} (@${esc(username)}).</p>${fld('Referral or access code (only if you were given one)', 'refcode', { req: false, ph: 'Leave empty if you have none', attrs: 'style="text-transform:uppercase" autocomplete="off"' })}
     <button class="btn block" type="submit">Register school</button><p class="small muted center" style="margin-top:10px">After you register, DIVIRO activates your school once your first payment is confirmed. <a href="#/onboard">Back</a></p></form>`,
     after() { const n = $('input[name=sname]'), c = $('input[name=code]'); n.addEventListener('input', () => { if (!c.dataset.touched) c.value = guess(n.value); }); c.addEventListener('input', () => { c.dataset.touched = 1; c.value = c.value.replace(/[^A-Za-z0-9._@+-]/g, ''); }); bindChecks(); },
   };
@@ -173,7 +173,7 @@ forms.regschool = async (f, d) => {
   if (!phoneOk(d.sphone)) throw new Error('Please enter the school phone number.');
   if (!/^[A-Za-z0-9][A-Za-z0-9._@+-]{1,15}$/.test(d.code.trim())) throw new Error('The school short name must be 2 to 16 letters or numbers. You may also use - . _ @ +');
   await api.rpc('register_school', { p_code: d.code.trim(), p_name: d.sname.trim(), p_type: d.type, p_town: d.town.trim(), p_state: d.state.trim(), p_phone: d.sphone.trim(), p_email: d.semail.trim() || null, p_admin_name: identity.name, p_admin_phone: '', p_username: identity.username });
-  if ((d.refcode || '').trim()) { try { await api.rpc('apply_referral', { p_code: d.refcode.trim().toUpperCase() }); } catch (e) { toast('School registered, but the referral code was not accepted: ' + e.message, 'err'); } }
+  if ((d.refcode || '').trim()) { try { const rr = await api.rpc('apply_referral', { p_code: d.refcode.trim().toUpperCase() }); if (rr === 'access') toast('Code accepted. Your school plan is active.'); } catch (e) { toast('School registered, but the code was not accepted: ' + e.message, 'err'); } }
   lsSet('onboardSchool', null); lsSet('signupDraft', null); toast('School registered'); await afterLogin();
 };
 

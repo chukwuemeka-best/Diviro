@@ -7,6 +7,7 @@ import { vbadge, esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmt
 const ST = { pending: 'warn', active: 'ok', suspended: 'bad', archived: 'gray' };
 const iso = (d) => d.toISOString().slice(0, 10);
 const addYear = (d) => { const x = new Date(d); x.setFullYear(x.getFullYear() + 1); return x; };
+const addMonths = (d, n) => { const x = new Date(d); x.setMonth(x.getMonth() + n); return x; };
 
 addRoute('/owner', async () => {
   const [schools, pays, alerts] = await Promise.all([
@@ -88,7 +89,7 @@ addRoute('/owner/school/:id', async ({ params }) => {
     <div class="stats"><div class="stat"><b style="font-size:1rem">${s.plan_end ? fmtDate(s.plan_end) : '-'}</b><small>Plan ends${d !== null && d >= 0 ? ' (' + d + 'd)' : ''}</small></div><div class="stat"><b style="font-size:1rem">${fmtBytes(u.used_bytes)}</b><small>of ${fmtBytes(u.limit_bytes)}</small></div><div class="stat"><b style="font-size:1rem">${s.free_first_year ? 'Yes' : 'No'}</b><small>Free first year</small></div></div>
     ${admins.length ? `<p class="small"><b>Admin${admins.length > 1 ? 's' : ''}:</b> ${admins.map((a) => esc(a.full_name) + ' (' + esc(a.phone) + ')').join(', ')}</p>` : ''}</div>
     ${me.owner ? `<div class="card"><h4>Actions</h4><div class="row">
-    ${s.status !== 'active' ? `<button class="btn" data-act="grantfree" data-id="${esc(s.id)}">Give free first year</button>` : ''}
+    ${s.status !== 'active' ? `<button class="btn" data-act="grantfree" data-id="${esc(s.id)}">Activate for 1 term</button>` : ''}
     ${s.status === 'active' ? `<button class="btn ghost" data-act="extend" data-id="${esc(s.id)}">Extend plan…</button>` : ''}
     <button class="btn ${s.verified ? 'ghost' : ''}" data-act="toggleverify" data-id="${esc(s.id)}" data-v="${s.verified ? '0' : '1'}">${s.verified ? 'Remove Verified badge' : 'Give Verified badge'}</button>
     <button class="btn ghost" data-act="addgb" data-id="${esc(s.id)}">Add storage…</button>
@@ -104,8 +105,8 @@ acts.toggleverify = async (el) => {
   await api.from('schools').update({ verified: on }).eq('id', el.dataset.id); toast(on ? 'School is now Verified' : 'Badge removed'); rerender();
 };
 acts.grantfree = async (el) => {
-  if (!(await confirmBox({ title: 'Give this school a free first year?', msg: 'The school becomes active for one year from today.', ok: 'Activate' }))) return;
-  const t = new Date(); await api.from('schools').update({ status: 'active', free_first_year: true, plan_start: iso(t), plan_end: iso(addYear(t)) }).eq('id', el.dataset.id); toast('School activated'); rerender();
+  if (!(await confirmBox({ title: 'Activate this school for 1 term?', msg: 'The school becomes active for 4 months from today.', ok: 'Activate' }))) return;
+  const t = new Date(); await api.from('schools').update({ status: 'active', plan_start: iso(t), plan_end: iso(addMonths(t, 4)) }).eq('id', el.dataset.id); toast('School activated'); rerender();
 };
 acts.extend = (el) => sheet(`<h3>Extend plan</h3><form data-form="extend"><input type="hidden" name="id" value="${esc(el.dataset.id)}"><label class="fld">Add how many months?<select class="in" name="m"><option>1</option><option>3</option><option>4</option><option selected>12</option></select></label><button class="btn block" type="submit">Extend</button></form>`);
 forms.extend = async (f, d) => {

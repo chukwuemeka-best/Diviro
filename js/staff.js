@@ -197,7 +197,7 @@ addRoute('/admin/plan', async ({ query }) => {
     title: 'Plan', wide: true,
     html: `${query.paid ? `<div class="banner ok">${ic('check')}<div>Thank you! If your plan has not updated yet, wait a minute and refresh. Payments confirm automatically.</div></div>` : ''}
     <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Your plan</h3><span class="pill ${status[1]}">${status[0]}</span></div>
-    <p class="muted">${sel.type === 'primary' ? 'Primary school' : 'Secondary school'} · ${u.plan_end ? 'ends <b>' + fmtDate(u.plan_end) + '</b>' + (d >= 0 ? ' (' + d + ' days left)' : '') : 'no plan yet'}${free ? ' · free first year' : ''}</p></div>
+    <p class="muted">${sel.type === 'primary' ? 'Primary school' : 'Secondary school'} · ${u.plan_end ? 'ends <b>' + fmtDate(u.plan_end) + '</b>' + (d >= 0 ? ' (' + d + ' days left)' : '') : 'no plan yet'}</p></div>
     <div class="card"><h4 style="margin:0 0 4px">Storage</h4><p class="muted small" style="margin:0 0 10px">Notes, pictures, library files and Showcase posts all count here. ${sel.type === 'primary' ? 'Primary schools start with 700 MB' : 'Secondary schools start with 1 GB'}; extra storage is sold below.</p>${meter(u)}</div>
     ${nextYear}
     ${sel.status === 'suspended' || sel.status === 'archived' ? `<div class="banner bad">${ic('lock')}<div>This school is closed. Please contact DIVIRO to restore it.</div></div>` : `
