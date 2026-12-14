@@ -168,3 +168,5 @@ body{background:linear-gradient(180deg,#F8F5FD 0,#F2EEFA 100%) fixed}
 
 .vw-site{display:inline-flex;align-items:center;gap:6px;background:#111827;color:#fff;font-size:.85rem;font-weight:700;padding:8px 16px;border-radius:999px;cursor:pointer;margin-top:10px}
 .hm-hero .vw-site{background:#fff;color:#4A2A86}
+
+.hm-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.hm-chips .vw-site{margin-top:0}.hm-id{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.18);color:#fff;font-size:.82rem;font-weight:600;padding:8px 14px;border-radius:999px}.hm-id b{font-weight:800;letter-spacing:.5px}
