@@ -12,6 +12,7 @@ let role = null; // null guest | admin | teacher | student | owner
 const prof = () => ({ id: U.id, role: role === 'owner' ? 'student' : role, school_id: S1.id, full_name: 'Ada Obi', phone: '08031112222' });
 const note = (i) => ({ id: '3000000' + i + '-0000-0000-0000-000000000000', school_id: S1.id, author_id: U.id, author_name: 'Mr Eze', title: 'Algebra: simple equations ' + i + ' with a very long title that must wrap nicely on a small phone screen', class_level: 'JSS 1', term: 'First term', session: '2026/2027', subject: 'Mathematics', description: 'Worked examples.', file_path: 's/x/y/a.pdf', file_name: 'algebra.pdf', file_bytes: 120000, created_at: new Date().toISOString() });
 const T = {
+  school_websites: [{ school_id: S1.id, external_url: 'https://example.com/', hidden: false }], school_website_files: [],
   schools: [S1], profiles: [], notes: [note(1), note(2)], notices: [{ id: 'n1', school_id: S1.id, title: 'Resumption date', body: 'School resumes on Monday.', created_at: new Date().toISOString() }],
   library_items: [{ id: 'l1', school_id: S1.id, title: 'WAEC Maths 2023', kind: 'Past_questions', source_url: 'https://example.com', file_bytes: 0, created_by: U.id, created_at: new Date().toISOString() }],
   projects: [{ id: 'p1', school_id: S1.id, author_id: U.id, author_name: 'Chidi', title: 'My poem', body: 'Roses are red', type: 'Poem', likes: 2, hidden: false, created_at: new Date().toISOString() }],
@@ -110,6 +111,11 @@ for (const { p, w } of [{ p: phone.p, w: 'phone' }, { p: desk.p, w: 'laptop' }])
   await p.evaluate(() => window.dispatchEvent(new Event('focus'))); await p.waitForTimeout(1500);
   ok((await p.textContent('#view')).includes('Brand new live note'), 'new note appears without refreshing');
   const after = await p.evaluate(() => window.scrollY); ok(Math.abs(after - before) < 5, 'live update keeps scroll place (' + before + ' to ' + after + ')'); }
+// website: a school with a website shows "View Website" in the list and on its Home
+role = null; { const p = phone.p; await p.goto('http://localhost:8099/'); await p.reload(); await p.waitForTimeout(600); await p.goto('http://localhost:8099/#/schools'); await p.waitForTimeout(900);
+  ok((await p.textContent('#view')).includes('View Website'), 'school list shows View Website for a school with a website'); }
+role = 'student'; { const p = phone.p; await p.goto('http://localhost:8099/'); await p.reload(); await p.waitForTimeout(600); await p.goto('http://localhost:8099/#/s/BHS'); await p.waitForTimeout(500); await p.goto('http://localhost:8099/#/home'); await p.waitForTimeout(900);
+  ok((await p.textContent('#view')).includes('View Website'), 'school Home shows View Website'); }
 // offline: school panel opens from what was last read; changes made offline wait, then are sent
 role = 'admin'; { const p = phone.p; await p.goto('http://localhost:8099/'); await p.reload(); await p.waitForTimeout(600); await p.goto('http://localhost:8099/#/s/BHS'); await p.waitForTimeout(500);
   for (const h of ['/admin', '/admin/team', '/admin/notices', '/admin/settings']) { await p.goto('http://localhost:8099/#' + h); await p.waitForTimeout(600); }

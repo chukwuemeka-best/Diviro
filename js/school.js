@@ -5,6 +5,7 @@ import { aiPanel, aiAfter } from './ai.js';
 import { gallerySlideshow, hydrateLogos } from './store.js';
 import { schoolSettings } from './settings.js';
 import { unreadNotices } from './notifications.js';
+import { siteInfo } from './school-website.js';
 import { shortName, esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtBytes, fmtDate, fmtDateTime, ago, daysLeft, vbadge, badgeHue, myAvatar, lsGet, lsSet, deviceId, debounce, $, $$, initials, logoMark } from './ui.js';
 
 export const TERMS = ['First term', 'Second term', 'Third term'];
@@ -434,11 +435,12 @@ addRoute('/result', async () => ({ redirect: '/results' }));
 addRoute('/home', async () => {
   if (!sel) return needSchool();
   refreshSel();
-  const [unread, nCount, gal, ss] = await Promise.all([
+  const [unread, nCount, gal, ss, site] = await Promise.all([
     unreadNotices().catch(() => 0),
     api.from('notes').select('id').eq('school_id', sel.id).count().catch(() => 0),
     gallerySlideshow(sel.id).catch(() => ({ html: '', after() {} })),
     schoolSettings(sel.id),
+    siteInfo(sel.id),
   ]);
   const savedN = Object.keys(saved()).length;
   const sub = [sel.town, ss.motto].filter(Boolean).map(esc).join(' • ');
@@ -448,7 +450,7 @@ addRoute('/home', async () => {
     html: `<div class="hm-page">
       ${planBanner(sel)}
       <header class="hm-head"><span class="school-badge" style="--h:${badgeHue(sel.name)}"${sel.logo_path ? ` data-logo="${esc(sel.logo_path)}"` : ''}>${esc(initials(sel.name))}</span><div class="hm-name"><h1>${esc(sel.name)}${sel.verified ? ' ' + vbadge() : ''}</h1>${sel.join_id && ss.show_id !== false ? `<small class="muted">School ID · <b>${esc(sel.join_id)}</b></small>` : ''}${!me.user ? '<a class="hm-change" href="#/schools">Change school</a>' : ''}</div><a class="hm-bell" href="#/notifications" aria-label="Notifications${unread ? ', ' + unread + ' unread' : ''}">${ic('bell', 22)}${unread ? `<i>${unread > 99 ? '99+' : unread}</i>` : ''}</a></header>
-      <section class="hm-hero" aria-label="${esc(sel.name)}"><h2>${esc(sel.name)}</h2>${sub ? `<p>${sub}</p>` : ''}</section>
+      <section class="hm-hero" aria-label="${esc(sel.name)}"><h2>${esc(sel.name)}</h2>${sub ? `<p>${sub}</p>` : ''}${site ? `<span class="vw-site" role="link" tabindex="0" data-act="viewsite" data-code="${esc(sel.code)}" data-html="${site.html ? 1 : 0}" data-url="${esc(site.url)}">View Website ${ic('link', 14)}</span>` : ''}</section>
       <section class="hm-stats" aria-label="Your activity">
         <a class="hm-stat" href="#/saved"><span class="hm-ti">${ic('file', 24)}</span><div><b>${savedN} File${savedN === 1 ? '' : 's'}</b><small>Downloaded</small></div></a>
         <a class="hm-stat" href="#/notifications"><span class="hm-ti">${ic('bell', 24)}</span><div><b>${unread} Notice${unread === 1 ? '' : 's'}</b><small>Unread</small></div></a>

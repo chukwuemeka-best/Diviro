@@ -27,7 +27,9 @@ addRoute('/admin/website', async () => {
     api.from('school_website_files').select('*').eq('school_id', sel.id).order('created_at', false).limit(30).catch(() => []),
     api.from('school_public_links').select('*').eq('school_id', sel.id).order('sort').limit(30).catch(() => []),
   ]);
-  const s = site || { site_title: sel.name, tagline: '', description: '', status: 'draft' };
+  const s = site || { site_title: sel.name, tagline: '', description: '', status: 'draft', hidden: false };
+  const hasHtml = files.some((f) => String(f.asset_type || '').toLowerCase() === 'html');
+  const live = !s.hidden && (hasHtml || !!s.external_url);
   const kinds = ['html','css','js'];
   const fileType = (f) => String(f.asset_type || '').toLowerCase();
   const primary = kinds.map(k => files.find(f => fileType(f) === k)).filter(Boolean);
@@ -35,14 +37,13 @@ addRoute('/admin/website', async () => {
     title: 'Website & Public Links', wide: true,
     html: `${planBanner(sel)}
       <div class="hero"><small>School management</small><h2>Website & Public Links</h2><p>Manage your school's website files and the important links you want visitors to find.</p></div>
-      <div class="web-note" style="margin-bottom:14px"><b>Website workspace</b><br>Add a website link or upload your HTML page, then tick the box below to show a "View Website" button on your school. Uploaded pages open inside DIVIRO in a safe, isolated frame.</div>
+      ${live ? `<div class="card" style="border-color:#2e7d32"><b style="color:#2e7d32">Your website is live.</b><p class="muted small" style="margin:4px 0 8px">Students and visitors see a "View Website" button on your school. Their link: <b>${esc(location.origin + location.pathname)}#/site/${esc(sel.code)}</b></p><a class="btn s" href="#/site/${esc(encodeURIComponent(sel.code))}">See it as a student</a></div>` : `<div class="web-note" style="margin-bottom:14px"><b>${s.hidden ? 'Your website is hidden.' : 'No website yet.'}</b><br>${s.hidden ? 'Untick "Hide my website" below to show it again.' : 'Upload your HTML page or add your website link. It shows automatically as a "View Website" button on your school.'}</div>`}
       <form class="card" data-form="webprofile"><h3>Website information</h3>
         <label class="fld">Website name<input class="in" name="site_title" required maxlength="120" value="${esc(s.site_title || sel.name)}"></label>
         <label class="fld">Tagline<input class="in" name="tagline" maxlength="160" value="${esc(s.tagline || '')}" placeholder="A short welcome message"></label>
         <label class="fld">About the school<textarea class="in" name="description" rows="4" maxlength="2000" placeholder="Tell visitors about your school">${esc(s.description || '')}</textarea></label>
         <label class="fld">Website link (optional)<span class="hint">If your school already has a website, paste its address. Students who tap "View Website" will be taken there.</span><input class="in" name="external_url" type="url" maxlength="500" placeholder="https://myschool.com" value="${esc(s.external_url || '')}"></label>
-        <label class="row" style="gap:8px;margin:8px 0"><input type="checkbox" name="published" ${s.status === 'published' ? 'checked' : ''}> Show a "View Website" button on my school in the school list</label>
-        <p class="muted small">It only appears when you have a website link or an uploaded HTML page. With an uploaded page, students see it inside DIVIRO.</p>
+        <label class="row" style="gap:8px;margin:8px 0"><input type="checkbox" name="hidden" ${s.hidden ? 'checked' : ''}> Hide my website from students for now</label>
         <button class="btn" type="submit">Save website information</button>
       </form>
       <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0">Website files</h3><small class="muted">Upload your HTML, CSS and JavaScript source.</small></div><span class="pill">${files.length} files</span></div>
@@ -71,7 +72,7 @@ addRoute('/admin/website', async () => {
           const up = await api.uploadFile(f, { school_id: sel.id, kind: 'website' });
           await api.from('school_website_files').insert({ school_id: sel.id, file_path: up.path, file_name: up.name, file_bytes: up.bytes, mime_type: f.type || 'text/plain', asset_type: type });
           status.textContent = 'Uploaded successfully.';
-          toast('Website file uploaded'); rerender();
+          toast(type === 'html' ? 'Your website is live. Students now see "View Website" on your school.' : 'Website file uploaded'); rerender();
         } catch (e) { status.textContent = e.message || 'Upload failed.'; toast(status.textContent, 'err'); }
         finally { input.value = ''; }
       });
@@ -82,11 +83,9 @@ addRoute('/admin/website', async () => {
 forms.webprofile = async (f, d) => {
   let ext = (d.external_url || '').trim();
   if (ext) { let u; try { u = new URL(ext); } catch (_) { throw new Error('Enter a valid website address.'); } if (u.protocol !== 'https:') throw new Error('The website link must start with https://'); ext = u.href; }
-  const pub = !!d.published;
-  if (pub) { const h = await api.from('school_website_files').select('id').eq('school_id', sel.id).eq('asset_type', 'html').count(); if (!ext && !h) throw new Error('Add a website link or upload an HTML page first.'); }
-  const payload = { school_id: sel.id, site_title: d.site_title.trim(), tagline: d.tagline.trim(), description: d.description.trim(), external_url: ext || null, status: pub ? 'published' : 'draft', updated_at: new Date().toISOString() };
+  const payload = { school_id: sel.id, site_title: d.site_title.trim(), tagline: d.tagline.trim(), description: d.description.trim(), external_url: ext || null, hidden: !!d.hidden, updated_at: new Date().toISOString() };
   await api.from('school_websites').upsert(payload, 'school_id');
-  toast(pub ? 'Saved. "View Website" is now on your school.' : 'Website information saved'); rerender();
+  toast('Website information saved'); rerender();
 };
 forms.addpubliclink = async (f, d) => {
   let u;
@@ -137,10 +136,23 @@ acts.webFileDelete = async (el) => {
 };
 
 // ----- public: view a school's website inside DIVIRO -----
+// Does this school have a website people can open? (an uploaded HTML page or a website link, unless the school hides it)
+export async function siteInfo(schoolId) {
+  try {
+    const [w, h] = await Promise.all([
+      api.from('school_websites').select('external_url').eq('school_id', schoolId).first().catch(() => null),
+      api.from('school_website_files').select('id').eq('school_id', schoolId).eq('asset_type', 'html').first().catch(() => null),
+    ]);
+    const url = (w && w.external_url) || '', html = !!h;
+    return url || html ? { url, html } : null;
+  } catch (_) { return null; }
+}
 addRoute('/site/:code', async ({ params }) => {
   const sc = await api.from('schools').select('id,name,code').ilike('code', params.code.replace(/[%_\\]/g, '\\$&')).eq('status', 'active').first();
-  const site = sc && await api.from('school_websites').select('*').eq('school_id', sc.id).eq('status', 'published').first().catch(() => null);
-  if (!site) return { title: 'Website', html: `<div class="empty">${ic('search', 34)}<h3>This school has no website here</h3><a class="btn" href="#/schools">Back to schools</a></div>` };
+  const row = sc && await api.from('school_websites').select('*').eq('school_id', sc.id).first().catch(() => null);
+  const site = row || {};
+  const have = sc && await siteInfo(sc.id);
+  if (!have) return { title: 'Website', html: `<div class="empty">${ic('search', 34)}<h3>This school has no website here</h3><a class="btn" href="#/schools">Back to schools</a></div>` };
   const files = await api.from('school_website_files').select('*').eq('school_id', sc.id).order('created_at', false).limit(30).catch(() => []);
   let html = '';
   try { html = await buildSiteHtml(files); } catch (_) { /* no uploaded page */ }
