@@ -7,23 +7,26 @@ import { publicRules } from './settings.js';
 import { hydrateLogos } from './store.js';
 import { myAvatar, setAvatarFile, cacheAvatarUrl, esc, ic, logoMark, vbadge, badgeHue, acts, forms, toast, confirmBox, lsGet, lsSet, debounce, $, $$, sheet, closeSheet } from './ui.js';
 import { CFG } from './config.js';
+import { mountGoogle } from './google.js';
 import { applyPrefs as applyAll, comfortHtml } from './prefs.js';
 
 const phoneOk = (p) => /^\+?[\d\s-]{10,16}$/.test(String(p || '').trim()) && String(p).replace(/\D/g, '').length >= 10;
 const likeEsc = (v) => String(v || '').trim().replace(/[\\%_]/g, '\\$&');
 const fld = (label, name, o = {}) => `<label class="fld">${esc(label)}${o.hint ? `<span class="hint">${esc(o.hint)}</span>` : ''}<input class="in" name="${name}" type="${o.type || 'text'}" ${o.req === false ? '' : 'required'} ${o.ph ? `placeholder="${esc(o.ph)}"` : ''} ${o.val ? `value="${esc(o.val)}"` : ''} ${o.auto ? `autocomplete="${o.auto}"` : ''} ${o.attrs || ''}></label>`;
-const authPage = (inner) => ({ full: true, html: `<div class="authwrap"><div class="authbox"><a class="brand" href="#/about" style="text-decoration:none;color:inherit">${logoMark(36)}DIVIRO</a>${inner}</div></div>` });
-const GOOGLE = `<button type="button" class="btn gbtn block" data-act="google"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.4 30.4 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 019.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 000 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Continue with Google</button><div class="or">or use your email</div>`;
-acts.google = () => {
+const authPage = (inner) => ({ full: true, after: () => mountGoogle(googleGate), html: `<div class="authwrap"><div class="authbox"><a class="brand" href="#/about" style="text-decoration:none;color:inherit">${logoMark(36)}DIVIRO</a>${inner}</div></div>` });
+const GOOGLE = `<div id="gslot"><button type="button" class="btn gbtn block" data-act="google"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.4 30.4 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 019.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 000 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Continue with Google</button><div class="or">or use your email</div></div>`;
+// On the sign-up page a name and username are needed first. Returns true when it is fine to go on.
+const googleGate = () => {
   if ((location.hash || '').split('?')[0] === '#/signup') {
     const name = ($('input[name=name]')?.value || '').trim();
     const username = ($('input[name=uname]')?.value || '').trim();
-    if (name.length < 2) { toast('Enter your full name before continuing with Google.', 'err'); return; }
-    if (!/^[A-Za-z0-9][A-Za-z0-9._]{2,19}$/.test(username)) { toast('Choose a username with 3 to 20 letters, numbers, dots or underscores.', 'err'); return; }
+    if (name.length < 2) { toast('Enter your full name before continuing with Google.', 'err'); return false; }
+    if (!/^[A-Za-z0-9][A-Za-z0-9._]{2,19}$/.test(username)) { toast('Choose a username with 3 to 20 letters, numbers, dots or underscores.', 'err'); return false; }
     lsSet('signupDraft', { full_name: name, username });
   }
-  api.googleSignIn();
+  return true;
 };
+acts.google = () => { if (googleGate()) api.googleSignIn(); };
 
 // ----- sign in -----
 addRoute('/signin', async () => authPage(`<h2>Welcome back</h2><p class="muted">Sign in to your DIVIRO account.</p>${GOOGLE}<form data-form="signin">${fld('Email', 'email', { type: 'email', auto: 'email' })}${fld('Password', 'password', { type: 'password', auto: 'current-password' })}<button class="btn block" type="submit">Sign in</button></form><p class="center small" style="margin-top:14px"><a href="#/reset">Forgot your password?</a> · <a href="#/linkin">Email me a sign-in link</a></p><p class="center small">New here? <a href="#/signup">Create an account</a> · <a href="#/schools">Just open the Library</a></p>`), { full: true });
@@ -37,7 +40,7 @@ forms.signin = async (f, d) => {
 // ----- sign up -----
 addRoute('/signup', async () => {
   const page = authPage(`<h2>Create your DIVIRO account</h2><p class="muted">Start with your name and a username. After signing up, you will choose whether you are a student, teacher or school administrator.</p>${GOOGLE}<form data-form="signup">${fld('Full name', 'name', { auto: 'name' })}${fld('Choose a username', 'uname', { ph: 'e.g. ada_lovelace', hint: '3 to 20 letters, numbers, dots or underscores. This is how people can find you.', attrs: 'minlength="3" maxlength="20" pattern="[A-Za-z0-9][A-Za-z0-9._]{2,19}" autocapitalize="off" autocomplete="username" spellcheck="false"' })}<div class="small" id="unmsg" style="margin:-6px 0 10px"></div>${fld('Email', 'email', { type: 'email', auto: 'email' })}${fld('Password', 'password', { type: 'password', auto: 'new-password', attrs: 'minlength="6"', hint: 'At least 6 characters.' })}<button class="btn block" type="submit">Create account</button></form><p class="center small" style="margin-top:14px">Already have an account? <a href="#/signin">Sign in</a></p>`);
-  page.after = bindChecks;
+  page.after = () => { bindChecks(); mountGoogle(googleGate); };
   return page;
 }, { full: true });
 forms.signup = async (f, d) => {

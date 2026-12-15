@@ -151,6 +151,11 @@ export async function signOut() {
   try { if (S) await http('/auth/v1/logout', { method: 'POST' }); } catch (_) { /* ignore */ }
   store(null);
 }
+// Google's own popup gives us a signed proof of who the person is; Supabase checks it and signs them in.
+export async function googleIdTokenSignIn(idToken, nonce) {
+  const j = await http('/auth/v1/token?grant_type=id_token', { method: 'POST', auth: false, body: { provider: 'google', id_token: idToken, nonce } });
+  store(fromTokenResponse(j));
+}
 export function googleSignIn() {
   const back = location.origin + location.pathname;
   location.href = CFG.URL + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(back);
