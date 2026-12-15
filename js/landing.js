@@ -1,5 +1,5 @@
 // The public website: what a visitor sees first.
-import { addRoute, go, me, sel } from './core.js';
+import { addRoute, go, me, sel, homePath } from './core.js';
 import { ic, logoMark, acts, esc, toast, sheet, copyText } from './ui.js';
 import { CFG } from './config.js';
 
@@ -23,7 +23,7 @@ const FEATS = [['layers', 'Every note in its place', 'Year, term, class, subject
 
 addRoute('/about', landing, { full: true });
 addRoute('/', async () => {
-  if (me.user || sel || matchMedia('(display-mode: standalone)').matches) return { redirect: me.user ? (me.profile ? (me.profile.role === 'admin' ? '/admin' : me.profile.role === 'teacher' ? '/mine' : '/home') : me.owner ? '/owner' : '/onboard') : sel ? '/home' : '/schools' };
+  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return { redirect: me.user ? (me.profile ? (me.profile.role === 'admin' ? '/admin' : me.profile.role === 'teacher' ? '/mine' : '/home') : me.owner ? '/owner' : '/onboard') : sel ? '/home' : '/schools' };
   return landing();
 }, { full: true });
 
@@ -31,7 +31,7 @@ function landing() {
   const html = `<div class="lp"><div class="bg" aria-hidden="true"><i class="o1"></i><i class="o2"></i><i class="o3"></i><i class="grid"></i></div>
   <header class="xh"><a class="xb" href="#/about" style="text-decoration:none">${logoMark(34)}DIVIRO</a><nav><a href="#/about" data-sc="feat">Features</a><a href="#/about" data-sc="res">Results</a><a href="#/about" data-sc="price">Price</a><a href="#/signin">Sign in</a></nav><button class="xbtn s" data-act="install">${ic('down', 16)} Install app</button></header>
   <section class="hero2" id="hero"><div><span class="chip2"><i></i>Notes and results for every school</span><h1>Every note.<br><em>Every student.</em></h1><p class="lead">DIVIRO puts your school’s lessons, notices, past questions and exam results in every student’s pocket. In the language they understand. Even without internet.</p>
-  <div class="cta"><a class="xbtn big" href="#/schools">Find my school</a><button class="xbtn ghost big" data-act="install">${ic('down', 18)} Install app</button></div><p class="fine">Free for students to read. No account needed. Works on phone, tablet, laptop and TV.</p></div>
+  <div class="cta">${me.user || sel ? `<a class="xbtn big" href="#${homePath()}">${me.user ? 'Open my account' : 'Open ' + esc(sel.name)}</a><a class="xbtn ghost big" href="#/schools">Find my school</a>` : `<a class="xbtn big" href="#/schools">Find my school</a><button class="xbtn ghost big" data-act="install">${ic('down', 18)} Install app</button>`}</div><p class="fine">Free for students to read. No account needed. Works on phone, tablet, laptop and TV.</p></div>
   <div class="scene3d"><div class="sc" id="sc"><div class="win"><div class="wbar"><i></i><i></i><i></i><span>diviro.com.ng / your-school</span></div><div class="wapp"><div class="wtop"><b>${logoMark(22)}DIVIRO</b><div class="wtabs"><span>Notes</span><span>Library</span><span>Results</span><span>Showcase</span></div></div>
   <div class="wwel"><div><small>Sample school</small><h3>Welcome back,<br><em>Teacher!</em></h3><p>Upload notes, post notices and publish results.</p><span class="wpill">Open dashboard</span></div><div class="bld"><b></b><b></b><b></b><s></s></div></div>
   <div class="wst"><div><strong>250</strong><small>Students reading</small></div><div><strong>24</strong><small>Notes this term</small></div><div><strong>98%</strong><small>Results viewed</small></div></div>
