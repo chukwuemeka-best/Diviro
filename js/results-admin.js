@@ -2,7 +2,7 @@
 import * as api from './api.js';
 import { addRoute, go, me, sel, rerender } from './core.js';
 import { esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtDate, $, $$, debounce } from './ui.js';
-import { sessions, TERMS, planBanner, renderResult } from './school.js';
+import { sessionSelect, readSession, TERMS, planBanner, renderResult } from './school.js';
 
 const TPL = [['classic', 'Classic list'], ['report', 'Report card'], ['tiles', 'Subject tiles'], ['compact', 'Compact'], ['bars', 'Bars']];
 const download = (name, text, type = 'text/csv;charset=utf-8') => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); };
@@ -84,11 +84,10 @@ addRoute('/admin/results/new', async () => {
   window._studs = studs;
   const existing = await api.from('result_sets').select('term_label').eq('school_id', sel.id).limit(100);
   window._existing = existing.map((x) => x.term_label);
-  const ses = sessions();
   return {
     title: 'Publish results', wide: true,
     html: `<a class="small" href="#/admin/results">← Results</a>${planBanner(sel)}
-    <form class="card" data-form="resprev" style="margin-top:10px"><h3>1. Which result is this?</h3><div class="row2" style="margin:0"><label class="fld">Session<select class="in" name="ses">${ses.map((s) => `<option>${s}</option>`).join('')}</select></label><label class="fld">Term<select class="in" name="term">${TERMS.map((t) => `<option>${t}</option>`).join('')}</select></label></div>
+    <form class="card" data-form="resprev" style="margin-top:10px"><h3>1. Which result is this?</h3><div class="row2" style="margin:0"><label class="fld">Session${sessionSelect('ses')}</label><label class="fld">Term<select class="in" name="term">${TERMS.map((t) => `<option>${t}</option>`).join('')}</select></label></div>
     <label class="fld">Look of the result<select class="in" name="tpl">${TPL.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
     <h3 style="margin-top:14px">2. Paste your table</h3><p class="muted small">In Excel, select the table with its heading row, copy, and paste here. Headings: <b>Name</b>, <b>Class</b>, optional <b>Admission</b>, optional <b>Student number</b> (use it when you publish again, so the same student keeps their PIN), then one column for each <b>subject</b>. Scores are 0 to 100.</p>
     <textarea class="in" name="data" rows="9" required placeholder="Name\tClass\tMathematics\tEnglish Language\nAda Obi\tJSS 1\t78\t65" style="font-family:ui-monospace,monospace;font-size:.85rem;white-space:pre"></textarea>
@@ -101,7 +100,8 @@ acts.tplcsv = () => download('results-template.csv', '﻿Name,Class,Admission,St
 let pending = null;
 forms.resprev = async (f, d) => {
   const b = buildRows(d.data, window._studs || []);
-  const label = `${d.ses} ${d.term}`;
+  const sesName = readSession(d, 'ses'); if (!sesName) return toast('Write the session, for example 2040/2041', 'err');
+  const label = `${sesName} ${d.term}`;
   const box = $('#prev');
   if (b.errs.length) { box.innerHTML = `<div class="banner bad">${ic('alert')}<div><b>Please fix these first:</b><ul style="margin:6px 0 0;padding-left:18px">${b.errs.slice(0, 12).map((e) => `<li>${esc(e)}</li>`).join('')}</ul>${b.errs.length > 12 ? `<p>…and ${b.errs.length - 12} more.</p>` : ''}</div></div>`; pending = null; return; }
   const dup = (window._existing || []).includes(label); const fresh = b.rows.filter((r) => !r.student_id).length;

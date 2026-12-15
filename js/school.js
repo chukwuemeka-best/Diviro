@@ -9,7 +9,17 @@ import { siteInfo } from './school-website.js';
 import { shortName, esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtBytes, fmtDate, fmtDateTime, ago, daysLeft, vbadge, badgeHue, myAvatar, lsGet, lsSet, deviceId, debounce, $, $$, initials, logoMark } from './ui.js';
 
 export const TERMS = ['First term', 'Second term', 'Third term'];
-export const sessions = () => { const d = new Date(), y = d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1; return [0, 1, 2, 3].map((i) => `${y - i}/${y - i + 1}`); };
+export const currentSession = () => { const d = new Date(), y = d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1; return `${y}/${y + 1}`; };
+// Sessions never need to be added by hand: three years back, this one, and six years ahead, always counted from today.
+export const sessions = () => { const d = new Date(), y = d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1; return Array.from({ length: 10 }, (_, i) => `${y - 3 + i}/${y - 3 + i + 1}`); };
+// A session picker: the list above, plus "Other" so a school can write its own (for example 2040/2041).
+export function sessionSelect(name, selected, { blank = '' } = {}) {
+  const list = sessions(); const cur = selected === undefined || selected === null ? (blank ? '' : currentSession()) : selected;
+  const extra = cur && !list.includes(cur) ? [cur] : [];
+  return `<select class="in" name="${name}" data-ses="1">${blank ? `<option value="">${blank}</option>` : ''}${[...extra, ...list].map((x) => `<option${x === cur ? ' selected' : ''}>${x}</option>`).join('')}<option value="__other">Other (write it)…</option></select><input class="in" name="${name}_other" data-ses-other="1" placeholder="Write the session, for example 2040/2041" maxlength="20" hidden style="margin-top:8px">`;
+}
+export const readSession = (d, name) => (d[name] === '__other' ? String(d[name + '_other'] || '').trim() : d[name]);
+document.addEventListener('change', (e) => { const t = e.target; if (!t || !t.matches || !t.matches('select[data-ses]')) return; const o = t.parentElement && t.parentElement.querySelector('[data-ses-other]'); if (o) { o.hidden = t.value !== '__other'; if (!o.hidden) o.focus(); } });
 export const classesFor = (type) => (type === 'primary' ? ['Nursery', 'Primary 1', 'Primary 2', 'Primary 3', 'Primary 4', 'Primary 5', 'Primary 6'] : ['JSS 1', 'JSS 2', 'JSS 3', 'SS 1', 'SS 2', 'SS 3']);
 export const SUBJECTS = ['Mathematics', 'English Language', 'Basic Science', 'Biology', 'Chemistry', 'Physics', 'Economics', 'Government', 'Literature', 'Civic Education', 'Computer Studies', 'Agricultural Science', 'Geography', 'History', 'Christian Religious Studies', 'Islamic Studies', 'Yoruba', 'Igbo', 'Hausa', 'French', 'Further Mathematics', 'Financial Accounting', 'Commerce', 'Business Studies', 'Social Studies', 'Quantitative Reasoning', 'Verbal Reasoning'];
 const tone = (s) => `<option value="">${s}</option>`;
@@ -132,7 +142,7 @@ addRoute('/library', async ({ query }) => {
     html: `<div class="lb-page">${planBanner(sel)}
       <header class="lb-head"><span class="school-badge" style="--h:${badgeHue(sel.name)}"${sel.logo_path ? ` data-logo="${esc(sel.logo_path)}"` : ''}>${esc(initials(sel.name))}</span><div class="lb-hn"><h1>${esc(sel.name)}</h1><small>${sel.type === 'primary' ? 'Primary' : 'Secondary'} School${sel.town ? ' • ' + esc(sel.town) : ''}</small></div>${isStaff() ? `<a class="btn s" href="#/upload">${ic('plus', 16)} Upload</a>` : ''}<a class="hm-bell" href="#/notifications" aria-label="Notifications${unread ? ', ' + unread + ' unread' : ''}">${ic('bell', 22)}${unread ? `<i>${unread > 99 ? '99+' : unread}</i>` : ''}</a>${who}</header>
       <div class="lb-search">${ic('search', 20)}<input id="lbq" type="search" placeholder="Search the Library" value="${esc(lib.q)}" autocomplete="off" aria-label="Search the Library"></div>
-      <div class="lb-sel"><select class="in" data-f="cls" aria-label="Class">${opt(classes, lib.cls, 'All classes')}</select><select class="in" data-f="term" aria-label="Term">${opt(TERMS, lib.term, 'All terms')}</select><select class="in" data-f="ses" aria-label="Session">${opt(sessions(), lib.ses, 'All years')}</select></div>
+      <div class="lb-sel"><select class="in" data-f="cls" aria-label="Class">${opt(classes, lib.cls, 'All classes')}</select><select class="in" data-f="term" aria-label="Term">${opt(TERMS, lib.term, 'All terms')}</select><select class="in" data-f="ses" aria-label="Session">${opt(sessions().slice(0, 4).reverse(), lib.ses, 'All years')}</select></div>
       <div id="lbdraw"></div>
       <a class="lb-books" href="#/books">${ic('book', 20)}<span><b>Books and resources</b><small>School books and free public books</small></span>${ic('arrow', 16)}</a></div>`,
     after() {

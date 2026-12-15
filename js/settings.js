@@ -3,7 +3,7 @@ import { logoEditor } from './logo.js';
 import * as api from './api.js';
 import { addRoute, sel, setSel, rerender, refreshSel } from './core.js';
 import { esc, ic, acts, forms, toast, confirmBox, copyText, $, badgeHue } from './ui.js';
-import { TERMS, sessions, planBanner } from './school.js';
+import { TERMS, sessionSelect, readSession, planBanner } from './school.js';
 
 export const DEFAULTS = { listed: true, show_code: true, show_id: true, join_mode: 'open', show_contact: true, showcase_on: true, showcase_comments: true, push_on_upload: true, motto: '', session: '', term: '', reading_locked: false };
 const cache = new Map();
@@ -72,7 +72,7 @@ addRoute('/admin/settings', async () => {
       ${sw('show_code', 'Show the school short name', 'The short letters like ' + esc(s.code) + ' appear on the school page and in the school list. Result checking still works either way.', ss.show_code)}
       ${sw('show_id', 'Show the School ID', 'Everyone can see your School ID on the school page and in the school list. Turn off to hide it. You will still see it here, and people can still join with it.', ss.show_id !== false)}
       ${sw('show_contact', 'Show the school phone number', 'Students and visitors see your phone or WhatsApp on the school page.', ss.show_contact)}
-      <div class="row2" style="margin:12px 0 0"><label class="fld">Current session<select class="in" name="session"><option value="">Not set</option>${sessions().map((x) => `<option ${ss.session === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label><label class="fld">Current term<select class="in" name="term"><option value="">Not set</option>${TERMS.map((x) => `<option ${ss.term === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div>
+      <div class="row2" style="margin:12px 0 0"><label class="fld">Current session${sessionSelect('session', ss.session || '', { blank: 'Not set' })}</label><label class="fld">Current term<select class="in" name="term"><option value="">Not set</option>${TERMS.map((x) => `<option ${ss.term === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div>
       <p class="muted small">Your session and term appear on the school page and are chosen by default when a teacher uploads to the Library. It has nothing to do with your payment dates, so change it whenever a new term starts.</p>
       ${sw('push_on_upload', 'Tell students about new uploads', 'The box "Tell students on their phones" starts ticked when a teacher uploads to the Library.', ss.push_on_upload)}
       <button class="btn" type="submit">Save</button></form>
@@ -116,7 +116,7 @@ forms.setaccess = async (f) => {
 };
 forms.setsee = async (f, d) => {
   if (!(await sure('Save what students see?', 'This changes the school page for everyone.'))) return;
-  await saveSettings({ show_code: f.elements.show_code.checked, show_id: f.elements.show_id.checked, show_contact: f.elements.show_contact.checked, session: d.session || null, term: d.term || null, push_on_upload: f.elements.push_on_upload.checked }); toast('Saved'); rerender();
+  await saveSettings({ show_code: f.elements.show_code.checked, show_id: f.elements.show_id.checked, show_contact: f.elements.show_contact.checked, session: readSession(d, 'session') || null, term: d.term || null, push_on_upload: f.elements.push_on_upload.checked }); toast('Saved'); rerender();
 };
 forms.setshow = async (f) => {
   if (!(await sure('Save Showcase rules?', 'The new rules apply straight away.'))) return;

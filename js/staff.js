@@ -7,7 +7,7 @@ import { esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtBytes, f
 import { nextYearCard } from './store.js';
 import { schoolSettings, schoolIdCard } from './settings.js';
 import { prepareOne, prepCard } from './ai-prep.js';
-import { TERMS, sessions, classesFor, SUBJECTS, noteRow, planBanner, loadPostImages } from './school.js';
+import { TERMS, sessionSelect, readSession, classesFor, SUBJECTS, noteRow, planBanner, loadPostImages } from './school.js';
 
 const usage = async () => api.rpc('school_usage', { p_school: sel.id });
 const meter = (u) => { const pct = Math.min(100, Math.round((u.used_bytes / Math.max(1, u.limit_bytes)) * 100)); return `<div class="meter ${pct > 90 ? 'hot' : ''}"><i style="width:${pct}%"></i></div><div class="row" style="justify-content:space-between"><small class="muted">${fmtBytes(u.used_bytes)} used</small><small class="muted">${fmtBytes(u.limit_bytes)} total · ${pct}%</small></div>`; };
@@ -38,7 +38,7 @@ addRoute('/upload', async () => {
     title: 'Upload', html: `${planBanner(sel)}${ro ? `<div class="banner ${sel.status === 'pending' ? 'warn' : 'bad'}">${ic(sel.status === 'pending' ? 'clock' : 'lock')}<div>${sel.status === 'pending' ? 'Your school is registered. Uploads will be available after its first payment activates the school.' : 'Uploads are paused because the school plan has ended.'}</div></div>` : ''}<form class="card" data-form="upnote"><h3>Upload to the Library</h3>
     <label class="fld">Title<input class="in" name="title" required minlength="3" maxlength="120" placeholder="e.g. Algebra: simple equations"></label>
     <div class="row2" style="margin:0"><label class="fld">Class<select class="in" name="cls" required><option value="">Choose</option>${cls.map((c) => `<option>${c}</option>`).join('')}</select></label><label class="fld">Subject<input class="in" name="subject" required list="subs" maxlength="60" autocomplete="off"><datalist id="subs">${SUBJECTS.map((s) => `<option>${s}</option>`).join('')}</datalist></label></div>
-    <div class="row2" style="margin:0"><label class="fld">Term<select class="in" name="term">${TERMS.map((t) => `<option${t === ss.term ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label class="fld">Session<select class="in" name="session">${sessions().map((x) => `<option${x === ss.session ? ' selected' : ''}>${x}</option>`).join('')}</select></label></div>
+    <div class="row2" style="margin:0"><label class="fld">Term<select class="in" name="term">${TERMS.map((t) => `<option${t === ss.term ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label class="fld">Session${sessionSelect('session', ss.session || undefined)}</label></div>
     <label class="fld">Short description (optional)<input class="in" name="desc" maxlength="200"></label>
     <label class="fld">File<span class="hint">PDF, Word, PowerPoint or a photo</span><input class="in" name="file" type="file" required accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,image/*"></label>
     <label class="row" style="gap:8px;margin:8px 0"><input type="checkbox" name="tell" ${ss.push_on_upload ? 'checked' : ''}> Tell students on their phones</label><div class="bar" id="upbar" hidden><i></i></div><button class="btn block" type="submit" ${ro ? 'disabled' : ''}>Upload</button></form>`,
@@ -50,7 +50,7 @@ forms.upnote = async (f, d) => {
   file = await api.compressImage(file);
   const bar = $('#upbar'); bar.hidden = false;
   const up = await api.uploadFile(file, { school_id: sel.id, kind: 'note', onProgress: (p) => { bar.firstElementChild.style.width = Math.round(p * 100) + '%'; } });
-  const made = await api.from('notes').insert({ school_id: sel.id, author_id: me.user.id, author_name: me.profile.full_name, title: d.title.trim(), class_level: d.cls, subject: d.subject.trim(), term: d.term, session: d.session, description: d.desc.trim(), file_path: up.path, file_name: up.name, file_bytes: up.bytes });
+  const made = await api.from('notes').insert({ school_id: sel.id, author_id: me.user.id, author_name: me.profile.full_name, title: d.title.trim(), class_level: d.cls, subject: d.subject.trim(), term: d.term, session: readSession(d, 'session') || null, description: d.desc.trim(), file_path: up.path, file_name: up.name, file_bytes: up.bytes });
   try { prepareOne(Array.isArray(made) ? made[0] && made[0].id : made && made.id); } catch (_) { /* optional */ }
   let msg = 'Uploaded to the Library';
   if (f.elements.tell && f.elements.tell.checked) { try { await sendPush('New in the Library: ' + d.title.trim().slice(0, 60), d.cls + ' · ' + d.subject.trim(), '#/library'); } catch (_) { /* notification is optional */ } }
