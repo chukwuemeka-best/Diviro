@@ -73,8 +73,8 @@
   var sp = document.getElementById('splash'); if (sp && window.navigator.standalone) sp.style.display = 'flex';
   var root = document.getElementById('root'), gone = false;
   function hide() { if (gone || !sp) return; gone = true; sp.classList.add('out'); setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 400); }
-  try { var mo = new MutationObserver(function () { hide(); mo.disconnect(); }); mo.observe(root, { childList: true }); } catch (e) {}
-  setTimeout(hide, 3500);
+  try { var mo = new MutationObserver(function () { if (root.firstElementChild && !root.querySelector('.skel')) { hide(); mo.disconnect(); } }); mo.observe(root, { childList: true }); } catch (e) {}
+  setTimeout(hide, 5000);
 })();
 </script>
 <script>
