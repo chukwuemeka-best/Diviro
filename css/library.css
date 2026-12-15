@@ -50,3 +50,65 @@
 @media(max-width:350px){.lb-row{grid-template-columns:minmax(0,1fr) auto}.lb-ft{display:none}}
 
 .lb-by{color:#8C89A3;font-size:.8rem}
+
+
+/* School library header alignment: responsive layout only. Keep the existing
+   logo/avatar dimensions, routes, controls and library behaviour unchanged. */
+.lb-head{
+  display:grid;
+  grid-template-columns:58px minmax(0,1fr) 42px 42px 42px;
+  align-items:center;
+  gap:clamp(6px,1.6vw,12px);
+  margin:4px 0 22px;
+  padding:17px 14px 21px;
+  border:1px solid var(--line,#E8D7E9);
+  border-radius:22px;
+  background:var(--card,#FFF9F1);
+  box-shadow:0 12px 28px -22px rgba(43,19,76,.22);
+}
+.lb-head:not(:has(> .btn)){
+  grid-template-columns:58px minmax(0,1fr) 42px 42px;
+}
+.lb-head .lb-hn{min-width:0}
+.lb-head .lb-hn h1{line-height:1.16;overflow-wrap:anywhere}
+.lb-head .lb-hn small{display:block;line-height:1.35;margin-top:5px}
+.lb-head > .btn{
+  position:relative;
+  width:42px;
+  min-width:42px;
+  height:42px;
+  min-height:42px;
+  padding:0;
+  display:grid;
+  place-items:center;
+  justify-self:center;
+  border-radius:50%;
+  font-size:0;
+  line-height:0;
+  box-shadow:0 8px 18px -12px rgba(75,15,160,.55);
+}
+.lb-head > .btn .ic{width:21px;height:21px}
+.lb-head > .btn::after{
+  content:"Upload";
+  position:absolute;
+  top:calc(100% + 5px);
+  left:50%;
+  transform:translateX(-50%);
+  color:var(--lbm);
+  font-size:11px;
+  line-height:1.2;
+  font-weight:650;
+  white-space:nowrap;
+}
+.lb-head .hm-bell,
+.lb-head .lb-me{justify-self:center;align-self:center}
+.lb-head .hm-bell{width:42px;height:42px;min-width:42px}
+.lb-search{margin-top:0;margin-bottom:14px}
+.lb-sel{gap:9px;margin-bottom:14px}
+.lb-sec{align-items:center}
+@media(max-width:380px){
+  .lb-head{gap:6px;padding:15px 11px 20px;grid-template-columns:58px minmax(0,1fr) 40px 40px 40px}
+  .lb-head:not(:has(> .btn)){grid-template-columns:58px minmax(0,1fr) 40px 40px}
+  .lb-head > .btn{width:40px;min-width:40px;height:40px;min-height:40px}
+  .lb-head .hm-bell{width:40px;height:40px;min-width:40px}
+}
