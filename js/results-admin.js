@@ -91,9 +91,17 @@ addRoute('/admin/results/new', async () => {
     <label class="fld">Look of the result<select class="in" name="tpl">${TPL.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
     <h3 style="margin-top:14px">2. Paste your table</h3><p class="muted small">In Excel, select the table with its heading row, copy, and paste here. Headings: <b>Name</b>, <b>Class</b>, optional <b>Admission</b>, optional <b>Student number</b> (use it when you publish again, so the same student keeps their PIN), then one column for each <b>subject</b>. Scores are 0 to 100.</p>
     <textarea class="in" name="data" rows="9" required placeholder="Name\tClass\tMathematics\tEnglish Language\nAda Obi\tJSS 1\t78\t65" style="font-family:ui-monospace,monospace;font-size:.85rem;white-space:pre"></textarea>
-    <div class="row" style="margin:10px 0"><label class="btn s ghost" style="cursor:pointer">${ic('up', 16)} Or choose a CSV file<input type="file" id="csvf" accept=".csv,.txt,text/csv" hidden></label><button type="button" class="btn s ghost" data-act="tplcsv">${ic('down', 16)} Download empty sheet</button></div>
+    <div class="row" style="margin:10px 0"><label class="btn s ghost" style="cursor:pointer">${ic('up', 16)} Or choose an Excel or CSV file<input type="file" id="csvf" accept=".xlsx,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label><button type="button" class="btn s ghost" data-act="tplcsv">${ic('down', 16)} Download empty sheet</button></div>
     <button class="btn block" type="submit">Check and preview</button></form><div id="prev"></div>`,
-    after() { $('#csvf').addEventListener('change', async (e) => { const f = e.target.files[0]; if (f) $('[name=data]').value = await f.text(); }); },
+    after() { $('#csvf').addEventListener('change', async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      try {
+        if (/\.xls$/i.test(f.name)) throw new Error('This is an old Excel file (.xls). Open it in Excel, choose Save As, and pick Excel Workbook (.xlsx) or CSV.');
+        if (/\.xlsx$/i.test(f.name)) { const { xlsxToText } = await import('./xlsx-read.js'); $('[name=data]').value = await xlsxToText(f); toast('Excel file loaded. Check the preview below.'); }
+        else $('[name=data]').value = await f.text();
+      } catch (err) { toast(err.message || 'Could not read that file.', 'err'); }
+      e.target.value = '';
+    }); },
   };
 }, { need: 'admin' });
 acts.tplcsv = () => download('results-template.csv', '﻿Name,Class,Admission,Student number,Mathematics,English Language,Basic Science\r\nAda Obi,JSS 1,,,78,65,70\r\n');
