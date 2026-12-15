@@ -16,3 +16,4 @@
 - Home: https://diviro.com.ng/
 - Terms of Service: https://diviro.com.ng/terms.html
 - Privacy Policy: https://diviro.com.ng/privacy.html
+- Articles: https://diviro.com.ng/articles/
