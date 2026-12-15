@@ -1,0 +1,18 @@
+# DIVIRO
+
+> DIVIRO is a modern education platform for Nigerian schools: "Your School. Your Learning. One Platform." It connects schools, students and learning resources. Website and installable web app: https://diviro.com.ng/
+
+## What it does
+- Students find their school, read class notes and school library materials, see notices, and check exam results with school code, student number and PIN. Reading needs no account.
+- Showcase: student accounts let students share projects.
+- Teachers and administrators upload notes, post notices, publish results by class and term with positions, manage their team, and give the school a page with logo and website.
+- AI study tools (quizzes, summaries) are prepared from uploaded notes.
+- Works on phones and computers, and can be installed from the browser.
+
+## Plans
+- Secondary schools: N90,000 per year (N30,000 per term). Primary schools: N60,000 per year (N20,000 per term). Extra storage available.
+
+## Links
+- Home: https://diviro.com.ng/
+- Terms of Service: https://diviro.com.ng/terms.html
+- Privacy Policy: https://diviro.com.ng/privacy.html
