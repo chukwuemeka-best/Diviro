@@ -2,6 +2,7 @@
 import * as api from './api.js';
 import { addRoute, go, me, sel, setSel, isStaff, isAdmin, rerender, refreshSel } from './core.js';
 import { aiPanel, aiAfter } from './ai.js';
+import { openPdf } from './pdf-viewer.js';
 import { gallerySlideshow, hydrateLogos } from './store.js';
 import { schoolSettings } from './settings.js';
 import { unreadNotices } from './notifications.js';
@@ -72,7 +73,7 @@ async function openOffline(id) {
   const c = await caches.open(FILES); const r = await c.match(savedKey(id));
   if (!r) throw new Error('This file is not saved on this device.');
   const b = await r.blob(); const s = saved()[id] || {};
-  if (VIEWABLE.test(s.file_name || '')) window.open(URL.createObjectURL(b), '_blank'); else saveBlobAs(b, niceName(s));
+  if (/\.pdf$/i.test(s.file_name || '')) openPdf({ title: s.title || 'Material', getBytes: () => b.arrayBuffer(), onDownload: () => saveBlobAs(b, niceName(s)) }); else if (VIEWABLE.test(s.file_name || '')) window.open(URL.createObjectURL(b), '_blank'); else saveBlobAs(b, niceName(s));
 }
 
 // ----- notes -----
@@ -180,7 +181,15 @@ addRoute('/note/:id', async ({ params }) => {
     after() { window._note = n; if (!offlineOnly) aiAfter(n); },
   };
 });
-acts.opennote = async (el) => { const w = window.open('', '_blank'); try { const u = await api.fileUrl(el.dataset.path); if (w) w.location = u; else location.href = u; } catch (e) { if (w) w.close(); throw e; } };
+acts.opennote = async (el) => {
+  const n = window._note; const path = el.dataset.path; const isPdf = /\.pdf$/i.test((n && n.file_name) || path);
+  if (isPdf) {
+    const get = async () => { if (n && saved()[n.id]) { const c = await caches.open(FILES); const r = await c.match(savedKey(n.id)); if (r) return r.arrayBuffer(); } const r = await fetch(await api.fileUrl(path)); if (!r.ok) throw new Error('Could not open the file. Try again.'); return r.arrayBuffer(); };
+    await openPdf({ title: (n && n.title) || 'Material', getBytes: get, onDownload: () => acts.dlnote({ dataset: { path } }) });
+    return;
+  }
+  const w = window.open('', '_blank'); try { const u = await api.fileUrl(path); if (w) w.location = u; else location.href = u; } catch (e) { if (w) w.close(); throw e; }
+};
 acts.printnote = async (el) => {
   const w = window.open('', '_blank'); const isImg = /\.(png|jpe?g|webp|gif)$/i.test(el.dataset.name || el.dataset.path || '');
   try {
