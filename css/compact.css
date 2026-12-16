@@ -1,0 +1,43 @@
+/* Compact sizing. Normal is a little smaller than before, and Small / Large now scale the whole layout (not only the text). */
+@media(max-width:2199px){html{font-size:15px}}
+@supports (zoom:1){
+  html[data-ts="s"]{font-size:15px;zoom:.86}
+  html[data-ts="l"]{font-size:15px;zoom:1.12}
+  html[data-ts="xl"]{font-size:15px;zoom:1.25}
+}
+@supports not (zoom:1){
+  html[data-ts="s"]{font-size:13px}html[data-ts="l"]{font-size:17px}html[data-ts="xl"]{font-size:19px}
+}
+
+/* Bottom menu: slimmer, so it does not cover the page */
+.bottom{padding:5px 8px calc(5px + env(safe-area-inset-bottom,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));border-radius:24px}
+.bottom a{padding:5px 2px;gap:1px}
+.view{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+
+/* Library: less stacked above the list, compact material rows */
+.app:has(.lb-page) .main,.app:has(.hm-page) .main,.app:has(.fs-page) .main{padding-top:0}
+.lb-page{padding-bottom:12px}
+.lb-head{padding:11px 12px 13px;margin:2px 0 12px;grid-template-columns:50px minmax(0,1fr) 40px 40px 40px}
+.lb-head:not(:has(> .btn)){grid-template-columns:50px minmax(0,1fr) 40px 40px}
+.lb-head .school-badge{width:50px;height:50px;font-size:.95rem}
+.lb-search{margin-bottom:8px}
+.lb-search input{padding:11px 12px 11px 42px;font-size:.95rem;border-radius:14px}
+.lb-search .ic{left:13px;width:18px;height:18px}
+.lb-sel{margin-bottom:8px;gap:6px}
+.lb-sel select{padding:7px 6px;font-size:.8rem;border-radius:11px}
+.lb-chips{gap:6px;padding:0 2px 8px}
+.lb-chip{padding:6px 12px;font-size:.84rem;border-radius:11px}
+.lb-tabs{margin:0 0 8px}
+.lb-tab{padding:8px 6px;font-size:.88rem}
+.lb-sec{margin:4px 4px 8px}
+.lb-sec h2{font-size:1.1rem}
+.lb-list{gap:8px}
+.lb-row{grid-template-columns:40px minmax(0,1fr) auto;gap:10px;padding:10px;border-radius:16px}
+.lb-ft{width:40px;height:46px;font-size:.64rem}
+.lb-t{gap:2px}
+.lb-t b{font-size:.95rem;line-height:1.22;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lb-t small{font-size:.78rem;line-height:1.3}
+.lb-by{font-size:.74rem}
+.lb-btn{padding:7px 11px;font-size:.8rem;border-radius:10px}
+.lb-ic{width:28px;height:26px}
+.lb-books{margin-top:14px;padding:11px 12px}
