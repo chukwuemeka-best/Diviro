@@ -57,3 +57,10 @@ export async function openPdf(opts) {
   }
   return { close };
 }
+
+// Plain text of a PDF, read on the device (no AI, works offline). Empty string for scanned pages.
+export async function pdfText(data) {
+  const pdfjs = await load(); const doc = await pdfjs.getDocument({ data: new Uint8Array(data) }).promise; const out = [];
+  try { for (let i = 1; i <= Math.min(doc.numPages, 80); i++) { const t = await (await doc.getPage(i)).getTextContent(); out.push(t.items.map((x) => x.str + (x.hasEOL ? '\n' : '')).join(' ').replace(/[ \t]+/g, ' ').trim()); } } finally { try { doc.destroy(); } catch (_) { /* ignore */ } }
+  return out.join('\n\n').trim();
+}

@@ -2,6 +2,7 @@
 import * as api from './api.js';
 import { esc, ic, acts, $, $$, toast } from './ui.js';
 import { reqSheet } from './extras.js';
+import { pdfText } from './pdf-viewer.js';
 
 if (!document.getElementById('ai-css')) { const l = document.createElement('link'); l.id = 'ai-css'; l.rel = 'stylesheet'; l.href = 'css/ai.css'; document.head.appendChild(l); }
 export const AI_LANGS = [['Yoruba', 'yo-NG'], ['Igbo', 'ig-NG'], ['Hausa', 'ha-NG'], ['French', 'fr-FR'], ['English', 'en-NG']];
@@ -75,10 +76,23 @@ function readHome() {
   box().innerHTML = `<p class="muted small">The note is read to you in a voice on your device.</p><div class="row"><button class="btn" data-act="airead">${ic('spk', 18)} Read the note</button><button class="btn ghost" data-act="aistop">Stop</button></div><label class="fld" style="margin-top:10px">Speed<select class="in" data-ai-rate><option value="0.8">Slow</option><option value="1" selected>Normal</option><option value="1.25">Fast</option></select></label><div id="aireadout"></div>`;
   $('[data-ai-rate]').addEventListener('change', (e) => { S.rate = Number(e.target.value); });
 }
+// Text for reading aloud: taken from the file on this device when possible (works offline); the AI is only the fallback.
+async function localText(n) {
+  const name = n.file_name || n.file_path || ''; let buf = null;
+  try { if ('caches' in window) { const c = await caches.open('diviro-files'); const r = await c.match('/_saved/' + n.id); if (r) buf = await r.arrayBuffer(); } } catch (_) { /* ignore */ }
+  if (!buf) { const r = await fetch(await api.fileUrl(n.file_path)); if (!r.ok) throw new Error('download'); buf = await r.arrayBuffer(); }
+  if (/\.pdf$/i.test(name)) return pdfText(buf);
+  if (/\.(txt|md|csv)$/i.test(name)) return new TextDecoder().decode(buf);
+  return '';
+}
 acts.airead = async () => {
   const out = $('#aireadout'); out.innerHTML = loading('Getting the text…');
-  try { const r = await call('text'); out.innerHTML = `<div class="txt" style="margin-top:10px">${esc(r.content.text)}</div>`; speak(r.content.text, 'en-NG'); }
-  catch (e) { out.innerHTML = errBox(e.message); }
+  let text = '';
+  try { text = (await localText(S.note)).trim(); } catch (_) { /* fall back to AI */ }
+  if (text.length < 20) {
+    try { text = (await call('text')).content.text; } catch (e) { out.innerHTML = errBox(navigator.onLine === false ? 'You are offline. Save this note for offline use first, then Read aloud works without internet.' : e.message); return; }
+  }
+  out.innerHTML = `<div class="txt" style="margin-top:10px">${esc(text)}</div>`; speak(text, 'en-NG');
 };
 acts.aistop = () => stopSpeech();
 function stopSpeech() { try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (_) { /* ignore */ } S.speaking = false; }
