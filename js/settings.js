@@ -89,7 +89,17 @@ addRoute('/admin/settings', async () => {
   };
 }, { need: 'admin' });
 
-function showLogo(path) { const b = $('#logobox'); if (!b || !path) return; api.fileUrl(path).then((u) => { b.innerHTML = `<img src="${u}" alt="">`; }).catch(() => {}); }
+function showLogo(path) {
+  const b = $('#logobox'); if (!b || !path) return;
+  b.dataset.logoPath = path;
+  const put = (url) => {
+    if (!b.isConnected || b.dataset.logoPath !== path) return;
+    let img = b.querySelector('img');
+    if (!img) { img = document.createElement('img'); img.alt = ''; b.replaceChildren(img); }
+    img.src = url;
+  };
+  api.schoolLogoUrl(path, put).then(put).catch(() => {});
+}
 async function onLogo(e) {
   const inp = e.target; let file = inp.files[0]; if (!file) return;
   try {
