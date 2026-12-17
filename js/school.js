@@ -291,20 +291,38 @@ const list = () => {
   if (f === 'mine') return feed.posts.filter((p) => p.school_id === feed.mine);
   return feed.posts.filter((p) => p.type === f);
 };
+// One post per row, like a Facebook post: person on top, the content in full, big Like / Comment / Share buttons.
 export const postCard = (p) => {
-  const noImg = !p.image_path; const bd = badge(p); const pv = preview(p);
-  return `<article class="sc" data-act="postopen" data-id="${esc(p.id)}" tabindex="0">
-    ${noImg ? `<div class="sc-text" style="--h:${hue(p.type + p.id)}"><span>${esc(typeLabel(p.type))}${bd ? `<em class="sc-badge ${bd[0]}">${bd[1]}</em>` : ''}</span><div><b>${esc(p.title)}</b>${pv ? `<p>${esc(pv)}</p>` : ''}</div></div>` : `<div class="sc-media"><img class="pimg" data-path="${esc(p.image_path)}" alt="" loading="lazy">${bd ? `<em class="sc-badge ${bd[0]}">${bd[1]}</em>` : ''}</div>`}
-    <div class="sc-body">
-      ${noImg ? '' : `<h3>${esc(p.title)}</h3>`}
-      <div class="sc-by">${avaOf(p)}<b>${esc(who(p))}</b></div>
-      <div class="sc-meta"><span>${ic('heart', 14)} ${fmtCount(p.likes)}</span><span>${ic('message-circle', 14)} ${fmtCount(p.comments)}</span><span>${ic('eye', 14)} ${fmtCount(p.views)}</span>${noImg ? '' : `<span class="sc-type">${esc(typeLabel(p.type))}</span>`}</div>
-      ${p.school_name ? `<small class="sc-school">${esc(p.school_name)}</small>` : ''}
-    </div></article>`;
+  const bd = badge(p); const body = String(p.body || '').trim(); const hasImg = !!p.image_path; const statement = !hasImg && body.length > 0 && body.length <= 150;
+  const l = !!liked()[p.id];
+  const content = hasImg
+    ? `${p.title ? `<h3 class="fp-title">${esc(p.title)}</h3>` : ''}${body ? `<div class="fp-text" id="fpt-${esc(p.id)}">${esc(body)}</div>${body.length > 220 ? `<button class="fp-more" data-act="fpmore" data-id="${esc(p.id)}">See more</button>` : ''}` : ''}<div class="fp-img" data-act="postopen" data-id="${esc(p.id)}"><img class="pimg" data-path="${esc(p.image_path)}" alt="" loading="lazy"></div>`
+    : statement
+      ? `<div class="fp-bg" style="--h:${hue(p.type + p.id)}" data-act="postopen" data-id="${esc(p.id)}"><b>${esc(p.title)}</b><p>${esc(body)}</p></div>`
+      : `<h3 class="fp-title">${esc(p.title)}</h3>${body ? `<div class="fp-text" id="fpt-${esc(p.id)}">${esc(body)}</div>${body.length > 220 ? `<button class="fp-more" data-act="fpmore" data-id="${esc(p.id)}">See more</button>` : ''}` : ''}`;
+  return `<article class="fp" data-pid="${esc(p.id)}">
+    <header class="fp-h">${avaOf(p, 44)}<div class="grow"><b>${esc(who(p))}</b><small>${esc(ago(p.created_at))}${p.school_name ? ' · ' + esc(p.school_name) : ''}</small></div>${bd ? `<em class="sc-badge ${bd[0]}">${bd[1]}</em>` : ''}<span class="sc-type">${esc(typeLabel(p.type))}</span></header>
+    ${content}
+    <div class="fp-stats"><span>${ic('heart', 15)} <b id="fpl-${esc(p.id)}">${fmtCount(p.likes)}</b></span><button data-act="comments" data-id="${esc(p.id)}">${fmtCount(p.comments)} comment${p.comments === 1 ? '' : 's'}</button><span class="fp-v">${ic('eye', 15)} ${fmtCount(p.views)} view${p.views === 1 ? '' : 's'}</span></div>
+    <div class="fp-bar"><button class="fp-b${l ? ' on' : ''}" data-act="like" data-id="${esc(p.id)}">${ic('heart', 22)} <span>${l ? 'Liked' : 'Like'}</span></button><button class="fp-b" data-act="comments" data-id="${esc(p.id)}">${ic('message-circle', 22)} <span>Comment</span></button><button class="fp-b" data-act="postshare" data-id="${esc(p.id)}">${ic('share', 22)} <span>Share</span></button></div>
+  </article>`;
 };
+acts.fpmore = (el) => { const t = $('#fpt-' + el.dataset.id); if (!t) return; const open = t.classList.toggle('open'); el.textContent = open ? 'See less' : 'See more'; };
+// A post counts as seen when at least 60% of it is on the screen for a moment.
+let viewObs = null;
+function watchViews() {
+  if (!('IntersectionObserver' in window)) return; if (viewObs) viewObs.disconnect();
+  const seen = lsGet('viewed', {}); const timers = new Map();
+  viewObs = new IntersectionObserver((es) => es.forEach((en) => {
+    const id = en.target.dataset.pid;
+    if (en.isIntersecting && en.intersectionRatio >= 0.6) { if (seen[id] || timers.has(id)) return; timers.set(id, setTimeout(() => { seen[id] = 1; lsSet('viewed', seen); api.rpc('view_project', { p_project: id, p_device: deviceId() }).then((n) => { const p = feed.byId[id]; if (p) p.views = n; const v = en.target.querySelector('.fp-v'); if (v) v.innerHTML = `${ic('eye', 15)} ${fmtCount(n)} view${n === 1 ? '' : 's'}`; }).catch(() => {}); }, 900)); }
+    else if (timers.has(id)) { clearTimeout(timers.get(id)); timers.delete(id); }
+  }), { threshold: [0.6] });
+  $$('.fp').forEach((x) => viewObs.observe(x));
+}
 const feedHtml = () => {
   const r = list();
-  if (r.length) return `<div class="sc-grid">${r.map(postCard).join('')}</div>`;
+  if (r.length) return `<div class="fp-list">${r.map(postCard).join('')}</div>`;
   const first = !feed.posts.length;
   return `<div class="sc-empty"><span>${ic('star', 30)}</span><h3>${first ? 'The stage is yours' : 'Nothing here yet'}</h3><p>${first ? 'Be the first to share a poem, a story, a drawing or a project. Everyone on Diviro will see it, like it and cheer you on.' : 'Nothing in this group yet. Try another one, or share something yourself.'}</p>${feed.canShare ? `<button class="btn" data-act="newpost">${ic('plus', 18)} Share yours</button>` : ''}</div>`;
 };
@@ -353,14 +371,14 @@ addRoute('/showcase', async ({ query }) => {
       <div id="scfeed">${feedHtml()}</div>
       ${me.user && !canPublish ? '<p class="sc-note">Students of a school that allows Showcase can share here. Everyone can explore and like.</p>' : ''}
     </section>`,
-    after() { loadPostImages(); if (open) setTimeout(() => acts.postopen({ dataset: { id: open } }), 200); },
+    after() { loadPostImages(); watchViews(); if (open) setTimeout(() => acts.postopen({ dataset: { id: open } }), 200); },
   };
 });
 export async function loadPostImages() {
   for (const im of $$('img.pimg')) { api.fileUrl(im.dataset.path).then((u) => { im.src = u; }).catch(() => { im.remove(); }); }
   for (const a of $$('.sc-ava[data-ava]')) { const path = a.dataset.ava; a.removeAttribute('data-ava'); api.fileUrl(path).then((u) => { a.style.backgroundImage = 'url("' + u + '")'; a.classList.add('has'); a.textContent = ''; }).catch(() => {}); }
 }
-acts.sfilter = (el) => { feed.filter = el.dataset.k; $('#scchips').innerHTML = chipsHtml(); $('#scfeed').innerHTML = feedHtml(); loadPostImages(); };
+acts.sfilter = (el) => { feed.filter = el.dataset.k; $('#scchips').innerHTML = chipsHtml(); $('#scfeed').innerHTML = feedHtml(); loadPostImages(); watchViews(); };
 async function getPost(id) {
   if (feed.byId[id]) return feed.byId[id];
   const p = await api.from('projects').select('*').eq('id', id).eq('hidden', false).first().catch(() => null);
@@ -416,7 +434,9 @@ acts.like = async (el) => {
   const id = el.dataset.id; const l = liked(); if (l[id]) { toast('You already liked this'); return; }
   const n = await api.rpc('like_project', { p_project: id, p_device: deviceId() }); l[id] = 1; lsSet('liked', l);
   if (feed.byId[id]) feed.byId[id].likes = n;
-  el.className = 'btn s soft'; el.querySelector('span').textContent = fmtCount(n);
+  if (el.classList.contains('fp-b')) el.classList.add('on'); else el.className = 'btn s soft';
+  el.querySelector('span').textContent = el.classList.contains('fp-b') ? 'Liked' : fmtCount(n);
+  const c = $('#fpl-' + id); if (c) c.textContent = fmtCount(n);
 };
 acts.report = async (el) => {
   if (!(await confirmBox({ title: 'Report this post?', msg: 'This post will be sent for review.', ok: 'Report' }))) return;
