@@ -41,3 +41,7 @@
 .lb-btn{padding:7px 11px;font-size:.8rem;border-radius:10px}
 .lb-ic{width:28px;height:26px}
 .lb-books{margin-top:14px;padding:11px 12px}
+
+/* school logo with a picture: no frame, no box, no sunken shadow; the logo sits directly on the page */
+.school-badge:has(img),.student-school-logo:has(img),.school-logo:has(img),.fs-logo:has(img){background:none!important;background-image:none!important;border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important;overflow:visible}
+.school-badge:has(img) img,.student-school-logo:has(img) img,.school-logo:has(img) img,.fs-logo:has(img) img{object-fit:contain;border-radius:0}
