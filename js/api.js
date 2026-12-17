@@ -260,3 +260,57 @@ export async function fileUrl(path, download = false, filename = '') {
   urlCache.set(k, { url, exp: Date.now() + 50 * 60 * 1000 });
   return url;
 }
+
+// School logos are public school branding assets. Keep their image bytes on this
+// device so the badge can appear immediately on later app opens, without relying
+// on a short-lived signed URL. A new upload gets a new storage path and therefore
+// a separate cache entry.
+const SCHOOL_LOGO_CACHE = 'diviro-school-logos-v1';
+const SCHOOL_LOGO_MAX_AGE = 6 * 60 * 60 * 1000;
+const schoolLogoObjectUrls = new Map();
+
+function rememberSchoolLogoUrl(path, blob) {
+  const next = URL.createObjectURL(blob);
+  const previous = schoolLogoObjectUrls.get(path);
+  schoolLogoObjectUrls.set(path, next);
+  if (previous && previous !== next) setTimeout(() => URL.revokeObjectURL(previous), 30000);
+  return next;
+}
+
+async function downloadSchoolLogo(path, cache, key) {
+  const signedUrl = await fileUrl(path);
+  const response = await fetch(signedUrl, { cache: 'no-store' });
+  if (!response.ok) throw new Error('Could not load the school logo.');
+  const blob = await response.blob();
+  const headers = new Headers({ 'Content-Type': blob.type || 'image/png', 'X-Diviro-Cached-At': String(Date.now()) });
+  if (cache && key) await cache.put(key, new Response(blob, { status: 200, headers })).catch(() => {});
+  return rememberSchoolLogoUrl(path, blob);
+}
+
+export async function schoolLogoUrl(path, onRefresh) {
+  if (!path) throw new Error('No school logo was provided.');
+  if (!('caches' in window) || typeof URL.createObjectURL !== 'function') return fileUrl(path);
+
+  let cache, key, saved;
+  try {
+    cache = await caches.open(SCHOOL_LOGO_CACHE);
+    key = new Request(new URL('/__diviro-school-logo__/' + encodeURIComponent(path), location.origin).href);
+    saved = await cache.match(key);
+  } catch (_) {
+    return fileUrl(path);
+  }
+
+  if (saved) {
+    const blob = await saved.blob();
+    const cachedUrl = rememberSchoolLogoUrl(path, blob);
+    const savedAt = Number(saved.headers.get('X-Diviro-Cached-At')) || 0;
+    if (navigator.onLine && Date.now() - savedAt > SCHOOL_LOGO_MAX_AGE) {
+      downloadSchoolLogo(path, cache, key).then((freshUrl) => {
+        if (typeof onRefresh === 'function') onRefresh(freshUrl);
+      }).catch(() => {});
+    }
+    return cachedUrl;
+  }
+
+  return downloadSchoolLogo(path, cache, key);
+}
