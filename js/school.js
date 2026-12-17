@@ -250,7 +250,17 @@ const typeLabel = (t) => TYPE_LABEL[t] || t;
 const liked = () => lsGet('liked', {});
 const who = (p) => (p.author_username ? '@' + p.author_username : 'Diviro member');
 const hue = (str) => { let h = 0; for (const c of String(str || '')) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
-const avaOf = (p, size = 26) => `<span class="sc-ava" style="--h:${hue(p.author_username || p.author_id)};width:${size}px;height:${size}px">${esc(String(p.author_username || '?').slice(0, 1).toUpperCase())}</span>`;
+const avaOf = (p, size = 26) => `<span class="sc-ava"${p.author_avatar_path ? ` data-ava="${esc(p.author_avatar_path)}"` : ''} style="--h:${hue(p.author_username || p.author_id)};width:${size}px;height:${size}px">${esc(String(p.author_username || '?').slice(0, 1).toUpperCase())}</span>`;
+const ago7 = () => Date.now() - 7 * 864e5;
+const heat = (p) => (p.likes || 0) * 3 + (p.comments || 0) * 4 + (p.views || 0);
+const badge = (p) => {
+  const age = Date.now() - new Date(p.created_at).getTime();
+  if ((p.views || 0) >= 100) return ['hot', 'Hot'];
+  if ((p.likes || 0) >= 10) return ['pop', 'Popular'];
+  if (age < 864e5) return ['new', 'New'];
+  return null;
+};
+const preview = (p) => { const t = String(p.body || '').replace(/\s+/g, ' ').trim(); return t.length > 120 ? t.slice(0, 117).trimEnd() + '…' : t; };
 const feed = { posts: [], byId: {}, filter: 'foryou', mine: null, canDel: () => false };
 const feedSeed = () => { let v = lsGet('feedseed', 0); if (!v) { v = Math.floor(Math.random() * 1e9) + 1; lsSet('feedseed', v); } return v; };
 const rnd = (key) => { let h = feedSeed() ^ 0x9e3779b9; for (const c of String(key)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 1000) / 1000; };
@@ -277,21 +287,37 @@ const list = () => {
   const f = feed.filter;
   if (f === 'foryou') return rankFeed(feed.posts, feed.mine);
   if (f === 'latest') return feed.posts;
+  if (f === 'trending') return feed.posts.filter((p) => new Date(p.created_at).getTime() >= Date.now() - 14 * 864e5).sort((a, b) => heat(b) - heat(a));
+  if (f === 'mine') return feed.posts.filter((p) => p.school_id === feed.mine);
   return feed.posts.filter((p) => p.type === f);
 };
 export const postCard = (p) => {
-  const noImg = !p.image_path;
+  const noImg = !p.image_path; const bd = badge(p); const pv = preview(p);
   return `<article class="sc" data-act="postopen" data-id="${esc(p.id)}" tabindex="0">
-    ${noImg ? `<div class="sc-text" style="--h:${hue(p.id)}"><span>${esc(typeLabel(p.type))}</span><b>${esc(p.title)}</b></div>` : `<div class="sc-media"><img class="pimg" data-path="${esc(p.image_path)}" alt="" loading="lazy"></div>`}
+    ${noImg ? `<div class="sc-text" style="--h:${hue(p.type + p.id)}"><span>${esc(typeLabel(p.type))}${bd ? `<em class="sc-badge ${bd[0]}">${bd[1]}</em>` : ''}</span><div><b>${esc(p.title)}</b>${pv ? `<p>${esc(pv)}</p>` : ''}</div></div>` : `<div class="sc-media"><img class="pimg" data-path="${esc(p.image_path)}" alt="" loading="lazy">${bd ? `<em class="sc-badge ${bd[0]}">${bd[1]}</em>` : ''}</div>`}
     <div class="sc-body">
       ${noImg ? '' : `<h3>${esc(p.title)}</h3>`}
       <div class="sc-by">${avaOf(p)}<b>${esc(who(p))}</b></div>
-      <div class="sc-meta"><span>${ic('heart', 14)} ${fmtCount(p.likes)}</span><span>${ic('message-circle', 14)} ${fmtCount(p.comments)}</span>${noImg ? '' : `<span class="sc-type">${esc(typeLabel(p.type))}</span>`}</div>
+      <div class="sc-meta"><span>${ic('heart', 14)} ${fmtCount(p.likes)}</span><span>${ic('message-circle', 14)} ${fmtCount(p.comments)}</span><span>${ic('eye', 14)} ${fmtCount(p.views)}</span>${noImg ? '' : `<span class="sc-type">${esc(typeLabel(p.type))}</span>`}</div>
       ${p.school_name ? `<small class="sc-school">${esc(p.school_name)}</small>` : ''}
     </div></article>`;
 };
-const feedHtml = () => { const r = list(); return r.length ? `<div class="sc-grid">${r.map(postCard).join('')}</div>` : `<div class="sc-empty"><span>${ic('star', 30)}</span><h3>Nothing here yet</h3><p>Be the first to share something in this category.</p></div>`; };
-const chipsHtml = () => ['foryou', 'latest', ...TYPES].map((k) => `<button class="sc-chip ${feed.filter === k ? 'on' : ''}" data-act="sfilter" data-k="${k}">${k === 'foryou' ? 'For you' : k === 'latest' ? 'Latest' : esc(typeLabel(k))}</button>`).join('');
+const feedHtml = () => {
+  const r = list();
+  if (r.length) return `<div class="sc-grid">${r.map(postCard).join('')}</div>`;
+  const first = !feed.posts.length;
+  return `<div class="sc-empty"><span>${ic('star', 30)}</span><h3>${first ? 'The stage is yours' : 'Nothing here yet'}</h3><p>${first ? 'Be the first to share a poem, a story, a drawing or a project. Everyone on Diviro will see it, like it and cheer you on.' : 'Nothing in this group yet. Try another one, or share something yourself.'}</p>${feed.canShare ? `<button class="btn" data-act="newpost">${ic('plus', 18)} Share yours</button>` : ''}</div>`;
+};
+const chipsHtml = () => ['foryou', 'trending', 'latest', ...(feed.mine ? ['mine'] : []), ...TYPES].map((k) => `<button class="sc-chip ${feed.filter === k ? 'on' : ''}" data-act="sfilter" data-k="${k}">${k === 'foryou' ? 'For you' : k === 'trending' ? 'Trending' : k === 'latest' ? 'Latest' : k === 'mine' ? 'My school' : esc(typeLabel(k))}</button>`).join('');
+const heroStats = () => {
+  const creators = new Set(feed.posts.map((p) => p.author_id)).size; const likes = feed.posts.reduce((t, p) => t + (p.likes || 0), 0); const views = feed.posts.reduce((t, p) => t + (p.views || 0), 0);
+  return feed.posts.length ? `<div class="sc-stats"><div><b>${fmtCount(feed.posts.length)}</b><small>Creations</small></div><div><b>${fmtCount(creators)}</b><small>Creators</small></div><div><b>${fmtCount(likes)}</b><small>Likes</small></div><div><b>${fmtCount(views)}</b><small>Views</small></div></div>` : '';
+};
+const trendHtml = () => {
+  const top = feed.posts.filter((p) => new Date(p.created_at).getTime() >= Date.now() - 14 * 864e5).sort((a, b) => heat(b) - heat(a)).slice(0, 8);
+  if (top.length < 3) return '';
+  return `<section class="sc-trend"><h2>${ic('chart', 18)} Trending this week</h2><div class="sc-rail2">${top.map((p, i) => `<button class="sc-tr" data-act="postopen" data-id="${esc(p.id)}"><i class="sc-rank">${i + 1}</i><span class="sc-trt" style="--h:${hue(p.type + p.id)}">${esc(typeLabel(p.type))}</span><b>${esc(p.title)}</b><small>${esc(who(p))}</small><em>${ic('heart', 12)} ${fmtCount(p.likes)} · ${ic('eye', 12)} ${fmtCount(p.views)}</em></button>`).join('')}</div></section>`;
+};
 const storiesHtml = () => {
   const week = Date.now() - 7 * 864e5, by = {};
   feed.posts.forEach((p) => { if (new Date(p.created_at).getTime() >= week) { const b = by[p.author_id] || (by[p.author_id] = { p, n: 0 }); b.n += 1; if ((p.likes || 0) > (b.p.likes || 0)) b.p = p; } });
@@ -306,6 +332,7 @@ async function loadSchools(posts) {
 addRoute('/showcase', async ({ query }) => {
   const posts = await api.from('projects').select('*').eq('hidden', false).order('created_at', false).limit(120);
   await loadSchools(posts);
+  posts.forEach((p) => { p.views = p.views || 0; });
   feed.posts = posts; feed.byId = Object.fromEntries(posts.map((p) => [p.id, p])); feed.mine = me.profile?.school_id || null;
   feed.canDel = (p) => !!me.profile && (p.author_id === me.profile.id || (p.school_id === me.profile.school_id && isAdmin()));
   let canPublish = false;
@@ -313,12 +340,14 @@ addRoute('/showcase', async ({ query }) => {
     const own = await api.from('schools').select('id,status').eq('id', feed.mine).first().catch(() => null);
     if (own && own.status === 'active') canPublish = !!(await schoolSettings(own.id)).showcase_on;
   }
+  feed.canShare = canPublish;
   const open = query && query.p;
   return {
     title: 'Showcase', wide: true,
     html: `<section class="sc-page">
-      <header class="sc-head"><div><h1>Showcase</h1><p>Stories, drawings, ideas and projects from young people across Diviro.</p></div>
-        ${canPublish ? `<button class="btn" data-act="newpost">${ic('plus', 18)} Share</button>` : me.user ? '' : '<a class="btn" href="#/signin">Sign in to share</a>'}</header>
+      <header class="sc-hero"><div class="sc-head"><div><h1>Showcase</h1><p>Stories, poems, drawings, ideas and projects made by young people across Diviro. Share yours and get seen.</p></div>
+        ${canPublish ? `<button class="btn" data-act="newpost">${ic('plus', 18)} Share yours</button>` : me.user ? '' : '<a class="btn" href="#/signin">Sign in to share</a>'}</div>${heroStats()}</header>
+      ${trendHtml()}
       ${storiesHtml()}
       <div class="sc-chips" id="scchips">${chipsHtml()}</div>
       <div id="scfeed">${feedHtml()}</div>
@@ -327,7 +356,10 @@ addRoute('/showcase', async ({ query }) => {
     after() { loadPostImages(); if (open) setTimeout(() => acts.postopen({ dataset: { id: open } }), 200); },
   };
 });
-export async function loadPostImages() { for (const im of $$('img.pimg')) { api.fileUrl(im.dataset.path).then((u) => { im.src = u; }).catch(() => { im.remove(); }); } }
+export async function loadPostImages() {
+  for (const im of $$('img.pimg')) { api.fileUrl(im.dataset.path).then((u) => { im.src = u; }).catch(() => { im.remove(); }); }
+  for (const a of $$('.sc-ava[data-ava]')) { const path = a.dataset.ava; a.removeAttribute('data-ava'); api.fileUrl(path).then((u) => { a.style.backgroundImage = 'url("' + u + '")'; a.classList.add('has'); a.textContent = ''; }).catch(() => {}); }
+}
 acts.sfilter = (el) => { feed.filter = el.dataset.k; $('#scchips').innerHTML = chipsHtml(); $('#scfeed').innerHTML = feedHtml(); loadPostImages(); };
 async function getPost(id) {
   if (feed.byId[id]) return feed.byId[id];
@@ -347,17 +379,24 @@ acts.postopen = async (el) => {
     <div class="sd-actions">
       <button class="btn s ${likedNow ? 'soft' : 'ghost'}" data-act="like" data-id="${esc(p.id)}">${ic('heart', 16)} <span>${fmtCount(p.likes)}</span></button>
       <button class="btn s ghost" data-act="comments" data-id="${esc(p.id)}">${ic('message-circle', 16)} ${fmtCount(p.comments)}</button>
-      <button class="btn s ghost" data-act="postshare" data-id="${esc(p.id)}">${ic('share', 16)} Share</button>
+      <span class="sd-views">${ic('eye', 16)} <span id="sdviews">${fmtCount(p.views)}</span></span>
       <button class="btn s ghost" data-act="report" data-id="${esc(p.id)}">${ic('flag', 16)}</button>
       ${feed.canDel(p) ? `<button class="btn s ghost" data-act="delpost" data-id="${esc(p.id)}">${ic('trash', 16)}</button>` : ''}
-    </div></article>`);
+    </div>
+    ${me.profile && p.author_id === me.profile.id ? `<p class="sd-proud">${ic('star', 16)} ${p.views ? fmtCount(p.views) + (p.views === 1 ? ' person has' : ' people have') + ' seen your post.' : 'Your post is live. Share it so people can see it.'}</p>` : ''}
+    <div class="sd-share"><button class="btn wa" data-act="postwa" data-id="${esc(p.id)}">Share on WhatsApp</button><button class="btn ghost" data-act="postshare" data-id="${esc(p.id)}">${ic('share', 16)} More</button><button class="btn ghost" data-act="postcopy" data-id="${esc(p.id)}">${ic('link', 16)} Copy link</button></div></article>`);
   loadPostImages();
+  const seen = lsGet('viewed', {});
+  if (!seen[p.id]) { seen[p.id] = 1; lsSet('viewed', seen); api.rpc('view_project', { p_project: p.id, p_device: deviceId() }).then((n) => { p.views = n; const v = $('#sdviews'); if (v) v.textContent = fmtCount(n); }).catch(() => {}); }
 };
 acts.postshare = async (el) => {
   const p = feed.byId[el.dataset.id]; const url = location.origin + location.pathname + '#/showcase?p=' + el.dataset.id;
   try { if (navigator.share) { await navigator.share({ title: p ? p.title : 'Diviro Showcase', text: p ? p.title + ' on Diviro Showcase' : '', url }); return; } } catch (_) { return; }
   try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch (_) { toast(url); }
 };
+const postLink = (id) => location.origin + location.pathname + '#/showcase?p=' + id;
+acts.postwa = (el) => { const p = feed.byId[el.dataset.id]; const text = (p ? '“' + p.title + '” on Diviro Showcase. Have a look: ' : 'Have a look at this on Diviro Showcase: ') + postLink(el.dataset.id); window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank'); };
+acts.postcopy = async (el) => { const url = postLink(el.dataset.id); try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch (_) { toast(url); } };
 acts.comments = async (el) => {
   const projectId = el.dataset.id;
   if (!me.user) { sheet('<h3>Join the conversation</h3><p class="muted">Anyone can explore Showcase. Sign in or create a Diviro account to comment.</p><a class="btn block" href="#/signin">Sign in</a><a class="btn soft block" href="#/signup">Create account</a>'); return; }
