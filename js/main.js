@@ -27,8 +27,6 @@ import { startNotifications } from './notifications.js';
 import { toast, $, deviceId } from './ui.js';
 
 applyPrefs();
-// Quietly keep the PDF reader on this device (after the app is already open), so saved PDFs open without internet.
-setTimeout(() => { if (navigator.onLine !== false) import('./pdf-viewer.js').then((m) => m.warmPdf()).catch(() => {}); }, 6000);
 window.addEventListener('error', (e) => { console.error(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => { console.error(e.reason); });
 

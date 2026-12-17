@@ -1,9 +1,34 @@
 // Reads a PDF inside DIVIRO (no leaving the app). pdf.js is loaded only when someone opens a PDF.
-let lib = null;
+// The reader (pdf.js) is kept on the device in its own cache, so it works with no internet once downloaded.
+const CACHE = 'diviro-reader';
+const FILES = [['pdf', '../vendor/pdfjs/pdf.min.js', 512483], ['worker', '../vendor/pdfjs/pdf.worker.min.js', 1312452]];
+const TOTAL = FILES.reduce((t, f) => t + f[2], 0);
+const furl = (f) => new URL(f[1], import.meta.url).href;
+let lib = null, blobs = null;
+export async function readerReady() {
+  try { if (blobs) return true; const c = await caches.open(CACHE); for (const f of FILES) if (!(await c.match(furl(f)))) return false; return true; } catch (_) { return false; }
+}
+// Downloads the reader once, reporting progress (0..1).
+export async function downloadReader(onProgress) {
+  const c = await caches.open(CACHE); let done = 0;
+  for (const f of FILES) {
+    const r = await fetch(furl(f), { cache: 'no-cache' }); if (!r.ok || !r.body) throw new Error('Download failed (' + r.status + ')');
+    const rd = r.body.getReader(); const chunks = [];
+    for (;;) { const { done: end, value } = await rd.read(); if (end) break; chunks.push(value); done += value.length; if (onProgress) onProgress(Math.min(0.99, done / TOTAL)); }
+    const blob = new Blob(chunks, { type: 'text/javascript' });
+    if (blob.size < f[2] * 0.5) throw new Error('Download was cut short');
+    await c.put(furl(f), new Response(blob, { headers: { 'content-type': 'text/javascript' } }));
+  }
+  if (onProgress) onProgress(1);
+}
 async function load() {
   if (lib) return lib;
-  lib = await import('../vendor/pdfjs/pdf.min.js');
-  lib.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs/pdf.worker.min.js', import.meta.url).href;
+  if (!blobs) {
+    const c = await caches.open(CACHE); blobs = {};
+    for (const f of FILES) { const r = await c.match(furl(f)); if (!r) { blobs = null; throw new Error('The reader is not downloaded yet'); } blobs[f[0]] = URL.createObjectURL(await r.blob()); }
+  }
+  lib = await import(blobs.pdf);
+  lib.GlobalWorkerOptions.workerSrc = blobs.worker;
   return lib;
 }
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -49,13 +74,26 @@ export async function openPdf(opts) {
     for (const c of cvs) { if (c.offsetTop <= mid) n = Number(c.dataset.n); else break; } pg.textContent = n + ' / ' + cvs.length;
   }, { passive: true });
   let stage = 'start';
+  if (!(await readerReady())) {
+    if (dead) return;
+    body.innerHTML = `<div class="pv-dl"><h3>Download the reader</h3><p>To read files inside DIVIRO, your phone needs the reader once (about 1.8 MB). After that it works without internet, and nothing is sent to anyone.</p><button class="pv-go" id="pvgo">Download reader</button><div class="pv-prog" id="pvprog" hidden><i id="pvbar"></i></div><p class="pv-note" id="pvnote"></p></div>`;
+    await new Promise((res) => {
+      const go = el.querySelector('#pvgo'), prog = el.querySelector('#pvprog'), bar = el.querySelector('#pvbar'), note = el.querySelector('#pvnote');
+      go.onclick = async () => {
+        go.disabled = true; go.textContent = 'Downloading…'; prog.hidden = false; note.textContent = '';
+        try { await downloadReader((f) => { bar.style.width = Math.round(f * 100) + '%'; note.textContent = Math.round(f * 100) + '%'; }); res(); }
+        catch (e) { go.disabled = false; go.textContent = 'Try again'; prog.hidden = true; note.textContent = navigator.onLine === false ? 'No internet right now. Connect once to download the reader.' : 'It did not finish. Check your internet and try again.'; }
+      };
+    });
+    if (dead) return; body.innerHTML = '<p class="pv-msg">Opening…</p>';
+  }
   try {
     stage = 'viewer code'; const pdfjs = await load(); stage = 'file'; const data = await opts.getBytes(); if (dead) return;
     stage = 'reading';
     try { doc = await pdfjs.getDocument({ data: new Uint8Array(data.slice(0)) }).promise; }
     catch (e1) {
       // The background worker could not start on this device: read the PDF on the main page instead.
-      globalThis.pdfjsWorker = await import('../vendor/pdfjs/pdf.worker.min.js');
+      globalThis.pdfjsWorker = await import(blobs.worker);
       doc = await pdfjs.getDocument({ data: new Uint8Array(data.slice(0)), useWorkerFetch: false }).promise;
     }
     if (dead) return;
@@ -73,9 +111,3 @@ export async function pdfText(data) {
   return out.join('\n\n').trim();
 }
 
-// Downloads the viewer engine quietly in the background (the service worker keeps it), so a PDF opens fast and without internet later.
-let warmed = false;
-export function warmPdf() {
-  if (warmed) return; warmed = true;
-  setTimeout(() => { ['../vendor/pdfjs/pdf.min.js', '../vendor/pdfjs/pdf.worker.min.js'].forEach((u) => fetch(new URL(u, import.meta.url)).catch(() => { warmed = false; })); }, 300);
-}

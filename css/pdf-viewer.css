@@ -8,3 +8,8 @@
 .pv-c{display:block;margin:0 auto 10px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35);max-width:none}
 .pv-msg{color:#fff;margin:40px 16px}
 html.pv-open{overflow:hidden}
+.pv-dl{max-width:380px;margin:40px auto;padding:22px;border-radius:18px;background:#fff;color:#16132A;text-align:left}
+.pv-dl h3{margin:0 0 8px;color:#2a0f6b}.pv-dl p{margin:0 0 14px;line-height:1.5}
+.pv-go{width:100%;padding:14px;border:0;border-radius:12px;background:#4A2A86;color:#fff;font-size:1rem;font-weight:800;cursor:pointer}.pv-go:disabled{opacity:.7}
+.pv-prog{height:10px;border-radius:6px;background:#E7E3F1;margin-top:14px;overflow:hidden}.pv-prog i{display:block;height:100%;width:0;background:#4A2A86;transition:width .2s}
+.pv-note{margin:8px 0 0!important;font-size:.9rem;color:#5E5A73}
