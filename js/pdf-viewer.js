@@ -51,7 +51,14 @@ export async function openPdf(opts) {
   let stage = 'start';
   try {
     stage = 'viewer code'; const pdfjs = await load(); stage = 'file'; const data = await opts.getBytes(); if (dead) return;
-    stage = 'reading'; doc = await pdfjs.getDocument({ data: new Uint8Array(data) }).promise; if (dead) return;
+    stage = 'reading';
+    try { doc = await pdfjs.getDocument({ data: new Uint8Array(data.slice(0)) }).promise; }
+    catch (e1) {
+      // The background worker could not start on this device: read the PDF on the main page instead.
+      globalThis.pdfjsWorker = await import('../vendor/pdfjs/pdf.worker.min.js');
+      doc = await pdfjs.getDocument({ data: new Uint8Array(data.slice(0)), useWorkerFetch: false }).promise;
+    }
+    if (dead) return;
     stage = 'drawing'; await layout();
   } catch (e) {
     if (dead) return; console.error(e); body.innerHTML = `<p class="pv-msg">This file could not be shown here.${opts.onDownload ? ' Use the download button (top right) to save it.' : ''}</p><p class="pv-msg" style="font-size:.8rem;opacity:.7">Reason (${stage}): ${esc(String((e && e.message) || e).slice(0, 160))}</p>`;
