@@ -92,7 +92,7 @@ const libRow = (n, o = {}) => {
   const dl = !!saved()[n.id]; const b = !!bm()[n.id]; const e = ext(n.file_name || n.file_path); const size = n.file_bytes || n.bytes;
   const meta = [n.subject, n.class_level, size ? fmtBytes(size) : ''].filter(Boolean).map(esc).join(' • ');
   const by = n.author_name && n.created_at ? `<small class="lb-by">${esc(n.author_name)} • ${esc(fmtDateTime(n.created_at))}</small>` : '';
-  const main = dl ? `<button class="lb-btn done" data-act="opensaved" data-id="${esc(n.id)}">${ic('check', 16)} Open</button>` : n.file_path ? `<button class="lb-btn" data-act="libdl" data-id="${esc(n.id)}">Download</button>` : `<a class="lb-btn" href="#/note/${esc(n.id)}">Open</a>`;
+  const main = dl ? `<button class="lb-btn done" data-act="opensaved" data-id="${esc(n.id)}">${ic('check', 16)} Open</button>` : n.file_path ? `<button class="lb-btn" data-act="${/\.pdf$/i.test(n.file_name || n.file_path) ? 'libopen' : 'libdl'}" data-id="${esc(n.id)}">${/\.pdf$/i.test(n.file_name || n.file_path) ? 'Open' : 'Download'}</button>` : `<a class="lb-btn" href="#/note/${esc(n.id)}">Open</a>`;
   const extra = o.removable ? `<button class="lb-ic" data-act="unsave" data-id="${esc(n.id)}" aria-label="Remove from this device">${ic('trash', 16)}</button>` : o.mine ? `<button class="lb-ic" data-act="delnote" data-id="${esc(n.id)}" aria-label="Delete">${ic('trash', 16)}</button>` : '';
   return `<div class="lb-row"><span class="lb-ft ${ftype(e)}">${esc(e)}</span><a class="lb-t" href="#/note/${esc(n.id)}"><b>${esc(n.title)}</b><small>${meta}</small>${by}</a><div class="lb-act">${main}<div class="lb-mini"><button class="lb-ic${b ? ' on' : ''}" data-act="libbm" data-id="${esc(n.id)}" aria-label="${b ? 'Remove bookmark' : 'Bookmark'}" aria-pressed="${b}">${ic('bookmark', 16)}</button>${extra}</div></div></div>`;
 };
@@ -159,6 +159,7 @@ acts.libtab = (el) => { lib.tab = el.dataset.t; if (libDraw) libDraw(); };
 acts.libsub = (el) => { lib.sub = el.dataset.s || ''; if (libDraw) libDraw(); };
 acts.libbm = (el) => { const m = bm(); if (m[el.dataset.id]) delete m[el.dataset.id]; else m[el.dataset.id] = 1; lsSet('bm', m); if (libDraw) libDraw(); };
 acts.libdl = (el) => { const n = lib.byId[el.dataset.id]; if (!n || !n.file_path) return; window._note = n; acts.dlnote({ dataset: { path: n.file_path } }); };
+acts.libopen = (el) => { const n = lib.byId[el.dataset.id]; if (!n || !n.file_path) return; window._note = n; acts.opennote({ dataset: { path: n.file_path } }); };
 acts.delnote = async (el) => {
   if (!(await confirmBox({ title: 'Delete this material?', msg: 'Students will no longer see it.', ok: 'Delete', danger: true }))) return;
   await api.from('notes').del().eq('id', el.dataset.id); toast('Deleted'); rerender();
@@ -184,7 +185,7 @@ addRoute('/note/:id', async ({ params }) => {
 acts.opennote = async (el) => {
   const n = window._note; const path = el.dataset.path; const isPdf = /\.pdf$/i.test((n && n.file_name) || path);
   if (isPdf) {
-    const get = async () => { if (n && saved()[n.id]) { const c = await caches.open(FILES); const r = await c.match(savedKey(n.id)); if (r) return r.arrayBuffer(); } const r = await fetch(await api.fileUrl(path)); if (!r.ok) throw new Error('Could not open the file. Try again.'); return r.arrayBuffer(); };
+    const get = async () => { if (n && saved()[n.id]) { const c = await caches.open(FILES); const r = await c.match(savedKey(n.id)); if (r) return r.arrayBuffer(); } if (n && 'caches' in window) { try { return await (await saveOffline(n)).arrayBuffer(); } catch (_) { /* plain fetch below */ } } const r = await fetch(await api.fileUrl(path)); if (!r.ok) throw new Error('Could not open the file. Try again.'); return r.arrayBuffer(); };
     await openPdf({ title: (n && n.title) || 'Material', getBytes: get, onDownload: () => acts.dlnote({ dataset: { path } }) });
     return;
   }
