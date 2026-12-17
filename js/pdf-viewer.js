@@ -72,3 +72,10 @@ export async function pdfText(data) {
   try { for (let i = 1; i <= Math.min(doc.numPages, 80); i++) { const t = await (await doc.getPage(i)).getTextContent(); out.push(t.items.map((x) => x.str + (x.hasEOL ? '\n' : '')).join(' ').replace(/[ \t]+/g, ' ').trim()); } } finally { try { doc.destroy(); } catch (_) { /* ignore */ } }
   return out.join('\n\n').trim();
 }
+
+// Downloads the viewer engine quietly in the background (the service worker keeps it), so a PDF opens fast and without internet later.
+let warmed = false;
+export function warmPdf() {
+  if (warmed) return; warmed = true;
+  setTimeout(() => { ['../vendor/pdfjs/pdf.min.js', '../vendor/pdfjs/pdf.worker.min.js'].forEach((u) => fetch(new URL(u, import.meta.url)).catch(() => { warmed = false; })); }, 1500);
+}

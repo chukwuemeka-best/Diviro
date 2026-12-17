@@ -2,7 +2,7 @@
 import * as api from './api.js';
 import { addRoute, go, me, sel, setSel, isStaff, isAdmin, rerender, refreshSel } from './core.js';
 import { aiPanel, aiAfter } from './ai.js';
-import { openPdf } from './pdf-viewer.js';
+import { openPdf, warmPdf } from './pdf-viewer.js';
 import { gallerySlideshow, hydrateLogos } from './store.js';
 import { schoolSettings } from './settings.js';
 import { unreadNotices } from './notifications.js';
@@ -178,7 +178,7 @@ addRoute('/note/:id', async ({ params }) => {
     <p class="muted small">${n.author_name ? 'Uploaded by <b>' + esc(n.author_name) + '</b> · ' : ''}${n.created_at ? fmtDateTime(n.created_at) : ''}</p>
     <div class="row">${n.file_path ? `${VIEWABLE.test(n.file_name || n.file_path) ? `<button class="btn" data-act="opennote" data-id="${esc(n.id)}" data-path="${esc(n.file_path)}">${ic('eye', 18)} Open</button>` : ''}<button class="btn ${VIEWABLE.test(n.file_name || n.file_path) ? 'ghost' : ''}" data-act="dlnote" data-path="${esc(n.file_path)}">${ic('down', 18)} Download</button>${VIEWABLE.test(n.file_name || n.file_path) ? `<button class="btn ghost" data-act="printnote" data-path="${esc(n.file_path)}" data-name="${esc(n.file_name || '')}">${ic('file', 18)} Print</button>` : ''}` : ''}
     ${sv ? `<button class="btn ghost" data-act="opensaved" data-id="${esc(n.id)}">Open saved copy</button><button class="btn ghost" data-act="unsave" data-id="${esc(n.id)}">Remove from this device</button>` : n.file_path ? `<button class="btn soft" data-act="savenote" data-id="${esc(n.id)}">${ic('wifi', 18)} Save for offline</button>` : ''}</div></div>${offlineOnly ? '' : aiPanel(n)}`,
-    after() { window._note = n; if (!offlineOnly) aiAfter(n); },
+    after() { window._note = n; if (!offlineOnly) aiAfter(n); if (/\.pdf$/i.test(n.file_name || '')) warmPdf(); },
   };
 });
 acts.opennote = async (el) => {
