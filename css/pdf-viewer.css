@@ -13,3 +13,19 @@ html.pv-open{overflow:hidden}
 .pv-go{width:100%;padding:14px;border:0;border-radius:12px;background:#4A2A86;color:#fff;font-size:1rem;font-weight:800;cursor:pointer}.pv-go:disabled{opacity:.7}
 .pv-prog{height:10px;border-radius:6px;background:#E7E3F1;margin-top:14px;overflow:hidden}.pv-prog i{display:block;height:100%;width:0;background:#4A2A86;transition:width .2s}
 .pv-note{margin:8px 0 0!important;font-size:.9rem;color:#5E5A73}
+.pv-img{display:block;margin:0 auto;width:100%;max-width:none;height:auto;background:#fff;border-radius:6px}
+.pv-doc{max-width:720px;margin:0 auto;padding:18px;background:#fff;color:#16132A;border-radius:14px;text-align:left;line-height:1.65;font-size:1.02rem}
+.pv-doc h3{margin:18px 0 6px;color:#2a0f6b;font-size:1.05rem}.pv-doc p{margin:0 0 12px;word-wrap:break-word}.pv-hint{font-size:.82rem;color:#6B6785;background:#F3F0FB;padding:8px 10px;border-radius:8px}
+/* Download card */
+.dlc{text-align:center;padding:6px 4px 4px}
+.dlc-ic{width:68px;height:68px;margin:2px auto 10px;border-radius:20px;background:linear-gradient(145deg,#4A2A86,#7B52D6);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;letter-spacing:.5px;box-shadow:0 8px 22px rgba(74,42,134,.35);position:relative}
+.dlc-ic.ok{background:linear-gradient(145deg,#139A5B,#2EC27E);box-shadow:0 8px 22px rgba(19,154,91,.35);animation:dlpop .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes dlpop{0%{transform:scale(.6)}100%{transform:scale(1)}}
+.dlc b{display:block;margin:2px 0 2px;font-size:1.05rem}.dlc small{color:#6B6785}
+.dlc-bar{height:12px;border-radius:8px;background:#E7E3F1;margin:16px 4px 8px;overflow:hidden}
+.dlc-bar i{display:block;height:100%;width:3%;border-radius:8px;background:linear-gradient(90deg,#4A2A86,#7B52D6,#4A2A86);background-size:200% 100%;animation:dlshine 1.2s linear infinite;transition:width .25s}
+.dlc-bar.done i{animation:none;background:#139A5B}
+@keyframes dlshine{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.dlc-st{margin:0 0 14px;font-weight:700;color:#2a0f6b}.dlc-st.ok{color:#139A5B}.dlc-st.bad{color:#B3261E}
+.dlc-act{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+#sheet.ov{z-index:10000}

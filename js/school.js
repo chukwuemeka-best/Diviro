@@ -3,6 +3,7 @@ import * as api from './api.js';
 import { addRoute, go, me, sel, setSel, isStaff, isAdmin, rerender, refreshSel } from './core.js';
 import { aiPanel, aiAfter } from './ai.js';
 import { openPdf } from './pdf-viewer.js';
+import { openImage, openText } from './reader.js';
 import { gallerySlideshow, hydrateLogos } from './store.js';
 import { schoolSettings } from './settings.js';
 import { unreadNotices } from './notifications.js';
@@ -43,6 +44,8 @@ export function planBanner(s) {
 
 // ----- file names and what can open in the browser -----
 const VIEWABLE = /\.(pdf|png|jpe?g|webp|gif|txt)$/i;
+// Files DIVIRO can show inside the app (Open never downloads anything).
+const OPENABLE = /\.(pdf|png|jpe?g|webp|gif|txt|md|docx|pptx)$/i;
 const extOf = (n) => { const m = /\.([A-Za-z0-9]{1,5})$/.exec(String(n || '')); return m ? m[1].toLowerCase() : ''; };
 // A readable default name for a downloaded note: "Title - Subject - Class.ext"
 export const niceName = (n) => {
@@ -57,25 +60,36 @@ const FILES = 'diviro-files';
 const saved = () => lsGet('saved', {});
 const savedKey = (id) => '/_saved/' + id;
 // Keeps a copy of the note on this device (it then lives in "My notes" and opens without internet). Returns the file.
-async function saveOffline(n) {
+async function saveOffline(n, onProgress) {
   if (!('caches' in window)) throw new Error('This browser cannot save files for offline use.');
   const url = await api.fileUrl(n.file_path);
   const r = await fetch(url);
   if (!r.ok) throw new Error('Could not download the file. Try again.');
-  const blob = await r.clone().blob();
+  const total = Number(r.headers.get('content-length')) || Number(n.file_bytes) || 0; let blob;
+  if (r.body && onProgress) {
+    const rd = r.body.getReader(); const parts = []; let got = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onProgress(got, total); }
+    blob = new Blob(parts, { type: r.headers.get('content-type') || 'application/octet-stream' });
+  } else blob = await r.blob();
   const c = await caches.open(FILES);
-  await c.put(savedKey(n.id), r);
-  const s = saved(); s[n.id] = { id: n.id, title: n.title, file_name: n.file_name, subject: n.subject, class_level: n.class_level, term: n.term, session: n.session, bytes: blob.size, at: Date.now(), school: sel ? sel.name : '' }; lsSet('saved', s);
+  await c.put(savedKey(n.id), new Response(blob, { headers: { 'content-type': blob.type || 'application/octet-stream' } }));
+  const sv = saved(); sv[n.id] = { id: n.id, title: n.title, file_name: n.file_name, subject: n.subject, class_level: n.class_level, term: n.term, session: n.session, bytes: blob.size, at: Date.now(), school: sel ? sel.name : '' }; lsSet('saved', sv);
   return blob;
 }
 async function removeOffline(id) { try { const c = await caches.open(FILES); await c.delete(savedKey(id)); } catch (_) { /* ignore */ } const s = saved(); delete s[id]; lsSet('saved', s); }
 async function openOffline(id) {
   const c = await caches.open(FILES); const r = await c.match(savedKey(id));
-  if (!r) { const s0 = saved()[id]; await removeOffline(id); throw new Error('This file was cleared from this device. Open it from the note page to get it again.' + (s0 ? '' : '')); }
-  const b = await r.blob(); const s = saved()[id] || {};
-  if (/\.pdf$/i.test(s.file_name || '')) openPdf({ title: s.title || 'Material', getBytes: () => b.arrayBuffer(), onDownload: () => saveBlobAs(b, niceName(s)) }); else if (VIEWABLE.test(s.file_name || '')) window.open(URL.createObjectURL(b), '_blank'); else saveBlobAs(b, niceName(s));
+  if (!r) { await removeOffline(id); throw new Error('This file was cleared from this device. Open it from the note page to get it again.'); }
+  const s0 = saved()[id] || {}; const nn = { ...s0, id, file_path: s0.file_path || 'saved', file_bytes: s0.bytes }; window._note = nn; await openBlob(nn, await r.blob());
 }
-
+// Shows a file inside the app, by type. Never downloads anything.
+async function openBlob(n, blob) {
+  const name = n.file_name || n.file_path || ''; const e = extOf(name); const dl = () => acts.dlnote({ dataset: { path: n.file_path || '' } });
+  if (e === 'pdf') return openPdf({ title: n.title || 'Material', getBytes: () => blob.arrayBuffer(), onDownload: dl });
+  if (/^(png|jpe?g|webp|gif)$/.test(e)) return openImage(blob, n.title || 'Picture', dl);
+  if (/^(txt|md|docx|pptx)$/.test(e)) return openText(() => blob.arrayBuffer(), name, n.title || 'Material', dl);
+  throw new Error('This file type cannot be shown inside the app. Use Download.');
+}
 // ----- notes -----
 const noteRow = (n, o = {}) => {
   const sv = !!saved()[n.id];
@@ -92,7 +106,7 @@ const libRow = (n, o = {}) => {
   const dl = !!saved()[n.id]; const b = !!bm()[n.id]; const e = ext(n.file_name || n.file_path); const size = n.file_bytes || n.bytes;
   const meta = [n.subject, n.class_level, size ? fmtBytes(size) : ''].filter(Boolean).map(esc).join(' • ');
   const by = n.author_name && n.created_at ? `<small class="lb-by">${esc(n.author_name)} • ${esc(fmtDateTime(n.created_at))}</small>` : '';
-  const main = dl ? `<button class="lb-btn done" data-act="opensaved" data-id="${esc(n.id)}">${ic('check', 16)} Open</button>` : n.file_path ? `<button class="lb-btn" data-act="${/\.pdf$/i.test(n.file_name || n.file_path) ? 'libopen' : 'libdl'}" data-id="${esc(n.id)}">${/\.pdf$/i.test(n.file_name || n.file_path) ? 'Open' : 'Download'}</button>` : `<a class="lb-btn" href="#/note/${esc(n.id)}">Open</a>`;
+  const main = dl ? `<button class="lb-btn done" data-act="opensaved" data-id="${esc(n.id)}">${ic('check', 16)} Open</button>` : n.file_path ? `<button class="lb-btn" data-act="${OPENABLE.test(n.file_name || n.file_path) ? 'libopen' : 'libdl'}" data-id="${esc(n.id)}">${OPENABLE.test(n.file_name || n.file_path) ? 'Open' : 'Download'}</button>` : `<a class="lb-btn" href="#/note/${esc(n.id)}">Open</a>`;
   const extra = o.removable ? `<button class="lb-ic" data-act="unsave" data-id="${esc(n.id)}" aria-label="Remove from this device">${ic('trash', 16)}</button>` : o.mine ? `<button class="lb-ic" data-act="delnote" data-id="${esc(n.id)}" aria-label="Delete">${ic('trash', 16)}</button>` : '';
   return `<div class="lb-row"><span class="lb-ft ${ftype(e)}">${esc(e)}</span><a class="lb-t" href="#/note/${esc(n.id)}"><b>${esc(n.title)}</b><small>${meta}</small>${by}</a><div class="lb-act">${main}<div class="lb-mini"><button class="lb-ic${b ? ' on' : ''}" data-act="libbm" data-id="${esc(n.id)}" aria-label="${b ? 'Remove bookmark' : 'Bookmark'}" aria-pressed="${b}">${ic('bookmark', 16)}</button>${extra}</div></div></div>`;
 };
@@ -177,19 +191,17 @@ addRoute('/note/:id', async ({ params }) => {
     ${n.description ? `<p style="margin-top:12px">${esc(n.description)}</p>` : ''}
     <div class="stats s3" style="margin-top:12px"><div class="stat"><b style="font-size:1rem">${esc(n.term || '-')}</b><small>Term</small></div><div class="stat"><b style="font-size:1rem">${esc(n.session || '-')}</b><small>Session</small></div><div class="stat"><b style="font-size:1rem">${n.file_bytes ? fmtBytes(n.file_bytes) : '-'}</b><small>Size</small></div></div>
     <p class="muted small">${n.author_name ? 'Uploaded by <b>' + esc(n.author_name) + '</b> · ' : ''}${n.created_at ? fmtDateTime(n.created_at) : ''}</p>
-    <div class="row">${n.file_path ? `${VIEWABLE.test(n.file_name || n.file_path) ? `<button class="btn" data-act="opennote" data-id="${esc(n.id)}" data-path="${esc(n.file_path)}">${ic('eye', 18)} Open</button>` : ''}<button class="btn ${VIEWABLE.test(n.file_name || n.file_path) ? 'ghost' : ''}" data-act="dlnote" data-path="${esc(n.file_path)}">${ic('down', 18)} Download</button>${VIEWABLE.test(n.file_name || n.file_path) ? `<button class="btn ghost" data-act="printnote" data-path="${esc(n.file_path)}" data-name="${esc(n.file_name || '')}">${ic('file', 18)} Print</button>` : ''}` : ''}
-    ${sv ? `<button class="btn ghost" data-act="opensaved" data-id="${esc(n.id)}">Open saved copy</button><button class="btn ghost" data-act="unsave" data-id="${esc(n.id)}">Remove from this device</button>` : n.file_path ? `<button class="btn soft" data-act="savenote" data-id="${esc(n.id)}">${ic('wifi', 18)} Save for offline</button>` : ''}</div></div>${offlineOnly ? '' : aiPanel(n)}`,
+    <div class="row">${sv ? `<button class="btn" data-act="opensaved" data-id="${esc(n.id)}">${ic('eye', 18)} Open</button><button class="btn ghost" data-act="dlnote" data-path="${esc(n.file_path || '')}">${ic('check', 18)} Downloaded</button><button class="btn ghost" data-act="unsave" data-id="${esc(n.id)}">Remove from this phone</button>` : n.file_path ? `${OPENABLE.test(n.file_name || n.file_path) ? `<button class="btn" data-act="opennote" data-id="${esc(n.id)}" data-path="${esc(n.file_path)}">${ic('eye', 18)} Open</button>` : ''}<button class="btn ${OPENABLE.test(n.file_name || n.file_path) ? 'ghost' : ''}" data-act="dlnote" data-path="${esc(n.file_path)}">${ic('down', 18)} Download</button>${VIEWABLE.test(n.file_name || n.file_path) ? `<button class="btn ghost" data-act="printnote" data-path="${esc(n.file_path)}" data-name="${esc(n.file_name || '')}">${ic('file', 18)} Print</button>` : ''}` : ''}</div></div>${offlineOnly ? '' : aiPanel(n)}`,
     after() { window._note = n; if (!offlineOnly) aiAfter(n); },
   };
 });
 acts.opennote = async (el) => {
-  const n = window._note; const path = el.dataset.path; const isPdf = /\.pdf$/i.test((n && n.file_name) || path);
-  if (isPdf) {
-    const get = async () => { if (n && saved()[n.id]) { const c = await caches.open(FILES); const r = await c.match(savedKey(n.id)); if (r) return r.arrayBuffer(); } if (n && 'caches' in window) { try { return await (await saveOffline(n)).arrayBuffer(); } catch (_) { /* plain fetch below */ } } const r = await fetch(await api.fileUrl(path)); if (!r.ok) throw new Error('Could not open the file. Try again.'); return r.arrayBuffer(); };
-    await openPdf({ title: (n && n.title) || 'Material', getBytes: get, onDownload: () => acts.dlnote({ dataset: { path } }) });
-    return;
-  }
-  const w = window.open('', '_blank'); try { const u = await api.fileUrl(path); if (w) w.location = u; else location.href = u; } catch (e) { if (w) w.close(); throw e; }
+  const n = window._note; const path = el.dataset.path; if (!n || n.file_path !== path) return;
+  if (saved()[n.id]) return openOffline(n.id); // already on this phone: no internet needed
+  const e = extOf(n.file_name || path);
+  const getBlob = async () => { const r = await fetch(await api.fileUrl(path)); if (!r.ok) throw new Error('Could not open the file. Try again.'); return r.blob(); };
+  if (e === 'pdf') return openPdf({ title: n.title || 'Material', getBytes: async () => (await getBlob()).arrayBuffer(), onDownload: () => acts.dlnote({ dataset: { path } }) });
+  toast('Opening…'); return openBlob(n, await getBlob());
 };
 acts.printnote = async (el) => {
   const w = window.open('', '_blank'); const isImg = /\.(png|jpe?g|webp|gif)$/i.test(el.dataset.name || el.dataset.path || '');
@@ -200,22 +212,32 @@ acts.printnote = async (el) => {
     else location.href = u;
   } catch (e) { if (w) w.close(); throw e; }
 };
-acts.dlnote = (el) => {
-  const n = window._note || {}; const path = el.dataset.path;
-  sheet(`<h3>Download</h3><p class="muted small">Choose the file name you want. The file is saved only when you press Download.</p><form data-form="dlnote"><input type="hidden" name="path" value="${esc(path)}"><label class="fld">File name<input class="in" name="fname" required maxlength="140" value="${esc(niceName({ ...n, file_path: path }))}" autocomplete="off"></label><button class="btn block" type="submit">${ic('down', 18)} Download</button></form>`);
-};
-forms.dlnote = async (_f, d) => {
-  let name = d.fname.trim().replace(/[\\/:*?"<>|]+/g, ' ');
-  const e = extOf(d.path); if (e && extOf(name) !== e) name += '.' + e;
-  const n = window._note;
-  closeSheet();
+// Download card: keeps the file on this phone (opens without internet) and shows progress inside the app.
+acts.dlnote = async (el) => {
+  const n = window._note; if (!n || !n.file_path) return;
+  const e = ext(n.file_name || n.file_path); const size = n.file_bytes ? fmtBytes(n.file_bytes) : '';
+  const act = (html) => { const o = $('#dlact'); if (o) o.innerHTML = html; };
+  const done = (blob) => {
+    const ic0 = $('#dlic'), bar = $('#dlbar'), st = $('#dlst'); if (!ic0) return;
+    ic0.classList.add('ok'); ic0.innerHTML = '✓'; bar.classList.add('done'); bar.firstElementChild.style.width = '100%'; st.className = 'dlc-st ok'; st.textContent = 'Downloaded. It opens without internet.';
+    act(`${OPENABLE.test(n.file_name || n.file_path) ? '<button class="btn block" data-act="dlopen">Open now</button>' : ''}<button class="btn ghost block" data-act="dlfiles">Also save a copy in my phone’s Files</button><button class="btn ghost block" data-act="closesheet">Done</button>`);
+    dlBlob = blob;
+  };
+  let dlBlob = null; window._dlDone = () => dlBlob;
+  sheet(`<div class="dlc"><div class="dlc-ic" id="dlic">${esc(e)}</div><b>${esc(n.title)}</b><small>${esc([n.subject, n.class_level, size].filter(Boolean).join(' • '))}</small><div class="dlc-bar" id="dlbar"><i></i></div><p class="dlc-st" id="dlst">Getting ready…</p><div class="dlc-act" id="dlact"></div></div>`, { onClose: () => { if (dlBlob) rerender(); } });
   try {
-    if (!n || n.file_path !== d.path) throw new Error('plain');
-    const blob = saved()[n.id] ? await (async () => { const c = await caches.open(FILES); const r = await c.match(savedKey(n.id)); return r ? r.blob() : saveOffline(n); })() : await saveOffline(n);
-    saveBlobAs(blob, name); toast('Downloaded. It also opens offline from your Library.'); rerender();
-  } catch (_) { location.href = await api.fileUrl(d.path, true, name); }
+    if (saved()[n.id]) { const c = await caches.open(FILES); const r = await c.match(savedKey(n.id)); if (r) { done(await r.blob()); return; } }
+    const blob = await saveOffline(n, (got, total) => { const bar = $('#dlbar'), st = $('#dlst'); if (!bar) return; const pct = total ? Math.min(99, Math.round(got * 100 / total)) : 0; bar.firstElementChild.style.width = Math.max(4, pct) + '%'; st.textContent = total ? 'Downloading… ' + pct + '%' : 'Downloading…'; });
+    done(blob);
+  } catch (err) {
+    console.error('download card', err);
+    const st = $('#dlst'); if (st) { st.className = 'dlc-st bad'; st.textContent = navigator.onLine === false ? 'No internet. Connect and try again.' : 'It did not finish. Check your internet and try again.'; act('<button class="btn block" data-act="dlnote">Try again</button>'); }
+  }
 };
-acts.savenote = async (el) => { const n = window._note; if (!n || n.id !== el.dataset.id) return; toast('Saving…'); await saveOffline(n); toast('Saved on this phone. It opens without internet.'); rerender(); };
+acts.dlopen = async () => { closeSheet(); const n = window._note; if (n) await openOffline(n.id); };
+acts.dlfiles = () => { const b = window._dlDone && window._dlDone(); const n = window._note; if (b && n) { saveBlobAs(b, niceName(n)); toast('Saved in your phone’s Files'); } };
+acts.closesheet = () => closeSheet();
+acts.savenote = async (el) => { acts.dlnote(el); };
 acts.unsave = async (el) => { await removeOffline(el.dataset.id); toast('Removed from this phone'); rerender(); };
 acts.opensaved = async (el) => { await openOffline(el.dataset.id); };
 
