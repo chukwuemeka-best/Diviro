@@ -90,7 +90,7 @@
     if (b) b.onclick = function () { try { navigator.clipboard.writeText(location.href.split('#')[0]).then(function () { b.textContent = 'Copied. Paste it in Chrome.'; }); } catch (e) { b.textContent = location.href.split('#')[0]; } };
   }
   window.addEventListener('error', function (e) { if (!window.__diviroBooted && e && /SyntaxError|Unexpected|import|module|export/i.test(String(e.message))) show(); });
-  setTimeout(show, 9000);
+  setTimeout(show, 30000);
 })();
 </script>
 <script type="module" src="js/main.js"></script>
