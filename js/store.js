@@ -219,13 +219,30 @@ export async function nextYearCard(school, usage) {
   } catch (_) { return ''; }
 }
 
-// School logos: draw the logo inside any element marked data-logo="<path>" (falls back to the letters already there).
-const logoUrls = new Map();
+// School logos: show a locally cached image immediately, then refresh old cache entries quietly.
 export function hydrateLogos(root = document) {
   root.querySelectorAll('[data-logo]').forEach((el) => {
-    const path = el.dataset.logo; if (!path || el.dataset.done) return; el.dataset.done = '1';
-    const put = (u) => { el.innerHTML = `<img src="${u}" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:0">`; };
-    if (logoUrls.has(path)) return put(logoUrls.get(path));
-    api.fileUrl(path).then((u) => { logoUrls.set(path, u); if (el.isConnected) put(u); }).catch(() => {});
+    const path = el.dataset.logo;
+    if (!path || el.dataset.logoDone === path || el.dataset.logoLoading === path) return;
+    el.dataset.logoLoading = path;
+    const put = (url) => {
+      if (!el.isConnected || el.dataset.logo !== path) return;
+      let img = el.querySelector('img');
+      if (!img) {
+        img = document.createElement('img');
+        img.alt = '';
+        img.style.cssText = 'width:100%;height:100%;object-fit:contain;border-radius:0';
+        el.replaceChildren(img);
+      }
+      img.src = url;
+    };
+    api.schoolLogoUrl(path, put).then((url) => {
+      put(url);
+      el.dataset.logoDone = path;
+      if (el.dataset.logoLoading === path) delete el.dataset.logoLoading;
+    }).catch(() => {
+      // Keep the school initials visible and allow a later render to retry.
+      if (el.dataset.logoLoading === path) delete el.dataset.logoLoading;
+    });
   });
 }
