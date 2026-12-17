@@ -66,10 +66,12 @@ async function saveOffline(n) {
   const c = await caches.open(FILES);
   await c.put(savedKey(n.id), r);
   const s = saved(); s[n.id] = { id: n.id, title: n.title, file_name: n.file_name, subject: n.subject, class_level: n.class_level, term: n.term, session: n.session, bytes: blob.size, at: Date.now(), school: sel ? sel.name : '' }; lsSet('saved', s);
+  if (/\.pdf$/i.test(n.file_name || '')) warmPdf();
   return blob;
 }
 async function removeOffline(id) { try { const c = await caches.open(FILES); await c.delete(savedKey(id)); } catch (_) { /* ignore */ } const s = saved(); delete s[id]; lsSet('saved', s); }
 async function openOffline(id) {
+  warmPdf();
   const c = await caches.open(FILES); const r = await c.match(savedKey(id));
   if (!r) { const s0 = saved()[id]; await removeOffline(id); throw new Error('This file was cleared from this device. Open it from the note page to get it again.' + (s0 ? '' : '')); }
   const b = await r.blob(); const s = saved()[id] || {};

@@ -77,5 +77,5 @@ export async function pdfText(data) {
 let warmed = false;
 export function warmPdf() {
   if (warmed) return; warmed = true;
-  setTimeout(() => { ['../vendor/pdfjs/pdf.min.js', '../vendor/pdfjs/pdf.worker.min.js'].forEach((u) => fetch(new URL(u, import.meta.url)).catch(() => { warmed = false; })); }, 1500);
+  setTimeout(() => { ['../vendor/pdfjs/pdf.min.js', '../vendor/pdfjs/pdf.worker.min.js'].forEach((u) => fetch(new URL(u, import.meta.url)).catch(() => { warmed = false; })); }, 300);
 }
