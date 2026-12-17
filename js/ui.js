@@ -2,6 +2,8 @@
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+// Short counts like Facebook/TikTok: 950, 1.2K, 12K, 4.3M
+export const fmtCount = (n) => { n = Math.max(0, Number(n) || 0); const f = (v, u) => { const t = v >= 100 ? Math.floor(v) : Math.floor(v * 10) / 10; return String(t).replace(/\.0$/, '') + u; }; return n < 1000 ? String(n) : n < 1e6 ? (n < 1e5 ? f(n / 1e3, 'K') : Math.floor(n / 1e3) + 'K') : n < 1e9 ? (n < 1e8 ? f(n / 1e6, 'M') : Math.floor(n / 1e6) + 'M') : f(n / 1e9, 'B'); };
 export const fmtBytes = (b) => { b = Number(b) || 0; return b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(0) + ' KB' : b < 1073741824 ? (b / 1048576).toFixed(1) + ' MB' : (b / 1073741824).toFixed(2) + ' GB'; };
 export const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 export const fmtDateTime = (d) => (d ? new Date(d).toLocaleString('en-NG', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');

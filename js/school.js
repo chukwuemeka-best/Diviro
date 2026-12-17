@@ -8,7 +8,7 @@ import { gallerySlideshow, hydrateLogos } from './store.js';
 import { schoolSettings } from './settings.js';
 import { unreadNotices } from './notifications.js';
 import { siteInfo } from './school-website.js';
-import { shortName, esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtBytes, fmtDate, fmtDateTime, ago, daysLeft, vbadge, badgeHue, myAvatar, lsGet, lsSet, deviceId, debounce, $, $$, initials, logoMark } from './ui.js';
+import { fmtCount, shortName, esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtBytes, fmtDate, fmtDateTime, ago, daysLeft, vbadge, badgeHue, myAvatar, lsGet, lsSet, deviceId, debounce, $, $$, initials, logoMark } from './ui.js';
 
 export const TERMS = ['First term', 'Second term', 'Third term'];
 export const currentSession = () => { const d = new Date(), y = d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1; return `${y}/${y + 1}`; };
@@ -286,7 +286,7 @@ export const postCard = (p) => {
     <div class="sc-body">
       ${noImg ? '' : `<h3>${esc(p.title)}</h3>`}
       <div class="sc-by">${avaOf(p)}<b>${esc(who(p))}</b></div>
-      <div class="sc-meta"><span>${ic('heart', 14)} ${p.likes || 0}</span><span>${ic('message-circle', 14)} ${p.comments || 0}</span>${noImg ? '' : `<span class="sc-type">${esc(typeLabel(p.type))}</span>`}</div>
+      <div class="sc-meta"><span>${ic('heart', 14)} ${fmtCount(p.likes)}</span><span>${ic('message-circle', 14)} ${fmtCount(p.comments)}</span>${noImg ? '' : `<span class="sc-type">${esc(typeLabel(p.type))}</span>`}</div>
       ${p.school_name ? `<small class="sc-school">${esc(p.school_name)}</small>` : ''}
     </div></article>`;
 };
@@ -345,8 +345,8 @@ acts.postopen = async (el) => {
     ${p.body ? `<p class="sd-body">${esc(p.body)}</p>` : ''}
     ${p.school_name ? `<small class="sc-school">${esc(p.school_name)}</small>` : ''}
     <div class="sd-actions">
-      <button class="btn s ${likedNow ? 'soft' : 'ghost'}" data-act="like" data-id="${esc(p.id)}">${ic('heart', 16)} <span>${p.likes || 0}</span></button>
-      <button class="btn s ghost" data-act="comments" data-id="${esc(p.id)}">${ic('message-circle', 16)} ${p.comments || 0}</button>
+      <button class="btn s ${likedNow ? 'soft' : 'ghost'}" data-act="like" data-id="${esc(p.id)}">${ic('heart', 16)} <span>${fmtCount(p.likes)}</span></button>
+      <button class="btn s ghost" data-act="comments" data-id="${esc(p.id)}">${ic('message-circle', 16)} ${fmtCount(p.comments)}</button>
       <button class="btn s ghost" data-act="postshare" data-id="${esc(p.id)}">${ic('share', 16)} Share</button>
       <button class="btn s ghost" data-act="report" data-id="${esc(p.id)}">${ic('flag', 16)}</button>
       ${feed.canDel(p) ? `<button class="btn s ghost" data-act="delpost" data-id="${esc(p.id)}">${ic('trash', 16)}</button>` : ''}
@@ -377,7 +377,7 @@ acts.like = async (el) => {
   const id = el.dataset.id; const l = liked(); if (l[id]) { toast('You already liked this'); return; }
   const n = await api.rpc('like_project', { p_project: id, p_device: deviceId() }); l[id] = 1; lsSet('liked', l);
   if (feed.byId[id]) feed.byId[id].likes = n;
-  el.className = 'btn s soft'; el.querySelector('span').textContent = n;
+  el.className = 'btn s soft'; el.querySelector('span').textContent = fmtCount(n);
 };
 acts.report = async (el) => {
   if (!(await confirmBox({ title: 'Report this post?', msg: 'This post will be sent for review.', ok: 'Report' }))) return;
