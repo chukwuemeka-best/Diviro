@@ -48,12 +48,13 @@ export async function openPdf(opts) {
     if (!cvs.length) return; const mid = body.scrollTop + body.clientHeight / 3; let n = 1;
     for (const c of cvs) { if (c.offsetTop <= mid) n = Number(c.dataset.n); else break; } pg.textContent = n + ' / ' + cvs.length;
   }, { passive: true });
+  let stage = 'start';
   try {
-    const pdfjs = await load(); const data = await opts.getBytes(); if (dead) return;
-    doc = await pdfjs.getDocument({ data: new Uint8Array(data) }).promise; if (dead) return;
-    await layout();
+    stage = 'viewer code'; const pdfjs = await load(); stage = 'file'; const data = await opts.getBytes(); if (dead) return;
+    stage = 'reading'; doc = await pdfjs.getDocument({ data: new Uint8Array(data) }).promise; if (dead) return;
+    stage = 'drawing'; await layout();
   } catch (e) {
-    if (dead) return; body.innerHTML = `<p class="pv-msg">This file could not be shown here.${opts.onDownload ? ' Use the download button (top right) to save it.' : ''}</p>`;
+    if (dead) return; console.error(e); body.innerHTML = `<p class="pv-msg">This file could not be shown here.${opts.onDownload ? ' Use the download button (top right) to save it.' : ''}</p><p class="pv-msg" style="font-size:.8rem;opacity:.7">Reason (${stage}): ${esc(String((e && e.message) || e).slice(0, 160))}</p>`;
   }
   return { close };
 }
