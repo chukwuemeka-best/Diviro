@@ -108,3 +108,21 @@ acts.cmdel = async (el) => { await api.from('project_comments').del().eq('id', e
 // ---------- ratings ----------
 export const rateBox = () => (me.profile && sel && me.profile.school_id === sel.id ? `<div class="sec">Your school</div><div class="card"><b>Rate ${esc(sel.name)}</b><div class="chips" style="margin-top:8px">${[1, 2, 3, 4, 5].map((n) => `<button class="chip" data-act="rate" data-n="${n}">${n} ★</button>`).join('')}</div></div>` : '');
 acts.rate = async (el) => { await api.from('school_ratings').upsert({ school_id: sel.id, stars: Number(el.dataset.n) }, 'school_id,rater'); toast('Thank you'); };
+
+
+// ---------- owner: 100-naira payment test ----------
+const stText = { success: ['Paid. Paystack and the webhook are working.', 'ok'], pending: ['Waiting for payment…', 'warn'], failed: ['Failed', 'warn'], abandoned: ['Not completed', 'warn'] };
+addRoute('/owner/testpay', async () => {
+  if (!me.owner) return { title: 'Test payment', html: '<div class="empty">Only the DIVIRO owner can open this.</div>' };
+  let d = { payments: [], amount_kobo: 10000 };
+  try { d = await api.fn('paystack-test', { action: 'recent' }); } catch (e) { d.err = e.message; }
+  const rows = (d.payments || []).map((p) => { const t = stText[p.status] || [p.status, 'warn']; return `<div class="card"><div class="row" style="justify-content:space-between;gap:10px"><b>${naira(p.amount_kobo / 100)}</b><span class="muted small">${esc(ago(p.created_at))}</span></div><div class="banner ${t[1]}" style="margin:8px 0 0"><div>${esc(t[0])}</div></div></div>`; }).join('');
+  return {
+    title: 'Test payment', wide: true,
+    html: `<div class="hero"><small>DIVIRO owner</small><h2>Test payment</h2><p>Pay ${naira((d.amount_kobo || 10000) / 100)} to check that Paystack works. No school and no plan is changed.</p></div>
+    ${d.err ? `<div class="banner warn"><div>${esc(d.err)}</div></div>` : ''}
+    <div class="card"><button class="btn block" data-act="testpay">Pay ${naira((d.amount_kobo || 10000) / 100)} now</button><p class="muted small" style="margin:10px 0 0">After you pay, you come back here and the result shows below. If it still says waiting, open this page again after a minute.</p></div>
+    <h3>Recent tests</h3>${rows || '<div class="empty">No test payments yet.</div>'}`,
+  };
+}, { need: 'console' });
+acts.testpay = async (el) => { el.disabled = true; try { const r = await api.fn('paystack-test', { action: 'start' }); location.href = r.url; } catch (e) { el.disabled = false; throw e; } };
