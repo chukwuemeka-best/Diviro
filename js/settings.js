@@ -17,7 +17,8 @@ export async function schoolSettings(schoolId, fresh = false) {
 }
 // For the public school list: which schools are hidden, and which hide their short name.
 export async function publicRules() {
-  try { const rows = await api.from('school_settings').select('school_id,listed,show_code,show_id').limit(2000); const m = {}; rows.forEach((r) => { m[r.school_id] = r; }); return m; } catch (_) { return {}; }
+  // Read through a public function: visitors who are not signed in (and private schools) must still get the hide rules.
+  try { let rows; try { rows = await api.rpc('public_school_rules'); } catch (_) { rows = await api.from('school_settings').select('school_id,listed,show_code,show_id').limit(2000); } const m = {}; (rows || []).forEach((r) => { m[r.school_id] = r; }); return m; } catch (_) { return {}; }
 }
 
 const sw = (name, label, hint, on) => `<label class="li" style="cursor:pointer;align-items:flex-start"><span class="grow"><b>${label}</b><br><small class="muted">${hint}</small></span><input type="checkbox" name="${name}" ${on ? 'checked' : ''} style="width:22px;height:22px;flex:none;margin-top:2px"></label>`;
