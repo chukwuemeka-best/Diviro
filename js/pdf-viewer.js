@@ -2,8 +2,8 @@
 let lib = null;
 async function load() {
   if (lib) return lib;
-  lib = await import('../vendor/pdfjs/pdf.min.mjs');
-  lib.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs/pdf.worker.min.mjs', import.meta.url).href;
+  lib = await import('../vendor/pdfjs/pdf.min.js');
+  lib.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs/pdf.worker.min.js', import.meta.url).href;
   return lib;
 }
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

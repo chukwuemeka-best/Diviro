@@ -71,7 +71,7 @@ async function saveOffline(n) {
 async function removeOffline(id) { try { const c = await caches.open(FILES); await c.delete(savedKey(id)); } catch (_) { /* ignore */ } const s = saved(); delete s[id]; lsSet('saved', s); }
 async function openOffline(id) {
   const c = await caches.open(FILES); const r = await c.match(savedKey(id));
-  if (!r) throw new Error('This file is not saved on this device.');
+  if (!r) { const s0 = saved()[id]; await removeOffline(id); throw new Error('This file was cleared from this device. Open it from the note page to get it again.' + (s0 ? '' : '')); }
   const b = await r.blob(); const s = saved()[id] || {};
   if (/\.pdf$/i.test(s.file_name || '')) openPdf({ title: s.title || 'Material', getBytes: () => b.arrayBuffer(), onDownload: () => saveBlobAs(b, niceName(s)) }); else if (VIEWABLE.test(s.file_name || '')) window.open(URL.createObjectURL(b), '_blank'); else saveBlobAs(b, niceName(s));
 }
@@ -92,7 +92,7 @@ const libRow = (n, o = {}) => {
   const dl = !!saved()[n.id]; const b = !!bm()[n.id]; const e = ext(n.file_name || n.file_path); const size = n.file_bytes || n.bytes;
   const meta = [n.subject, n.class_level, size ? fmtBytes(size) : ''].filter(Boolean).map(esc).join(' • ');
   const by = n.author_name && n.created_at ? `<small class="lb-by">${esc(n.author_name)} • ${esc(fmtDateTime(n.created_at))}</small>` : '';
-  const main = dl ? `<button class="lb-btn done" data-act="opensaved" data-id="${esc(n.id)}">${ic('check', 16)} Downloaded</button>` : n.file_path ? `<button class="lb-btn" data-act="libdl" data-id="${esc(n.id)}">Download</button>` : `<a class="lb-btn" href="#/note/${esc(n.id)}">Open</a>`;
+  const main = dl ? `<button class="lb-btn done" data-act="opensaved" data-id="${esc(n.id)}">${ic('check', 16)} Open</button>` : n.file_path ? `<button class="lb-btn" data-act="libdl" data-id="${esc(n.id)}">Download</button>` : `<a class="lb-btn" href="#/note/${esc(n.id)}">Open</a>`;
   const extra = o.removable ? `<button class="lb-ic" data-act="unsave" data-id="${esc(n.id)}" aria-label="Remove from this device">${ic('trash', 16)}</button>` : o.mine ? `<button class="lb-ic" data-act="delnote" data-id="${esc(n.id)}" aria-label="Delete">${ic('trash', 16)}</button>` : '';
   return `<div class="lb-row"><span class="lb-ft ${ftype(e)}">${esc(e)}</span><a class="lb-t" href="#/note/${esc(n.id)}"><b>${esc(n.title)}</b><small>${meta}</small>${by}</a><div class="lb-act">${main}<div class="lb-mini"><button class="lb-ic${b ? ' on' : ''}" data-act="libbm" data-id="${esc(n.id)}" aria-label="${b ? 'Remove bookmark' : 'Bookmark'}" aria-pressed="${b}">${ic('bookmark', 16)}</button>${extra}</div></div></div>`;
 };
