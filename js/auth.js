@@ -100,6 +100,14 @@ addRoute('/onboard', async ({ query }) => {
   const meta = (me.user && me.user.user_metadata) || {};
   const draft = lsGet('signupDraft') || {};
   const name = (me.profile && me.profile.full_name) || draft.full_name || meta.full_name || meta.name || '';
+  // Like Claude: one friendly question, "What should we call you?", for accounts that came through Google. Nothing else.
+  if (me.user && !me.profile && !me.owner && !me.worker && !meta.username && !draft.full_name && lsGet('nameOk') !== me.user.id) {
+    const guess = String(meta.full_name || meta.name || '').trim();
+    return {
+      title: 'Your name',
+      html: `<div class="hero"><small>Welcome to DIVIRO</small><h2>What should we call you?</h2><p>Type your name. We use it to make DIVIRO feel like yours.</p></div><form class="card" data-form="namefirst">${fld('Your name', 'name', { val: guess, auto: 'name' })}<button class="btn block" type="submit">Continue</button></form>`,
+    };
+  }
   let username = (me.profile && me.profile.username) || meta.username || draft.username || '';
   if (me.user && !me.profile && name.trim().length >= 2 && !/^[A-Za-z0-9][A-Za-z0-9._]{2,19}$/.test(username)) {
     try { username = await autoUsername(name); await api.updateUserData({ full_name: name.trim(), username }); await loadMe(); } catch (_) { /* the form below is the fallback */ }
@@ -157,6 +165,15 @@ const onboardingIdentity = () => {
   if (name.length < 2) throw new Error('Please complete your full name first.');
   if (!/^[A-Za-z0-9][A-Za-z0-9._]{2,19}$/.test(username)) throw new Error('Please complete your username first.');
   return { name, username };
+};
+forms.namefirst = async (f, d) => {
+  const name = d.name.trim();
+  if (name.length < 2) throw new Error('Please type your name.');
+  const username = await autoUsername(name);
+  await api.updateUserData({ full_name: name, username });
+  lsSet('nameOk', me.user.id);
+  await loadMe();
+  go('/onboard');
 };
 forms.profilecomplete = async (f, d) => {
   const name = d.name.trim(), username = d.uname.trim();
