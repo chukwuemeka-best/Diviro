@@ -48,7 +48,7 @@ addRoute('/signup', async () => {
 forms.signup = async (f, d) => {
   if (d.name.trim().length < 2) throw new Error('Please enter your full name.');
   const uname = await autoUsername(d.name);
-  lsSet('signupDraft', { full_name: d.name.trim(), username: uname });
+  lsSet('signupDraft', { email: d.email.trim().toLowerCase(), full_name: d.name.trim(), username: uname });
   const r = await api.signUp(d.email.trim(), d.password, { full_name: d.name.trim(), username: uname });
   if (r.signedIn) { await afterLogin(); return; }
   $('.authbox').innerHTML = `<div class="center" style="padding:10px 0">${logoMark(48)}<h2>Check your email</h2><p class="muted">We sent a link to <b>${esc(d.email)}</b>.</p><ol class="small" style="text-align:left;margin:12px auto;max-width:300px;line-height:1.7"><li>Open your email app (Gmail, Yahoo, Outlook or any other).</li><li>Find the message from DIVIRO.</li><li>Tap the link inside. Your account starts working.</li></ol><a class="btn block" href="#/signin" style="margin-top:10px">I tapped the link, sign in</a><button class="btn ghost block" style="margin-top:8px" data-act="resendconfirm" data-e="${esc(d.email)}">Send the email again</button><p class="small muted" style="margin-top:12px">Nothing there? Check Spam or Promotions, and wait a minute or two.</p></div>`;
@@ -98,7 +98,9 @@ addRoute('/onboard', async ({ query }) => {
   const another = query.another === '1' && query.m === 'school' && !!me.profile;
   if ((me.profile && !another) || me.owner || me.worker) return { redirect: homePath() };
   const meta = (me.user && me.user.user_metadata) || {};
-  const draft = lsGet('signupDraft') || {};
+  const savedDraft = lsGet('signupDraft') || {};
+  // Never reuse an email-signup draft for a different account (especially Google sign-in).
+  const draft = me.user && me.user.email && savedDraft.email && String(savedDraft.email).trim().toLowerCase() === String(me.user.email).trim().toLowerCase() ? savedDraft : {};
   const name = (me.profile && me.profile.full_name) || draft.full_name || meta.full_name || meta.name || '';
   // Like Claude: one friendly question, "What should we call you?", for accounts that came through Google. Nothing else.
   if (me.user && !me.profile && !me.owner && !me.worker && !meta.username && !draft.full_name && lsGet('nameOk') !== me.user.id) {
