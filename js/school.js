@@ -1,7 +1,7 @@
 // Reader and student screens: home, notes, library, Showcase, results.
 import * as api from './api.js';
 import { addRoute, go, me, sel, setSel, isStaff, isAdmin, rerender, refreshSel } from './core.js';
-import { aiPanel, aiAfter, aiWorkspace } from './ai.js';
+import { aiPanel, aiAfter, aiWorkspace, prefetchAi } from './ai.js';
 import { openPdf } from './pdf-viewer.js';
 import { openImage, openText } from './reader.js';
 import { gallerySlideshow, hydrateLogos } from './store.js';
@@ -73,7 +73,7 @@ async function saveOffline(n, onProgress) {
   } else blob = await r.blob();
   const c = await caches.open(FILES);
   await c.put(savedKey(n.id), new Response(blob, { headers: { 'content-type': blob.type || 'application/octet-stream' } }));
-  const sv = saved(); sv[n.id] = { id: n.id, title: n.title, file_name: n.file_name, file_path: n.file_path, subject: n.subject, class_level: n.class_level, term: n.term, session: n.session, bytes: blob.size, at: Date.now(), school: sel ? sel.name : '' }; lsSet('saved', sv);
+  const sv = saved(); sv[n.id] = { id: n.id, title: n.title, file_name: n.file_name, file_path: n.file_path, subject: n.subject, class_level: n.class_level, term: n.term, session: n.session, bytes: blob.size, at: Date.now(), school: sel ? sel.name : '' }; lsSet('saved', sv); prefetchAi(n).catch(() => {});
   return blob;
 }
 async function removeOffline(id) { try { const c = await caches.open(FILES); await c.delete(savedKey(id)); } catch (_) { /* ignore */ } const s = saved(); delete s[id]; lsSet('saved', s); }
