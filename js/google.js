@@ -22,9 +22,13 @@ async function makeNonce() {
 
 // gate() runs before we use the Google answer (the sign-up page needs a name and username first). It returns true to go on.
 export async function mountGoogle(gate) {
-  const slot = document.getElementById('gslot'); if (!slot || slot.dataset.ready) return;
+  const slot = document.getElementById('gslot'); if (!slot || slot.dataset.ready || slot.dataset.busy) return;
+  slot.dataset.busy = '1';
+  // The old redirect button stays switched off while the new Google popup loads, so the two never compete.
+  // It is switched on only if the popup truly cannot be used.
+  const useOld = () => { const b = slot.querySelector('[data-old]'); if (b) { b.disabled = false; b.style.opacity = ''; } };
   try {
-    if (!navigator.onLine || !window.crypto || !crypto.subtle) return;
+    if (!navigator.onLine || !window.crypto || !crypto.subtle) return useOld();
     await loadGis();
     if (!document.getElementById('gslot')) return; // the page changed while loading
     const nonce = await makeNonce();
@@ -43,5 +47,6 @@ export async function mountGoogle(gate) {
     const signup = (location.hash || '').split('?')[0] === '#/signup';
     window.google.accounts.id.renderButton(box, { type: 'standard', theme: 'outline', size: 'large', shape: 'rectangular', text: signup ? 'signup_with' : 'signin_with', logo_alignment: 'left', width: Math.min(400, Math.max(200, Math.floor(slot.clientWidth || 300))) });
     slot.dataset.ready = '1'; slot.innerHTML = ''; slot.appendChild(box);
-  } catch (_) { /* keep the old button */ }
+  } catch (_) { useOld(); }
+  finally { delete slot.dataset.busy; }
 }
