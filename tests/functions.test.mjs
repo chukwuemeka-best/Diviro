@@ -103,12 +103,12 @@ const initFetch = (profile, school, calls = []) => async (url, o) => {
 };
 let c = [];
 r = await init(req({ school_id: SCHOOL, purpose: 'term' }), env, initFetch({ role: 'admin', school_id: SCHOOL }, { type: 'secondary', status: 'pending', plan_end: null, name: 'S' }, c)); j = await r.json();
-ok('pay: secondary term = 30,000 naira (3,000,000 kobo)', r.status === 200 && c.body.amount_kobo === 3000000 && c.pay.amount === 3000000 && j.url.startsWith('https://checkout.paystack.com'), JSON.stringify(j));
+ok('pay: secondary term = 35,000 naira (3,500,000 kobo)', r.status === 200 && c.body.amount_kobo === 3500000 && c.pay.amount === 3500000 && j.url.startsWith('https://checkout.paystack.com'), JSON.stringify(j));
 ok('pay: reference saved and sent', /^DVR-[A-Z0-9]{20}$/.test(c.body.reference) && c.pay.reference === c.body.reference);
 ok('pay: returns to the site', c.pay.callback_url === 'https://site.test/Diviro/?paid=1');
 c = [];
 await init(req({ school_id: SCHOOL, purpose: 'year' }), env, initFetch({ role: 'admin', school_id: SCHOOL }, { type: 'primary', status: 'pending', plan_end: null, name: 'S' }, c));
-ok('pay: primary year = 60,000 naira', c.body.amount_kobo === 6000000);
+ok('pay: primary year = 75,000 naira', c.body.amount_kobo === 7500000);
 c = [];
 await init(req({ school_id: SCHOOL, purpose: 'addon', qty: 2 }), env, initFetch({ role: 'admin', school_id: SCHOOL }, { type: 'primary', status: 'active', plan_end: '2099-01-01', name: 'S' }, c));
 ok('pay: 2 extra GB = 12,000 naira', c.body.amount_kobo === 1200000);
@@ -126,9 +126,9 @@ const initFetch2 = (calls, pct, product) => async (url, o) => {
   return initFetch({ role: 'admin', school_id: SCHOOL }, { type: 'secondary', status: 'active', plan_end: '2020-01-01', name: 'S', group_id: GID }, calls)(url, o);
 };
 c = []; r = await init(req({ school_id: SCHOOL, purpose: 'year' }), env, initFetch2(c, 10, null)); j = await r.json();
-ok('pay: group 10% off a secondary year = 81,000 naira', r.status === 200 && c.body.amount_kobo === 8100000 && c.pay.amount === 8100000, JSON.stringify(c.body));
-c = []; await init(req({ school_id: SCHOOL, purpose: 'term', discount: 99 }), env, initFetch2(c, 25, null)); ok('pay: group 25% off a term = 22,500 and browser discount ignored', c.body.amount_kobo === 2250000);
-c = []; await init(req({ school_id: SCHOOL, purpose: 'term' }), env, initFetch2(c, null, null)); ok('pay: group without a row means no discount', c.body.amount_kobo === 3000000);
+ok('pay: group 10% off a secondary year = 94,500 naira', r.status === 200 && c.body.amount_kobo === 9450000 && c.pay.amount === 9450000, JSON.stringify(c.body));
+c = []; await init(req({ school_id: SCHOOL, purpose: 'term', discount: 99 }), env, initFetch2(c, 25, null)); ok('pay: group 25% off a term = 26,250 and browser discount ignored', c.body.amount_kobo === 2625000);
+c = []; await init(req({ school_id: SCHOOL, purpose: 'term' }), env, initFetch2(c, null, null)); ok('pay: group without a row means no discount', c.body.amount_kobo === 3500000);
 c = []; await init(req({ school_id: SCHOOL, purpose: 'term' }), env, initFetch2(c, 500, null)); ok('pay: discount above 100 is capped (never negative)', c.body.amount_kobo >= 100 && c.body.amount_kobo <= 3000000);
 c = []; r = await init(req({ school_id: SCHOOL, purpose: 'product', product_id: PID, amount: 1 }), env, initFetch2(c, 10, { id: PID, name: 'Verified tick', price_kobo: 500000 })); j = await r.json();
 ok('pay: product uses the database price (no group discount), saves product_id', r.status === 200 && c.body.amount_kobo === 500000 && c.body.product_id === PID && c.body.purpose === 'product' && c.pay.metadata.product_id === PID, JSON.stringify(c.body));

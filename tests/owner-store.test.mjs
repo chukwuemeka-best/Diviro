@@ -54,7 +54,7 @@ for (const [p, w] of [[phone, 360], [desk, 1280]]) {
     const txt = await p.evaluate(() => document.body.innerText);
     ok(!bad && txt.length > 60 && !/Could not load/.test(txt), `${w}px ${h} renders, no sideways scroll`);
     if (h === '/owner') ok(/Groups/.test(txt) && /Products/.test(txt) && /Ratings/.test(txt), `${w}px dashboard has the new tiles`);
-    if (h === '/owner/groups') ok(/Grace Schools/.test(txt) && /15% off/.test(txt) && /₦76,500\/yr/.test(txt) && /₦25,500\/term/.test(txt) && /₦51,000\/yr/.test(txt), `${w}px group prices discounted`);
+    if (h === '/owner/groups') ok(/Grace Schools/.test(txt) && /15% off/.test(txt) && /₦89,250\/yr/.test(txt) && /₦29,750\/term/.test(txt) && /₦63,750\/yr/.test(txt), `${w}px group prices discounted`);
     if (h === '/owner/products') ok(/₦5,000/.test(txt) && /1 school bought/.test(txt) && !/verified tick/i.test(txt), `${w}px products show price and buyers`);
     if (h === '/owner/ratings') ok(/4\.5/.test(txt) && /Lovely app/.test(txt), `${w}px ratings average and comment`);
     if (h.endsWith(S1.id)) ok(/Store and extras/.test(txt) && /Verified badge/.test(txt) && /Given by DIVIRO/.test(txt), `${w}px school card lists products`);
