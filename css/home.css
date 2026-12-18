@@ -54,3 +54,11 @@ label.row input[type=checkbox]{flex:none;width:18px;height:18px;margin-top:2px}
 .atype.lock{opacity:.78}
 
 .hm-change{display:inline-block;margin-top:2px}
+
+/* AI Learning Assistant homepage shortcut */
+.hm-ai-feature{display:flex;align-items:center;gap:13px;margin:2px 0 22px;padding:17px;border-radius:20px;background:linear-gradient(120deg,#173F38,#245F50);color:#fff;text-decoration:none;box-shadow:0 12px 28px -18px rgba(20,60,48,.6)}
+.hm-ai-icon{width:46px;height:46px;display:grid;place-items:center;border-radius:15px;background:#FFFFFF20;flex:none}
+.hm-ai-feature>span:nth-child(2){display:grid;gap:4px;flex:1;min-width:0}
+.hm-ai-feature b{font-size:1rem;font-weight:800}
+.hm-ai-feature small{color:#D5E9E1;font-size:.82rem;line-height:1.35}
+.hm-ai-arrow{display:grid;place-items:center;flex:none}
