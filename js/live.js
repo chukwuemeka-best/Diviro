@@ -4,7 +4,7 @@ import * as api from './api.js';
 import { CFG } from './config.js';
 import { route, sel } from './core.js';
 
-const TABLES = ['notes', 'notices', 'projects', 'library_items', 'project_comments', 'result_sets', 'community_channels'];
+const TABLES = ['notes', 'notices', 'projects', 'library_items', 'project_comments', 'result_sets', 'community_channels', 'school_settings'];
 let ws = null, hb = null, retry = 0, forSchool = null, refN = 0, timer = null;
 const refresh = () => { clearTimeout(timer); timer = setTimeout(() => route('soft'), 350); };
 
