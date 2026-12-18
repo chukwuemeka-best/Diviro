@@ -1,7 +1,7 @@
 // Console extras: settings, team, referrals, requests, activity, library sources; plus comments, requests and ratings for schools.
 import * as api from './api.js';
 import { CFG } from './config.js';
-import { addRoute, me, sel, rerender, isAdmin } from './core.js';
+import { addRoute, me, sel, rerender, isAdmin, refreshSel } from './core.js';
 import { schoolSettings } from './settings.js';
 import { shortName, esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtDate, ago, naira, deviceId, $ } from './ui.js';
 
@@ -68,8 +68,8 @@ acts.refstate = async (el) => {
   const t = lines.join('\n'); try { await navigator.clipboard.writeText(t); toast('Copied. Paste it in WhatsApp or email.'); } catch (_) { sheet(`<h3>Statement</h3><textarea class="in" rows="14" readonly>${esc(t)}</textarea>`); }
 };
 // school admin enters a code
-export const referralBox = (s) => (s.referral_code ? `<div class="card"><h4>Referral code</h4><p class="muted small">Code <b>${esc(s.referral_code)}</b> is saved for this school.</p></div>` : s.status === 'active' && s.free_first_year ? '' : `<div class="card"><h4>Have a referral code?</h4><p class="muted small">Enter it before your first payment.</p><form class="row" data-form="refcode"><input class="in" name="code" placeholder="Code" maxlength="20" style="max-width:180px;text-transform:uppercase" required><button class="btn" type="submit">Save</button></form></div>`);
-forms.refcode = async (f, d) => { const c = await api.rpc('apply_referral', { p_code: d.code }); toast('Code ' + c + ' saved'); rerender(); };
+export const referralBox = (s) => (s.referral_code ? `<div class="card"><h4>Referral code</h4><p class="muted small">Code <b>${esc(s.referral_code)}</b> is saved for this school.</p></div>` : s.status === 'active' && s.free_first_year ? '' : `<div class="card"><h4>Have a referral or access code?</h4><p class="muted small">Enter it here before your first payment. You can only add one.</p><form class="row" data-form="refcode"><input class="in" name="code" placeholder="Code" maxlength="20" style="max-width:180px;text-transform:uppercase" required><button class="btn" type="submit">Save</button></form></div>`);
+forms.refcode = async (f, d) => { const c = await api.rpc('apply_referral', { p_code: String(d.code || '').trim().toUpperCase() }); if (c === 'access') { await refreshSel(); toast('Code accepted. Your school plan is active.'); } else toast('Code ' + c + ' saved'); rerender(); };
 
 // ---------- requests and activity ----------
 const KIND = { register: 'Register a school', report: 'Report', language: 'Language request', feedback: 'Feedback', other: 'Other' };

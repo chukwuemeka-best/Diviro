@@ -164,7 +164,7 @@ addRoute('/onboard', async ({ query }) => {
 function bindChecks() {
   const note = (el, ok, t) => { if (el) { el.textContent = t; el.style.color = ok ? 'var(--ok,#15803d)' : 'var(--bad,#b91c1c)'; } };
   const u = $('input[name=uname]'); if (u) u.addEventListener('blur', async () => { const v = u.value.trim(); if (!/^[A-Za-z0-9][A-Za-z0-9._]{2,19}$/.test(v)) return note($('#unmsg'), false, v ? '3 to 20 letters, numbers, dot or underscore.' : ''); try { const free = await api.rpc('username_free', { p_name: v }); note($('#unmsg'), free, free ? 'Username is free.' : 'That username has already been taken.'); } catch (_) { /* offline */ } });
-  const c = $('input[name=code]'); if (c && $('#codemsg')) c.addEventListener('blur', async () => { const v = c.value.trim(); if (v.length < 2) return; try { const free = await api.rpc('school_code_free', { p_code: v }); note($('#codemsg'), free, free ? 'This short name is free.' : 'This short name has already been taken. Add a number or a dash, like ' + v + '-1.'); } catch (_) { /* offline */ } });
+  const c = $('input[name=code]'); if (c && $('#codemsg')) c.addEventListener('blur', async () => { const v = c.value.trim(); if (v.length < 2) return; try { const free = await api.rpc('school_code_free', { p_code: v }); note($('#codemsg'), true, 'Short names can be shared. Your school gets its own School ID.'); } catch (_) { /* offline */ } });
 }
 acts.ob = (el) => go('/onboard?m=' + el.dataset.m);
 const onboardingIdentity = async () => {
@@ -202,12 +202,21 @@ forms.profilecomplete = async (f, d) => {
   go('/onboard');
 };
 const joinRpc = async (args) => { const r = await api.rpc('join_school', args); if (r === 'bad_id') throw new Error('That School ID is not right. Ask your school administrator for the correct ID.'); return r; };
+// Short names can be shared by many schools. The School ID and the teacher password pick the right one.
+const joinByShortName = async (d, who) => {
+  const list = await api.from('schools').select('id,name').ilike('code', likeEsc(d.code)).limit(12);
+  if (!list.length) throw new Error('We could not find a school with that short name.');
+  let firstErr = null;
+  for (const s of list) {
+    try { await joinRpc({ p_school: s.id, p_phone: '', p_invite: d.invite.trim(), p_join_id: d.jid, ...who }); return s; }
+    catch (e) { if (!firstErr) firstErr = e; if (list.length === 1) throw e; }
+  }
+  throw new Error(list.length > 1 ? 'More than one school uses this short name. Check the School ID and the teacher password you were given.' : firstErr.message);
+};
 forms.joinstudent = async (f, d) => { const identity = await onboardingIdentity(); if (!d.school) throw new Error('Choose your school.'); await joinRpc({ p_school: d.school, p_name: identity.name, p_phone: '', p_invite: (d.jcode || '').trim() || null, p_username: identity.username, p_join_id: d.jid }); lsSet('onboardSchool', null); lsSet('signupDraft', null); toast('Welcome!'); await afterLogin(); };
 forms.jointeacher = async (f, d) => {
   const identity = await onboardingIdentity();
-  const s = await api.from('schools').select('id,name').ilike('code', likeEsc(d.code)).first();
-  if (!s) throw new Error('We could not find a school with that short name.');
-  await joinRpc({ p_school: s.id, p_name: identity.name, p_phone: '', p_invite: d.invite.trim(), p_username: identity.username, p_join_id: d.jid });
+  await joinByShortName(d, { p_name: identity.name, p_username: identity.username });
   lsSet('onboardSchool', null); lsSet('signupDraft', null);
   toast('Welcome, teacher!'); await afterLogin();
 };
@@ -254,9 +263,7 @@ acts.settype = async (el) => {
 };
 acts.switchschool = async (el) => { await api.rpc('switch_school', { p_school: el.dataset.id }); await loadMe(); toast('School changed'); go(homePath()); };
 forms.joinanother = async (f, d) => {
-  const s = await api.from('schools').select('id,name').ilike('code', likeEsc(d.code)).first();
-  if (!s) throw new Error('We could not find a school with that short name.');
-  await joinRpc({ p_school: s.id, p_name: me.profile.full_name, p_phone: '', p_invite: d.invite.trim(), p_join_id: d.jid });
+  const s = await joinByShortName(d, { p_name: me.profile.full_name });
   await loadMe(); toast('Added ' + s.name); go(homePath());
 };
 export const applyPrefs = applyAll;

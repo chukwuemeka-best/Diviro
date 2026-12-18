@@ -487,7 +487,8 @@ addRoute('/results', async () => {
 });
 forms.checkres = async (f, d) => {
   const code = d.code.trim(), no = d.no.trim().toUpperCase();
-  const r = await api.rpc('check_result', { p_school_code: code, p_student_no: no, p_pin: d.pin.trim() });
+  // the opened school is sent by its id, so two schools with the same short name never mix
+  const r = await api.rpc('check_result', { p_school_code: sel && sel.id && sel.code && sel.code.toLowerCase() === code.toLowerCase() ? sel.id : code, p_student_no: no, p_pin: d.pin.trim() });
   const out = $('#resout');
   if (!r.ok) { out.innerHTML = `<div class="banner bad">${ic('alert')}<div>${esc(r.message)}</div></div>`; return; }
   lsSet(RES_KEY, { code, no }); f.pin.value = '';

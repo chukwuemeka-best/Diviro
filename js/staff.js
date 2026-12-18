@@ -190,6 +190,7 @@ addRoute('/admin/plan', async ({ query }) => {
   } catch (_e) { /* ignore */ }
   const [u, pays] = await Promise.all([usage(), api.from('payments').select('*').eq('school_id', sel.id).order('created_at', false).limit(30)]);
   const pr = PRICE[sel.type]; const d = daysLeft(u.plan_end); const active = sel.status === 'active'; const canRenew = active && d !== null && d <= 92;
+  const firstTime = !pays.some((x) => x.status === 'success') && !(u.plan_end && d !== null && d >= 0);
   const free = sel.free_first_year; const nextYear = await nextYearCard(sel, u);
   const status = sel.status === 'pending' ? ['Not active yet', 'warn'] : sel.status === 'suspended' ? ['Suspended', 'bad'] : sel.status === 'archived' ? ['Archived', 'bad'] : d >= 0 ? ['Active', 'ok'] : d >= -14 ? ['Grace period', 'warn'] : ['Read-only', 'bad'];
   const payBtn = (p, label, price) => `<button class="btn ${p === 'year' ? '' : 'ghost'}" data-act="pay" data-p="${p}">${label} · ${naira(price)}</button>`;
@@ -202,6 +203,7 @@ addRoute('/admin/plan', async ({ query }) => {
     ${nextYear}
     ${sel.status === 'suspended' || sel.status === 'archived' ? `<div class="banner bad">${ic('lock')}<div>This school is closed. Please contact DIVIRO to restore it.</div></div>` : `
     <div class="card"><h4>${active ? 'Renew' : 'Activate your school'}</h4>${!active || canRenew ? `<p class="muted small">Pay online by card, bank transfer or USSD. Your plan updates by itself when the payment is confirmed. No hidden fees.</p><div class="row">${payBtn('year', 'Pay for a year', pr.year)}${payBtn('term', 'Pay for a term', pr.term)}</div>` : `<p class="muted small">You can renew when 3 months or less remain on your plan.</p>`}</div>
+    ${firstTime || sel.referral_code ? referralBox(sel) : ''}
     ${active ? `<div class="card"><h4>More storage</h4><p class="muted small">${naira(6000)} per 1 GB for a year. It is added right after payment.</p><form class="row" data-form="addon"><select class="in" name="qty" style="max-width:140px">${[1, 2, 3, 5, 10].map((n) => `<option value="${n}">${n} GB</option>`).join('')}</select><button class="btn" type="submit">Buy storage</button></form></div>` : ''}`}
     <div class="card"><h4>Export your school's data</h4><p class="muted small">Download everything your school has on DIVIRO: notes list, notices, library, Showcase posts, students, results and payments. You can do this at any time, including after your plan ends.</p><div class="row"><button class="btn ghost" data-act="exportjson">${ic('down', 18)} Download all data</button><button class="btn ghost" data-act="exportcsv">${ic('down', 18)} Students and results (Excel)</button></div>
     <div class="card"><h4>Close this school</h4><p class="muted small">This deletes the school, all its notes, files and results, and every account that belongs to it. It cannot be undone. Export your data first.</p><button class="btn danger s" data-act="delschool" data-id="${esc(sel.id)}" data-n="${esc(sel.name)}">Delete this school</button></div></div>
