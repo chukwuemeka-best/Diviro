@@ -136,7 +136,7 @@ c = []; r = await init(req({ school_id: SCHOOL, purpose: 'product', product_id: 
 r = await init(req({ school_id: SCHOOL, purpose: 'product' }), env, initFetch2([], null, null)); ok('pay: product without id refused', r.status === 400);
 r = await init(req({ school_id: SCHOOL, purpose: 'product', product_id: PID }), env, initFetch({ role: 'admin', school_id: SCHOOL }, { type: 'secondary', status: 'pending', plan_end: null, name: 'S' })); ok('pay: product needs an active school', r.status === 400);
 r = await init(req({ school_id: SCHOOL, purpose: 'free' }), env, initFetch({ role: 'admin', school_id: SCHOOL }, {})); ok('pay: unknown purpose refused', r.status === 400);
-ok('pay: price table', PRICE.secondary.year === 9000000 && PRICE.primary.term === 2000000);
+ok('pay: price table', PRICE.secondary.year === 10500000 && PRICE.primary.term === 2500000);
 
 // 5. webhook
 const body = JSON.stringify({ event: 'charge.success', data: { reference: 'DVR-ABC', amount: 3000000 } });

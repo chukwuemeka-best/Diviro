@@ -178,7 +178,7 @@ acts.delinvite = async (el) => { await api.from('invites').del().eq('token', el.
 acts.rmteacher = async (el) => { if (!(await confirmBox({ title: 'Remove ' + el.dataset.n + '?', msg: 'They lose access to this school. Their account stays, and what they uploaded stays.', ok: 'Remove', danger: true }))) return; await api.rpc('remove_member', { p_user: el.dataset.id, p_school: sel.id }); toast('Removed'); rerender(); };
 
 // ----- plan, payments, export -----
-const PRICE = { secondary: { term: 30000, year: 90000 }, primary: { term: 20000, year: 60000 } };
+const PRICE = { secondary: { term: 35000, year: 105000 }, primary: { term: 25000, year: 75000 } };
 addRoute('/admin/plan', async ({ query }) => {
   await refreshSel();
   // If Paystack's message has not arrived yet, ask Paystack ourselves about this school's recent unconfirmed payments.

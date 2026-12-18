@@ -8,8 +8,8 @@ const j = (status: number, body: unknown) => new Response(JSON.stringify(body), 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // prices in kobo
 export const PRICE: Record<string, Record<string, number>> = {
-  secondary: { term: 3000000, year: 9000000 },
-  primary: { term: 2000000, year: 6000000 },
+  secondary: { term: 3500000, year: 10500000 },
+  primary: { term: 2500000, year: 7500000 },
 };
 export const ADDON_KOBO = 600000; // 6,000 naira per extra 1 GB per year
 

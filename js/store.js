@@ -4,7 +4,7 @@ import { addRoute, me, sel, rerender } from './core.js';
 import { esc, ic, acts, toast, confirmBox, fmtDate, naira, daysLeft, $, $$ } from './ui.js';
 import { planBanner } from './school.js';
 
-const PRICE_YEAR = { primary: 60000, secondary: 90000 };
+const PRICE_YEAR = { primary: 75000, secondary: 105000 };
 const STORAGE_GB_YEAR = 6000;
 const GALLERY_MAX = 3;
 const kobo = (k) => Number(k || 0) / 100;

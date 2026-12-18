@@ -4,7 +4,7 @@ import { addRoute, rerender } from './core.js';
 import { esc, ic, acts, forms, toast, sheet, closeSheet, confirmBox, fmtDate, naira, ago } from './ui.js';
 
 let PRODS = {};
-const PRICE = { secondary: { term: 30000, year: 90000 }, primary: { term: 20000, year: 60000 } };
+const PRICE = { secondary: { term: 35000, year: 105000 }, primary: { term: 25000, year: 75000 } };
 const disc = (n, pct) => Math.round((n * (100 - pct)) / 100);
 const KIND = { badge: 'Badge', storage: 'Storage', service: 'Service', other: 'Other' };
 const wrap = 'overflow-wrap:anywhere;min-width:0';
