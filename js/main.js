@@ -55,10 +55,11 @@ async function start() {
   api.flushQueue(); setInterval(() => api.flushQueue(), 30000);
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     const hadController = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.register('sw.js').then((reg) => {
-      // look for a new version now and then, and whenever the app comes back to the screen
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+      // Check immediately, then once a minute and whenever the app returns to the screen.
       const check = () => { if (navigator.onLine) reg.update().catch(() => {}); };
-      setInterval(check, 10 * 60 * 1000);
+      check();
+      setInterval(check, 60 * 1000);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
     }).catch(() => {});
     // A new version took over: tell the person with one small tap, and refresh by itself when they come back to the app.
