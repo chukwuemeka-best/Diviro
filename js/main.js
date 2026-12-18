@@ -1,6 +1,6 @@
 // Starts the app.
 import * as api from './api.js';
-import { route, loadMe, go, me, homePath, addRoute, rerender } from './core.js';
+import { route, loadMe, go, me, homePath, needsName, addRoute, rerender } from './core.js';
 import { applyPrefs } from './auth.js';
 import './landing.js';
 import './school.js';
@@ -37,7 +37,7 @@ async function start() {
   // Count one app open per launch; this never blocks app startup.
   api.fn('platform-analytics', { action: 'count', device_id: deviceId() }).catch(() => {});
   if (hashRes && hashRes.type === 'recovery') { location.hash = '#/newpass'; }
-  else if (hashRes && !hashRes.error && me.user) { location.hash = me.profile || me.owner ? '#' + homePath() : '#/onboard'; }
+  else if (hashRes && !hashRes.error && me.user) { location.hash = '#' + (needsName() ? '/onboard' : homePath()); }
   window.addEventListener('hashchange', route);
   await route();
   startNotifications();

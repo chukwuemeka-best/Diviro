@@ -1,5 +1,5 @@
 // The public website: what a visitor sees first.
-import { addRoute, go, me, sel, homePath } from './core.js';
+import { addRoute, go, me, sel, homePath, needsName } from './core.js';
 import { ic, logoMark, acts, esc, toast, sheet, copyText } from './ui.js';
 import { CFG } from './config.js';
 
@@ -23,7 +23,7 @@ const FEATS = [['layers', 'Every note in its place', 'Year, term, class, subject
 
 addRoute('/about', landing, { full: true });
 addRoute('/', async () => {
-  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return { redirect: me.user ? (me.profile ? (me.profile.role === 'admin' ? '/admin' : me.profile.role === 'teacher' ? '/mine' : '/home') : me.owner ? '/owner' : '/onboard') : sel ? '/home' : '/schools' };
+  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return { redirect: me.user ? (me.profile ? (me.profile.role === 'admin' ? '/admin' : me.profile.role === 'teacher' ? '/mine' : '/home') : me.owner ? '/owner' : needsName() ? '/onboard' : sel ? '/home' : '/schools') : sel ? '/home' : '/schools' };
   return landing();
 }, { full: true });
 

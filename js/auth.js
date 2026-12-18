@@ -2,7 +2,7 @@
 import * as api from './api.js';
 import { rateBox } from './extras.js';
 import { fillPushBox } from './push.js';
-import { addRoute, go, me, sel, setSel, clearSel, loadMe, afterLogin, homePath, rerender } from './core.js';
+import { addRoute, go, me, sel, setSel, clearSel, loadMe, afterLogin, needsName, homePath, rerender } from './core.js';
 import { publicRules } from './settings.js';
 import { hydrateLogos } from './store.js';
 import { myAvatar, setAvatarFile, cacheAvatarUrl, esc, ic, logoMark, vbadge, badgeHue, acts, forms, toast, confirmBox, lsGet, lsSet, debounce, $, $$, sheet, closeSheet } from './ui.js';
@@ -25,7 +25,7 @@ forms.signin = async (f, d) => {
   await api.signIn(d.email.trim(), d.password);
   await loadMe();
   const next = lsGet('next'); lsSet('next', null);
-  if (me.user && !me.profile && !me.owner) { go(next && /^\/onboard/.test(next) ? next : '/onboard'); return; }
+  if (needsName()) { go('/onboard'); return; }
   go(next && !/^\/(signin|signup)/.test(next) ? next : homePath());
 };
 // DIVIRO makes the username (e.g. ada_lovelace, or ada_lovelace482 if taken). The person only types their name.
@@ -101,16 +101,16 @@ addRoute('/onboard', async ({ query }) => {
   const savedDraft = lsGet('signupDraft') || {};
   // Never reuse an email-signup draft for a different account (especially Google sign-in).
   const draft = me.user && me.user.email && savedDraft.email && String(savedDraft.email).trim().toLowerCase() === String(me.user.email).trim().toLowerCase() ? savedDraft : {};
-  const name = (me.profile && me.profile.full_name) || draft.full_name || meta.full_name || meta.name || '';
+  const name = (me.profile && me.profile.full_name) || meta.full_name || meta.name || '';
   // Like Claude: one friendly question, "What should we call you?", for accounts that came through Google. Nothing else.
-  if (me.user && !me.profile && !me.owner && !me.worker && !meta.username && !draft.full_name && lsGet('nameOk') !== me.user.id) {
+  if (me.user && !me.profile && !me.owner && !me.worker && !meta.username && lsGet('nameOk') !== me.user.id) {
     const guess = String(meta.full_name || meta.name || '').trim();
     return {
       title: 'Your name',
       html: `<div class="hero"><small>Welcome to DIVIRO</small><h2>What should we call you?</h2><p>Type your name. We use it to make DIVIRO feel like yours.</p></div><form class="card" data-form="namefirst">${fld('Your name', 'name', { val: guess, auto: 'name' })}<button class="btn block" type="submit">Continue</button></form>`,
     };
   }
-  let username = (me.profile && me.profile.username) || meta.username || draft.username || '';
+  let username = (me.profile && me.profile.username) || meta.username || '';
   if (me.user && !me.profile && name.trim().length >= 2 && !/^[A-Za-z0-9][A-Za-z0-9._]{2,19}$/.test(username)) {
     try { username = await autoUsername(name); await api.updateUserData({ full_name: name.trim(), username }); await loadMe(); } catch (_) { /* the form below is the fallback */ }
   }
@@ -175,7 +175,8 @@ forms.namefirst = async (f, d) => {
   await api.updateUserData({ full_name: name, username });
   lsSet('nameOk', me.user.id);
   await loadMe();
-  go('/onboard');
+  toast('Welcome, ' + name.split(' ')[0]);
+  go(homePath());
 };
 forms.profilecomplete = async (f, d) => {
   const name = d.name.trim(), username = d.uname.trim();
@@ -266,12 +267,13 @@ addRoute('/account', async () => {
   };
 });
 acts.clearoffline = async () => { if ('caches' in window) { await caches.delete('diviro-files'); } toast('Downloaded files cleared from this device'); };
-acts.signout = async () => { await api.signOut(); await loadMe(); toast('Signed out'); go(sel ? '/home' : '/'); };
+const wipeLocal = () => { ['signupDraft', 'nameOk', 'onboardSchool'].forEach((k) => lsSet(k, null)); };
+acts.signout = async () => { wipeLocal(); await api.signOut(); await loadMe(); toast('Signed out'); go(sel ? '/home' : '/'); };
 forms.profile = async (f, d) => { checkId(d); const ph = me.profile?.role === 'student' ? '' : (d.phone || '').trim(); if (ph && !phoneOk(ph)) throw new Error('Please enter a valid phone number (at least 10 digits), or leave it empty.'); await api.from('profiles').update({ full_name: d.name.trim(), phone: ph || null }).eq('id', me.user.id); await loadMe(); toast('Saved'); rerender(); };
 acts.delacct = async () => {
   const ok = await confirmBox({ title: 'Delete your account?', msg: 'This removes your login, your details and your Showcase posts. It cannot be undone.', ok: 'Delete my account', danger: true, typeWord: 'DELETE' });
   if (!ok) return;
-  await api.rpc('delete_my_account'); await api.signOut(); await loadMe(); clearSel(); toast('Your account was deleted'); go('/');
+  await api.rpc('delete_my_account'); wipeLocal(); await api.signOut(); await loadMe(); clearSel(); toast('Your account was deleted'); go('/');
 };
 
 // ----- legal -----

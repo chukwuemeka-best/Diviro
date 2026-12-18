@@ -47,7 +47,9 @@ export function homePath() {
   if (me.profile) return me.profile.role === 'admin' ? '/admin' : me.profile.role === 'teacher' ? '/mine' : '/home';
   return sel ? '/home' : '/';
 }
-export async function afterLogin() { await loadMe(); go(me.user && !me.profile && !me.owner && !me.worker ? '/onboard' : homePath()); }
+// A new account (for example from Google) only needs one question: "What should we call you?". Then it goes straight into the app.
+export const needsName = () => { const m = (me.user && me.user.user_metadata) || {}; return !!(me.user && !me.profile && !me.owner && !me.worker && !m.username && lsGet('nameOk') !== me.user.id); };
+export async function afterLogin() { await loadMe(); go(needsName() ? '/onboard' : homePath()); }
 
 // ---------- router ----------
 export const routes = [];
