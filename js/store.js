@@ -236,7 +236,7 @@ export function hydrateLogos(root = document) {
       }
       img.src = url;
     };
-    api.schoolLogoUrl(path, put).then((url) => {
+    api.schoolLogoUrl(path, (fresh) => put(fresh)).then((url) => {
       put(url);
       el.dataset.logoDone = path;
       if (el.dataset.logoLoading === path) delete el.dataset.logoLoading;

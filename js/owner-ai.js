@@ -39,5 +39,6 @@ forms.aisave = async (f, d) => {
   closeSheet(); toast('Saved'); rerender();
 };
 acts.aidel = async (el) => { if (!(await confirmBox({ title: 'Delete this key?', msg: 'AI will stop using it.', ok: 'Delete', danger: true }))) return; await api.rpc('ai_delete_provider', { p_id: el.dataset.id }); toast('Deleted'); rerender(); };
-acts.aiping = async (el) => { toast('Testing…'); try { const r = await api.fn('ai-note', { action: 'ping', provider_id: el.dataset.id }); toast('Works. Model: ' + r.model); } catch (e) { toast(e.message, 'err'); } };
+const pingShow = (el, msg, ok) => { let o = el.parentElement.querySelector('.pingout'); if (!o) { o = document.createElement('small'); o.className = 'pingout'; o.style.cssText = 'flex-basis:100%;font-weight:700'; el.parentElement.appendChild(o); } o.textContent = msg; o.style.color = ok ? '#15803d' : '#b91c1c'; };
+acts.aiping = async (el) => { toast('Testing…'); pingShow(el, 'Testing…', true); try { const r = await api.fn('ai-note', { action: 'ping', provider_id: el.dataset.id }); toast('Works. Model: ' + r.model); pingShow(el, '✓ Works. Model: ' + r.model, true); } catch (e) { toast(e.message, 'err'); pingShow(el, '✗ ' + e.message, false); } };
 acts['aiping-env'] = async (el) => { const kind = el.dataset.kind; if (!['gemini', 'groq'].includes(kind)) return toast('Unknown AI provider', 'err'); toast('Testing ' + kind + '…'); try { const r = await api.fn('ai-note', { action: 'ping', provider_id: 'env-' + kind }); toast(kind + ' works. Model: ' + r.model); } catch (e) { toast(e.message, 'err'); } };
