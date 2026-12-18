@@ -284,7 +284,7 @@ const wipeLocal = () => { ['signupDraft', 'nameOk', 'onboardSchool', 'obUser'].f
 acts.signout = async () => { wipeLocal(); await api.signOut(); await loadMe(); toast('Signed out'); go(sel ? '/home' : '/'); };
 forms.profile = async (f, d) => { checkId(d); const ph = me.profile?.role === 'student' ? '' : (d.phone || '').trim(); if (ph && !phoneOk(ph)) throw new Error('Please enter a valid phone number (at least 10 digits), or leave it empty.'); await api.from('profiles').update({ full_name: d.name.trim(), phone: ph || null }).eq('id', me.user.id); await loadMe(); toast('Saved'); rerender(); };
 acts.delacct = async () => {
-  const ok = await confirmBox({ title: 'Delete your account?', msg: 'This removes your login, your details and your Showcase posts. It cannot be undone.', ok: 'Delete my account', danger: true, typeWord: 'DELETE' });
+  const ok = await confirmBox({ title: 'Delete your account?', msg: 'This removes your login, your details and your Showcase posts. Notes you shared stay for your students, shown as "Former teacher". It cannot be undone.', ok: 'Delete my account', danger: true, typeWord: 'DELETE' });
   if (!ok) return;
   await api.rpc('delete_my_account'); wipeLocal(); await api.signOut(); await loadMe(); clearSel(); toast('Your account was deleted'); go('/');
 };
