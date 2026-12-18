@@ -26,7 +26,7 @@ const errBox = (m) => `<div class="banner ${/not switched on/i.test(m) ? 'info' 
 
 export function aiPanel(note) {
   if (!note || (!note.file_path && !note.file_name)) return '';
-  return `<div class="card ai"><h4 style="margin:0 0 4px">Study helper</h4><p class="muted small" style="margin:0 0 10px">Made by AI from this note. It may make mistakes, so check with your teacher.</p>
+  return `<div class="card ai"><h4 style="margin:0 0 4px">Learning tools</h4><p class="muted small" style="margin:0 0 10px">Choose how you want to work with this lesson. AI-generated explanations can make mistakes, so check important points with your teacher.</p>
   <div class="tabs"><button class="chip on" data-act="aitab" data-v="quiz">Test yourself</button><button class="chip" data-act="aitab" data-v="summary">Summary</button><button class="chip" data-act="aitab" data-v="translate">Translate</button><button class="chip" data-act="aitab" data-v="explain">Explain terms</button><button class="chip" data-act="aitab" data-v="read">Read aloud</button></div><div id="aibox"></div></div>`;
 }
 export function aiAfter(note) { stopSpeech(); Object.assign(S, { note, tab: 'quiz', quiz: null, tr: null, trLang: '' }); show('quiz'); if (navigator.onLine !== false) { call('summary').catch(() => {}); call('questions').catch(() => {}); } }
