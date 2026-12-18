@@ -112,7 +112,14 @@ addRoute('/onboard', async ({ query }) => {
   }
   let username = (me.profile && me.profile.username) || meta.username || '';
   if (me.user && !me.profile && name.trim().length >= 2 && !/^[A-Za-z0-9][A-Za-z0-9._]{2,19}$/.test(username)) {
-    try { username = await autoUsername(name); lsSet('obUser', { id: me.user.id, name: name.trim(), username }); await api.updateUserData({ full_name: name.trim(), username }); await loadMe(); } catch (_) { /* the form below is the fallback */ }
+    try {
+      const generated = await autoUsername(name);
+      await api.updateUserData({ full_name: name.trim(), username: generated });
+      await loadMe();
+      const savedMeta = (me.user && me.user.user_metadata) || {};
+      const savedUsername = String((me.profile && me.profile.username) || savedMeta.username || '').trim();
+      username = /^[A-Za-z0-9][A-Za-z0-9._]{2,19}$/.test(savedUsername) ? savedUsername : '';
+    } catch (_) { username = ''; }
   }
   const phone = meta.phone || '';
   const m = ['student', 'teacher', 'school'].includes(query.m) ? query.m : '';
@@ -160,14 +167,19 @@ function bindChecks() {
   const c = $('input[name=code]'); if (c && $('#codemsg')) c.addEventListener('blur', async () => { const v = c.value.trim(); if (v.length < 2) return; try { const free = await api.rpc('school_code_free', { p_code: v }); note($('#codemsg'), free, free ? 'This short name is free.' : 'This short name has already been taken. Add a number or a dash, like ' + v + '-1.'); } catch (_) { /* offline */ } });
 }
 acts.ob = (el) => go('/onboard?m=' + el.dataset.m);
-const kept0 = () => { const k = lsGet('obUser'); return k && me.user && k.id === me.user.id ? k : null; };
-const onboardingIdentity = () => {
+const onboardingIdentity = async () => {
   const m = (me.user && me.user.user_metadata) || {};
-  const name = String((me.profile && me.profile.full_name) || m.full_name || m.name || (kept0() || {}).name || '').trim();
-  const kept = lsGet('obUser'); const mine = kept && me.user && kept.id === me.user.id ? kept : {};
-  const username = String((me.profile && me.profile.username) || m.username || mine.username || '').trim();
+  const name = String((me.profile && me.profile.full_name) || m.full_name || m.name || '').trim();
   if (name.length < 2) throw new Error('Please complete your full name first.');
-  if (!/^[A-Za-z0-9][A-Za-z0-9._]{2,19}$/.test(username)) throw new Error('Please complete your username first.');
+  let username = String((me.profile && me.profile.username) || m.username || '').trim();
+  if (!/^[A-Za-z0-9][A-Za-z0-9._]{2,19}$/.test(username)) {
+    username = await autoUsername(name);
+    await api.updateUserData({ full_name: name, username });
+    await loadMe();
+    const savedMeta = (me.user && me.user.user_metadata) || {};
+    username = String((me.profile && me.profile.username) || savedMeta.username || '').trim();
+  }
+  if (!/^[A-Za-z0-9][A-Za-z0-9._]{2,19}$/.test(username)) throw new Error('DIVIRO could not save your username. Please check your connection and try again.');
   return { name, username };
 };
 forms.namefirst = async (f, d) => {
@@ -190,9 +202,9 @@ forms.profilecomplete = async (f, d) => {
   go('/onboard');
 };
 const joinRpc = async (args) => { const r = await api.rpc('join_school', args); if (r === 'bad_id') throw new Error('That School ID is not right. Ask your school administrator for the correct ID.'); return r; };
-forms.joinstudent = async (f, d) => { const identity = onboardingIdentity(); if (!d.school) throw new Error('Choose your school.'); await joinRpc({ p_school: d.school, p_name: identity.name, p_phone: '', p_invite: (d.jcode || '').trim() || null, p_username: identity.username, p_join_id: d.jid }); lsSet('onboardSchool', null); lsSet('signupDraft', null); toast('Welcome!'); await afterLogin(); };
+forms.joinstudent = async (f, d) => { const identity = await onboardingIdentity(); if (!d.school) throw new Error('Choose your school.'); await joinRpc({ p_school: d.school, p_name: identity.name, p_phone: '', p_invite: (d.jcode || '').trim() || null, p_username: identity.username, p_join_id: d.jid }); lsSet('onboardSchool', null); lsSet('signupDraft', null); toast('Welcome!'); await afterLogin(); };
 forms.jointeacher = async (f, d) => {
-  const identity = onboardingIdentity();
+  const identity = await onboardingIdentity();
   const s = await api.from('schools').select('id,name').ilike('code', likeEsc(d.code)).first();
   if (!s) throw new Error('We could not find a school with that short name.');
   await joinRpc({ p_school: s.id, p_name: identity.name, p_phone: '', p_invite: d.invite.trim(), p_username: identity.username, p_join_id: d.jid });
@@ -200,7 +212,7 @@ forms.jointeacher = async (f, d) => {
   toast('Welcome, teacher!'); await afterLogin();
 };
 forms.regschool = async (f, d) => {
-  const identity = onboardingIdentity();
+  const identity = await onboardingIdentity();
   if (!phoneOk(d.sphone)) throw new Error('Please enter the school phone number.');
   if (!/^[A-Za-z0-9][A-Za-z0-9._@+-]{1,15}$/.test(d.code.trim())) throw new Error('The school short name must be 2 to 16 letters or numbers. You may also use - . _ @ +');
   await api.rpc('register_school', { p_code: d.code.trim(), p_name: d.sname.trim(), p_type: d.type, p_town: d.town.trim(), p_state: d.state.trim(), p_phone: d.sphone.trim(), p_email: d.semail.trim() || null, p_admin_name: identity.name, p_admin_phone: '', p_username: identity.username });
