@@ -47,8 +47,8 @@ export function homePath() {
   if (me.profile) return me.profile.role === 'admin' ? '/admin' : me.profile.role === 'teacher' ? '/mine' : '/home';
   return sel ? '/home' : '/';
 }
-// A new account (for example from Google) only needs one question: "What should we call you?". Then it goes straight into the app.
-export const needsName = () => { const m = (me.user && me.user.user_metadata) || {}; return !!(me.user && !me.profile && !me.owner && !me.worker && !m.username && lsGet('nameOk') !== me.user.id); };
+// Every new account must choose its account type (student, teacher or school) before it goes on. The setup page asks for the name first if needed.
+export const needsName = () => !!(me.user && !me.profile && !me.owner && !me.worker);
 export async function afterLogin() { await loadMe(); go(needsName() ? '/onboard' : homePath()); }
 
 // ---------- router ----------
@@ -110,6 +110,8 @@ async function doRoute(soft) {
   if (!hit) { if (soft) return; root.innerHTML = shell({ html: `<div class="empty">${ic('search', 34)}<h3>Page not found</h3><p><a href="#/">Go to the start</a></p></div>` }, path); return; }
   const o = hit.opts;
   if (!me.loaded) await loadMe();
+  // A new account must choose its account type first; nothing else opens until it does.
+  if (needsName() && path !== '/' && !/^\/(onboard|legal|signin|signup|reset|newpass|linkin|schools|diagnose)/.test(path)) { go('/onboard'); return; }
   if (o.need) {
     const ok = o.need === 'auth' ? !!me.user : o.need === 'staff' ? isStaff() : o.need === 'admin' ? isAdmin() : o.need === 'owner' ? me.owner : o.need === 'console' ? (me.owner || me.worker) : o.need === 'school' ? !!sel : true;
     if (!ok) {

@@ -112,7 +112,7 @@ addRoute('/onboard', async ({ query }) => {
   }
   let username = (me.profile && me.profile.username) || meta.username || '';
   if (me.user && !me.profile && name.trim().length >= 2 && !/^[A-Za-z0-9][A-Za-z0-9._]{2,19}$/.test(username)) {
-    try { username = await autoUsername(name); await api.updateUserData({ full_name: name.trim(), username }); await loadMe(); } catch (_) { /* the form below is the fallback */ }
+    try { username = await autoUsername(name); lsSet('obUser', { id: me.user.id, name: name.trim(), username }); await api.updateUserData({ full_name: name.trim(), username }); await loadMe(); } catch (_) { /* the form below is the fallback */ }
   }
   const phone = meta.phone || '';
   const m = ['student', 'teacher', 'school'].includes(query.m) ? query.m : '';
@@ -160,10 +160,12 @@ function bindChecks() {
   const c = $('input[name=code]'); if (c && $('#codemsg')) c.addEventListener('blur', async () => { const v = c.value.trim(); if (v.length < 2) return; try { const free = await api.rpc('school_code_free', { p_code: v }); note($('#codemsg'), free, free ? 'This short name is free.' : 'This short name has already been taken. Add a number or a dash, like ' + v + '-1.'); } catch (_) { /* offline */ } });
 }
 acts.ob = (el) => go('/onboard?m=' + el.dataset.m);
+const kept0 = () => { const k = lsGet('obUser'); return k && me.user && k.id === me.user.id ? k : null; };
 const onboardingIdentity = () => {
   const m = (me.user && me.user.user_metadata) || {};
-  const name = String((me.profile && me.profile.full_name) || m.full_name || m.name || '').trim();
-  const username = String((me.profile && me.profile.username) || m.username || '').trim();
+  const name = String((me.profile && me.profile.full_name) || m.full_name || m.name || (kept0() || {}).name || '').trim();
+  const kept = lsGet('obUser'); const mine = kept && me.user && kept.id === me.user.id ? kept : {};
+  const username = String((me.profile && me.profile.username) || m.username || mine.username || '').trim();
   if (name.length < 2) throw new Error('Please complete your full name first.');
   if (!/^[A-Za-z0-9][A-Za-z0-9._]{2,19}$/.test(username)) throw new Error('Please complete your username first.');
   return { name, username };
@@ -173,10 +175,9 @@ forms.namefirst = async (f, d) => {
   if (name.length < 2) throw new Error('Please type your name.');
   const username = await autoUsername(name);
   await api.updateUserData({ full_name: name, username });
-  lsSet('nameOk', me.user.id);
+  lsSet('nameOk', me.user.id); lsSet('obUser', { id: me.user.id, name, username });
   await loadMe();
-  toast('Welcome, ' + name.split(' ')[0]);
-  go(homePath());
+  go('/onboard');
 };
 forms.profilecomplete = async (f, d) => {
   const name = d.name.trim(), username = d.uname.trim();
@@ -267,7 +268,7 @@ addRoute('/account', async () => {
   };
 });
 acts.clearoffline = async () => { if ('caches' in window) { await caches.delete('diviro-files'); } toast('Downloaded files cleared from this device'); };
-const wipeLocal = () => { ['signupDraft', 'nameOk', 'onboardSchool'].forEach((k) => lsSet(k, null)); };
+const wipeLocal = () => { ['signupDraft', 'nameOk', 'onboardSchool', 'obUser'].forEach((k) => lsSet(k, null)); };
 acts.signout = async () => { wipeLocal(); await api.signOut(); await loadMe(); toast('Signed out'); go(sel ? '/home' : '/'); };
 forms.profile = async (f, d) => { checkId(d); const ph = me.profile?.role === 'student' ? '' : (d.phone || '').trim(); if (ph && !phoneOk(ph)) throw new Error('Please enter a valid phone number (at least 10 digits), or leave it empty.'); await api.from('profiles').update({ full_name: d.name.trim(), phone: ph || null }).eq('id', me.user.id); await loadMe(); toast('Saved'); rerender(); };
 acts.delacct = async () => {
