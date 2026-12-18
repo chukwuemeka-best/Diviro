@@ -100,17 +100,22 @@ addRoute('/onboard', async ({ query }) => {
   const meta = (me.user && me.user.user_metadata) || {};
   const draft = lsGet('signupDraft') || {};
   const name = (me.profile && me.profile.full_name) || draft.full_name || meta.full_name || meta.name || '';
-  // Like Claude: one friendly question, "What should we call you?", for accounts that came through Google. Nothing else.
-  if (me.user && !me.profile && !me.owner && !me.worker && !meta.username && !draft.full_name && lsGet('nameOk') !== me.user.id) {
-    const guess = String(meta.full_name || meta.name || '').trim();
+  // Google already supplies the user's name in most cases. Ask only when it is genuinely missing.
+  if (me.user && !me.profile && !me.owner && !me.worker && name.trim().length < 2 && !draft.full_name && lsGet('nameOk') !== me.user.id) {
     return {
       title: 'Your name',
-      html: `<div class="hero"><small>Welcome to DIVIRO</small><h2>What should we call you?</h2><p>Type your name. We use it to make DIVIRO feel like yours.</p></div><form class="card" data-form="namefirst">${fld('Your name', 'name', { val: guess, auto: 'name' })}<button class="btn block" type="submit">Continue</button></form>`,
+      html: `<div class="hero"><small>Welcome to DIVIRO</small><h2>What should we call you?</h2><p>We couldn't get your name from Google. Please enter it once to continue.</p></div><form class="card" data-form="namefirst">${fld('Your full name', 'name', { auto: 'name' })}<button class="btn block" type="submit">Continue</button></form>`,
     };
   }
   let username = (me.profile && me.profile.username) || meta.username || draft.username || '';
   if (me.user && !me.profile && name.trim().length >= 2 && !/^[A-Za-z0-9][A-Za-z0-9._]{2,19}$/.test(username)) {
-    try { username = await autoUsername(name); await api.updateUserData({ full_name: name.trim(), username }); await loadMe(); } catch (_) { /* the form below is the fallback */ }
+    try {
+      username = await autoUsername(name);
+      await api.updateUserData({ full_name: name.trim(), username });
+      await loadMe();
+    } catch (_) {
+      username = ''; // If saving the generated username fails, keep the existing manual fallback.
+    }
   }
   const phone = meta.phone || '';
   const m = ['student', 'teacher', 'school'].includes(query.m) ? query.m : '';
