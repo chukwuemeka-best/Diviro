@@ -15,17 +15,8 @@ const likeEsc = (v) => String(v || '').trim().replace(/[\\%_]/g, '\\$&');
 const fld = (label, name, o = {}) => `<label class="fld">${esc(label)}${o.hint ? `<span class="hint">${esc(o.hint)}</span>` : ''}<input class="in" name="${name}" type="${o.type || 'text'}" ${o.req === false ? '' : 'required'} ${o.ph ? `placeholder="${esc(o.ph)}"` : ''} ${o.val ? `value="${esc(o.val)}"` : ''} ${o.auto ? `autocomplete="${o.auto}"` : ''} ${o.attrs || ''}></label>`;
 const authPage = (inner) => ({ full: true, after: () => mountGoogle(googleGate), html: `<div class="authwrap"><div class="authbox"><a class="brand" href="#/about" style="text-decoration:none;color:inherit">${logoMark(36)}DIVIRO</a>${inner}</div></div>` });
 const GOOGLE = `<div id="gslot"><button type="button" class="btn gbtn block" data-act="google" data-old disabled style="opacity:.55"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.4 30.4 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 019.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 000 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Continue with Google</button><div class="or">or use your email</div></div>`;
-// On the sign-up page a name and username are needed first. Returns true when it is fine to go on.
-const googleGate = () => {
-  if ((location.hash || '').split('?')[0] === '#/signup') {
-    const name = ($('input[name=name]')?.value || '').trim();
-    const username = ($('input[name=uname]')?.value || '').trim();
-    if (name.length < 2) { toast('Enter your full name before continuing with Google.', 'err'); return false; }
-    if (!/^[A-Za-z0-9][A-Za-z0-9._]{2,19}$/.test(username)) { toast('Choose a username with 3 to 20 letters, numbers, dots or underscores.', 'err'); return false; }
-    lsSet('signupDraft', { full_name: name, username });
-  }
-  return true;
-};
+// Google gives us the name; DIVIRO makes the username itself, so nothing is needed before continuing.
+const googleGate = () => true;
 acts.google = () => { if (googleGate()) api.googleSignIn(); };
 
 // ----- sign in -----
@@ -37,18 +28,28 @@ forms.signin = async (f, d) => {
   if (me.user && !me.profile && !me.owner) { go(next && /^\/onboard/.test(next) ? next : '/onboard'); return; }
   go(next && !/^\/(signin|signup)/.test(next) ? next : homePath());
 };
+// DIVIRO makes the username (e.g. ada_lovelace, or ada_lovelace482 if taken). The person only types their name.
+async function autoUsername(name) {
+  const words = String(name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-z0-9]+/g) || [];
+  let base = (words.length > 1 ? words[0] + '_' + words[words.length - 1] : words[0] || 'user').slice(0, 14);
+  if (base.length < 3) base = (base + 'user').slice(0, 14);
+  for (let i = 0; i < 8; i++) {
+    const cand = i === 0 ? base : base + String(Math.floor(100 + Math.random() * 9000 * (i > 4 ? 10 : 1))).slice(0, 4);
+    try { if (await api.rpc('username_free', { p_name: cand })) return cand; } catch (_) { break; }
+  }
+  return (base.slice(0, 10) + Date.now().toString().slice(-6)).slice(0, 20);
+}
 // ----- sign up -----
 addRoute('/signup', async () => {
-  const page = authPage(`<h2>Create your DIVIRO account</h2><p class="muted">Start with your name and a username. After signing up, you will choose whether you are a student, teacher or school administrator.</p>${GOOGLE}<form data-form="signup">${fld('Full name', 'name', { auto: 'name' })}${fld('Choose a username', 'uname', { ph: 'e.g. ada_lovelace', hint: '3 to 20 letters, numbers, dots or underscores. This is how people can find you.', attrs: 'minlength="3" maxlength="20" pattern="[A-Za-z0-9][A-Za-z0-9._]{2,19}" autocapitalize="off" autocomplete="username" spellcheck="false"' })}<div class="small" id="unmsg" style="margin:-6px 0 10px"></div>${fld('Email', 'email', { type: 'email', auto: 'email' })}${fld('Password', 'password', { type: 'password', auto: 'new-password', attrs: 'minlength="6"', hint: 'At least 6 characters.' })}<button class="btn block" type="submit">Create account</button></form><p class="center small" style="margin-top:14px">Already have an account? <a href="#/signin">Sign in</a></p>`);
+  const page = authPage(`<h2>Create your DIVIRO account</h2><p class="muted">Type your name, or just continue with Google. DIVIRO gives you a username. After signing up, you will choose whether you are a student, teacher or school administrator.</p>${GOOGLE}<form data-form="signup">${fld('Full name', 'name', { auto: 'name' })}${fld('Email', 'email', { type: 'email', auto: 'email' })}${fld('Password', 'password', { type: 'password', auto: 'new-password', attrs: 'minlength="6"', hint: 'At least 6 characters.' })}<button class="btn block" type="submit">Create account</button></form><p class="center small" style="margin-top:14px">Already have an account? <a href="#/signin">Sign in</a></p>`);
   page.after = () => { bindChecks(); mountGoogle(googleGate); };
   return page;
 }, { full: true });
 forms.signup = async (f, d) => {
   if (d.name.trim().length < 2) throw new Error('Please enter your full name.');
-  if (!/^[A-Za-z0-9][A-Za-z0-9._]{2,19}$/.test(d.uname.trim())) throw new Error('Choose a username with 3 to 20 letters, numbers, dots or underscores.');
-  if (!(await api.rpc('username_free', { p_name: d.uname.trim() }))) throw new Error('That username is already taken. Please choose another.');
-  lsSet('signupDraft', { full_name: d.name.trim(), username: d.uname.trim() });
-  const r = await api.signUp(d.email.trim(), d.password, { full_name: d.name.trim(), username: d.uname.trim() });
+  const uname = await autoUsername(d.name);
+  lsSet('signupDraft', { full_name: d.name.trim(), username: uname });
+  const r = await api.signUp(d.email.trim(), d.password, { full_name: d.name.trim(), username: uname });
   if (r.signedIn) { await afterLogin(); return; }
   $('.authbox').innerHTML = `<div class="center" style="padding:10px 0">${logoMark(48)}<h2>Check your email</h2><p class="muted">We sent a link to <b>${esc(d.email)}</b>.</p><ol class="small" style="text-align:left;margin:12px auto;max-width:300px;line-height:1.7"><li>Open your email app (Gmail, Yahoo, Outlook or any other).</li><li>Find the message from DIVIRO.</li><li>Tap the link inside. Your account starts working.</li></ol><a class="btn block" href="#/signin" style="margin-top:10px">I tapped the link, sign in</a><button class="btn ghost block" style="margin-top:8px" data-act="resendconfirm" data-e="${esc(d.email)}">Send the email again</button><p class="small muted" style="margin-top:12px">Nothing there? Check Spam or Promotions, and wait a minute or two.</p></div>`;
 };
@@ -99,7 +100,10 @@ addRoute('/onboard', async ({ query }) => {
   const meta = (me.user && me.user.user_metadata) || {};
   const draft = lsGet('signupDraft') || {};
   const name = (me.profile && me.profile.full_name) || draft.full_name || meta.full_name || meta.name || '';
-  const username = (me.profile && me.profile.username) || meta.username || draft.username || '';
+  let username = (me.profile && me.profile.username) || meta.username || draft.username || '';
+  if (me.user && !me.profile && name.trim().length >= 2 && !/^[A-Za-z0-9][A-Za-z0-9._]{2,19}$/.test(username)) {
+    try { username = await autoUsername(name); await api.updateUserData({ full_name: name.trim(), username }); await loadMe(); } catch (_) { /* the form below is the fallback */ }
+  }
   const phone = meta.phone || '';
   const m = ['student', 'teacher', 'school'].includes(query.m) ? query.m : '';
   const intro = `<div class="hero"><small>Set up your account</small><h2>Choose how you will use DIVIRO</h2><p>You decide your account type. DIVIRO will not assign a school until you choose one and confirm.</p></div>`;
