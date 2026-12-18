@@ -8,7 +8,7 @@ if (!document.getElementById('ai-css')) { const l = document.createElement('link
 export const AI_LANGS = [['Yoruba', 'yo-NG'], ['Igbo', 'ig-NG'], ['Hausa', 'ha-NG'], ['French', 'fr-FR'], ['English', 'en-NG']];
 const S = { note: null, tab: 'quiz', quiz: null, tr: null, trLang: '', speaking: false, rate: 1 };
 const box = () => $('#aibox');
-const aiCacheKey = (action, extra = {}) => '/_diviro_ai_cache/' + [S.note.id, action, extra.lang || '', extra.term || ''].map(encodeURIComponent).join('/');
+const aiCacheKey = (action, extra = {}) => new URL('/_diviro_ai_cache/' + [S.note.id, action, extra.lang || '', extra.term || ''].map(encodeURIComponent).join('/'), location.origin).href;
 const call = async (action, extra = {}) => {
   const key = aiCacheKey(action, extra);
   if (navigator.onLine === false && 'caches' in window) {
@@ -25,12 +25,13 @@ const loading = (t) => `<p class="muted"><span class="spin"></span>${esc(t)}</p>
 const errBox = (m) => `<div class="banner ${/not switched on/i.test(m) ? 'info' : 'warn'}">${ic('alert')}<div>${esc(m)}</div></div>`;
 
 export function aiPanel(note) {
-  if (!note || !note.file_path) return '';
+  if (!note || (!note.file_path && !note.file_name)) return '';
   return `<div class="card ai"><h4 style="margin:0 0 4px">Study helper</h4><p class="muted small" style="margin:0 0 10px">Made by AI from this note. It may make mistakes, so check with your teacher.</p>
   <div class="tabs"><button class="chip on" data-act="aitab" data-v="quiz">Test yourself</button><button class="chip" data-act="aitab" data-v="summary">Summary</button><button class="chip" data-act="aitab" data-v="translate">Translate</button><button class="chip" data-act="aitab" data-v="explain">Explain terms</button><button class="chip" data-act="aitab" data-v="read">Read aloud</button></div><div id="aibox"></div></div>`;
 }
 export function aiAfter(note) { stopSpeech(); Object.assign(S, { note, tab: 'quiz', quiz: null, tr: null, trLang: '' }); show('quiz'); if (navigator.onLine !== false) { call('summary').catch(() => {}); call('questions').catch(() => {}); } }
 export function aiWorkspace(note) { return '<div class="ai-workspace"><div class="ai-welcome"><span class="ai-mark">' + ic('sparkles', 22) + '</span><div><h2>AI Learning Assistant</h2><p>Learn from your school notes, online or offline.</p></div></div>' + aiPanel(note) + '</div>'; }
+export async function prefetchAi(note) { const old = S.note; S.note = note; try { await Promise.all([call('summary'), call('questions')]); } finally { S.note = old; } }
 
 function show(tab) {
   S.tab = tab; stopSpeech();
