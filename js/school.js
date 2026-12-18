@@ -1,7 +1,7 @@
 // Reader and student screens: home, notes, library, Showcase, results.
 import * as api from './api.js';
 import { addRoute, go, me, sel, setSel, isStaff, isAdmin, rerender, refreshSel } from './core.js';
-import { aiPanel, aiAfter } from './ai.js';
+import { aiPanel, aiAfter, aiWorkspace, prefetchAi } from './ai.js';
 import { openPdf } from './pdf-viewer.js';
 import { openImage, openText } from './reader.js';
 import { gallerySlideshow, hydrateLogos } from './store.js';
@@ -73,7 +73,7 @@ async function saveOffline(n, onProgress) {
   } else blob = await r.blob();
   const c = await caches.open(FILES);
   await c.put(savedKey(n.id), new Response(blob, { headers: { 'content-type': blob.type || 'application/octet-stream' } }));
-  const sv = saved(); sv[n.id] = { id: n.id, title: n.title, file_name: n.file_name, subject: n.subject, class_level: n.class_level, term: n.term, session: n.session, bytes: blob.size, at: Date.now(), school: sel ? sel.name : '' }; lsSet('saved', sv);
+  const sv = saved(); sv[n.id] = { id: n.id, title: n.title, file_name: n.file_name, file_path: n.file_path, subject: n.subject, class_level: n.class_level, term: n.term, session: n.session, bytes: blob.size, at: Date.now(), school: sel ? sel.name : '' }; lsSet('saved', sv); prefetchAi(n).catch(() => {});
   return blob;
 }
 async function removeOffline(id) { try { const c = await caches.open(FILES); await c.delete(savedKey(id)); } catch (_) { /* ignore */ } const s = saved(); delete s[id]; lsSet('saved', s); }
@@ -532,6 +532,27 @@ acts.enterschool = async (el) => {
 
 addRoute('/result', async () => ({ redirect: '/results' }));
 
+
+// ----- AI Learning Assistant (separate screen; not part of bottom navigation) -----
+addRoute('/ai-helper/:id', async ({ params }) => {
+  if (!sel) return needSchool();
+  let note = null;
+  try { note = await api.from('notes').select('*').eq('id', params.id).eq('school_id', sel.id).first(); }
+  catch (e) { if (!e.offline) throw e; }
+  if (!note) note = Object.values(saved()).find((n) => n.id === params.id) || null;
+  if (!note) return { title: 'AI Helper', html: '<div class="empty"><h3>Lesson not available</h3><p class="muted">Open this lesson online or download it for offline use first.</p><a class="btn" href="#/ai-helper">Choose another lesson</a></div>' };
+  return { title: 'AI Helper', wide: true, html: '<div class="ai-page"><a class="ai-back" href="#/ai-helper">' + ic('arrow-left', 17) + ' All lessons</a>' + aiWorkspace(note) + '</div>', after() { aiAfter(note); } };
+}, { need: 'school' });
+addRoute('/ai-helper', async () => {
+  if (!sel) return needSchool();
+  let notes = [];
+  try { notes = await api.from('notes').select('id,title,subject,class_level,term,session,file_path,file_name,file_bytes').eq('school_id', sel.id).order('created_at', false).limit(300); }
+  catch (e) { if (!e.offline) throw e; }
+  if (!notes.length) notes = Object.values(saved()).filter((n) => n.school === sel.name);
+  const rows = notes.filter((n) => n.file_path || n.file_name).map((n) => '<a class="ai-note-row" href="#/ai-helper/' + encodeURIComponent(n.id) + '"><span class="ai-note-icon">' + ic('book-open', 21) + '</span><span><b>' + esc(n.title || n.file_name || 'Lesson') + '</b><small>' + esc([n.subject, n.class_level, n.term].filter(Boolean).join(' • ')) + '</small></span>' + ic('chevron-right', 18) + '</a>').join('');
+  return { title: 'AI Learning Assistant', wide: true, html: '<div class="ai-page"><div class="ai-welcome"><span class="ai-mark">' + ic('sparkles', 22) + '</span><div><h2>AI Learning Assistant</h2><p>Choose a lesson to summarise, practise, translate or explore.</p></div></div><section class="ai-note-list"><h3>Your lessons</h3>' + (rows || '<div class="empty"><h3>No lessons available</h3><p class="muted">Your school notes will appear here. Download a lesson while online to use saved materials offline.</p><a class="btn" href="#/library">Open Library</a></div>') + '</section></div>' };
+}, { need: 'school' });
+
 // ----- home -----
 addRoute('/home', async () => {
   if (!sel) return needSchool();
@@ -556,6 +577,7 @@ addRoute('/home', async () => {
         <a class="hm-stat" href="#/saved"><span class="hm-ti">${ic('file', 24)}</span><div><b>${savedN} File${savedN === 1 ? '' : 's'}</b><small>Downloaded</small></div></a>
         <a class="hm-stat" href="#/notifications"><span class="hm-ti">${ic('bell', 24)}</span><div><b>${unread} Notice${unread === 1 ? '' : 's'}</b><small>Unread</small></div></a>
       </section>
+      <a class="hm-ai-feature" href="#/ai-helper"><span class="hm-ai-icon">${ic('sparkles', 25)}</span><span><b>AI Learning Assistant</b><small>Understand lessons, practise and learn at your pace.</small></span><span class="hm-ai-arrow">${ic('arrow-right', 19)}</span></a>
       <div class="hm-sec"><h2>Tools</h2><a href="#/tools">View all ›</a></div>
       <section class="hm-tools" aria-label="Tools">
         ${tool('#/library?mine=1', 'lib', 'Library', `School materials • ${nCount}`)}

@@ -113,6 +113,7 @@ const ctxOf = (n: Note) => `Note title: ${n.title}\nSubject: ${n.subject}\nClass
 const STRICT = 'Reply with strict JSON only, with no markdown and no extra words.';
 const promptFor = (kind: string, n: Note, lang: string, text: string) => {
   if (kind === 'questions') return `You are a Nigerian school teacher. Using ONLY the note given, write exactly 8 multiple-choice questions that suit ${n.class_level} students. Each question has exactly 4 options and one correct answer. Keep the language simple. ${STRICT} Format: {"questions":[{"q":"...","options":["...","...","...","..."],"answer":0,"why":"one short sentence that explains the answer"}]} where "answer" is the index (0 to 3) of the correct option.\n\n${ctxOf(n)}`;
+  if (kind === 'explanation') return `You are a patient Nigerian school teacher. Explain the term "${text}" using ONLY the note context. Give a simple definition suitable for ${n.class_level}, one short example, and why it matters in this lesson. Keep it concise and age-appropriate. ${STRICT} Format: {"explanation":"..."}\n\n${ctxOf(n)}`;
   if (kind === 'summary') return `You are a Nigerian school teacher. Write a short summary (80 to 150 words) of the note given, in plain simple English that a ${n.class_level} student can understand. ${STRICT} Format: {"summary":"..."}\n\n${ctxOf(n)}`;
   if (kind === 'text') return `Copy out ALL the readable text of the note given as clean plain text, in the original order, without comments. If there is no readable text, return an empty string. ${STRICT} Format: {"text":"..."}\n\n${ctxOf(n)}`;
   return `Translate the text below into ${lang}. Keep it natural and simple for ${n.class_level} students. Keep numbers, names and formulas as they are. ${STRICT} Format: {"text":"..."}\n\nTEXT:\n${text}`;
@@ -141,6 +142,7 @@ export function validate(kind: string, o: Record<string, unknown> | null): Recor
     return out.length >= 3 ? { questions: out } : null;
   }
   if (kind === 'summary') { const s = str(o.summary, 2500); return s.length >= 20 ? { summary: s } : null; }
+  if (kind === 'explanation') { const s = str(o.explanation, 3000); return s.length >= 15 ? { explanation: s } : null; }
   const t = str(o.text, 60000); return t.length >= 1 ? { text: t } : null;
 }
 
@@ -239,9 +241,11 @@ export async function handle(req: Request, env: Env, f: F = fetch): Promise<Resp
       catch (e) { return j(502, { error: scrub((e as Error).message, [ps[0].api_key]) }); }
     }
 
-    const kind = ({ questions: 'questions', summary: 'summary', text: 'text', translate: 'translation' } as Record<string, string>)[action];
+    const kind = ({ questions: 'questions', summary: 'summary', text: 'text', translate: 'translation', explain: 'explanation' } as Record<string, string>)[action];
     const noteId = String(b.note_id || '');
-    const lang = kind === 'translation' ? String(b.lang || '') : '';
+    const term = kind === 'explanation' ? String(b.term || '').trim().slice(0, 120) : '';
+    const lang = kind === 'translation' ? String(b.lang || '') : kind === 'explanation' ? `term:${term.toLowerCase()}` : '';
+    if (kind === 'explanation' && term.length < 2) return j(400, { error: 'Enter a word or term to explain.' });
     if (!kind || !UUID.test(noteId)) return j(400, { error: 'Bad request' });
     if (kind === 'translation' && !LANGS.includes(lang)) return j(400, { error: 'This language is not available' });
 
@@ -283,7 +287,7 @@ export async function handle(req: Request, env: Env, f: F = fetch): Promise<Resp
       if (!providers.length) throw new Fail(503, 'AI is not switched on yet');
       let mat = await loadMaterial(env, f, note);
       if (!mat.text && !mat.bytes) { const t = await cached(env, f, noteId, 'text', ''); if (t && typeof t.text === 'string') mat = { text: t.text }; }
-      content = await generate(env, f, providers, kind, note, '', '', mat);
+      content = await generate(env, f, providers, kind, note, '', kind === 'explanation' ? term : '', mat);
     }
     await store(env, f, noteId, kind, lang, content);
     recent.delete(key);
