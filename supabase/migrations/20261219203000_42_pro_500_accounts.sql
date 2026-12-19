@@ -1,0 +1,2 @@
+-- Pro plan holds at most 500 accounts (Free: 20). Already applied live as a patch of public.join_school:
+-- the account-count check became: count(profiles of school) >= case plan when 'free' then 20 else 500 end.
