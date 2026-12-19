@@ -110,12 +110,14 @@ async function loadMaterial(env: Env, f: F, note: Note): Promise<Material> {
 // ---------- prompts and validation ----------
 const ctxOf = (n: Note) => `Note title: ${n.title}\nSubject: ${n.subject}\nClass: ${n.class_level}\nTerm: ${n.term}\nDescription: ${n.description || '(none)'}`;
 const STRICT = 'Reply with strict JSON only, with no markdown and no extra words.';
+// Quality rules shared by every study tool: real lesson content only, examiner style, never talk about the app or the file.
+const quality = (n: Note) => `Write like an experienced Nigerian examiner for ${n.class_level || 'secondary'} students, in clear, natural, mature English. Base everything on the actual lesson content in the material: facts, definitions, processes, formulas, examples and reasoning. NEVER mention or ask about DIVIRO, the app, the school, the file, the title, the author, the term or the class as if they were facts, and never write questions such as "what is this note about". Test understanding (explain, apply, compare, calculate, identify, give a reason), not just memory of words. If the material does not contain enough real lesson content to do this well, reply exactly {"insufficient":true} and nothing else.`;
 const promptFor = (kind: string, n: Note, lang: string, text: string) => {
-  if (kind === 'questions') return `You are a Nigerian school teacher. Using ONLY the note given, write exactly 8 multiple-choice questions that suit ${n.class_level} students. Each question has exactly 4 options and one correct answer. Keep the language simple. ${STRICT} Format: {"questions":[{"q":"...","options":["...","...","...","..."],"answer":0,"why":"one short sentence that explains the answer"}]} where "answer" is the index (0 to 3) of the correct option.\n\n${ctxOf(n)}`;
-  if (kind === 'explanation') return `You are a patient Nigerian school teacher. Explain the term "${text}" using ONLY the note context. Give a simple definition suitable for ${n.class_level}, one short example, and why it matters in this lesson. Keep it concise and age-appropriate. ${STRICT} Format: {"explanation":"..."}\n\n${ctxOf(n)}`;
-  if (kind === 'summary') return `You are a Nigerian school teacher. Write a short summary (80 to 150 words) of the note given, in plain simple English that a ${n.class_level} student can understand. ${STRICT} Format: {"summary":"..."}\n\n${ctxOf(n)}`;
-  if (kind === 'flashcards') return `You are a Nigerian school teacher. Using ONLY the note given, make 12 revision flashcards for ${n.class_level} students. Each card has a key term or idea from the lesson and a short, simple meaning (at most 25 words). ${STRICT} Format: {"cards":[{"term":"...","meaning":"..."}]}\n\n${ctxOf(n)}`;
-  if (kind === 'test') return `You are an experienced Nigerian school teacher setting a termly test. Using ONLY the note given, write a test paper for ${n.class_level} students in ${n.subject}. Section A: 10 multiple-choice questions, each with exactly 4 options and one correct answer (1 mark each). Section B: 4 short-answer or theory questions, each worth between 2 and 5 marks, with a clear marking scheme (the model answer and the points that earn marks). Keep the language simple and suitable for the class. ${STRICT} Format: {"title":"short title","time":"e.g. 1 hour","instructions":"one or two short lines","sectionA":[{"q":"...","options":["...","...","...","..."],"answer":0}],"sectionB":[{"q":"...","marks":3,"scheme":"model answer and marking points"}]} where "answer" is the index (0 to 3) of the correct option.\n\n${ctxOf(n)}`;
+  if (kind === 'questions') return `You are a Nigerian school teacher. Using ONLY the note given, write exactly 8 multiple-choice questions that suit ${n.class_level} students. Each question has exactly 4 options and one correct answer. Wrong options must be plausible and similar in length and style to the right one; never use "all of the above" or "none of the above". ${quality(n)} ${STRICT} Format: {"questions":[{"q":"...","options":["...","...","...","..."],"answer":0,"why":"one short sentence that explains the answer"}]} where "answer" is the index (0 to 3) of the correct option.\n\n${ctxOf(n)}`;
+  if (kind === 'explanation') return `You are a patient Nigerian school teacher. Explain the term "${text}" using ONLY the note context. Give a simple definition suitable for ${n.class_level}, one short example, and why it matters in this lesson. Keep it concise and age-appropriate. ${quality(n)} ${STRICT} Format: {"explanation":"..."}\n\n${ctxOf(n)}`;
+  if (kind === 'summary') return `You are a Nigerian school teacher. Write a short summary (80 to 150 words) of the note given, as revision notes: the key ideas, definitions and steps a student must remember, not a description of the document. ${quality(n)} ${STRICT} Format: {"summary":"..."}\n\n${ctxOf(n)}`;
+  if (kind === 'flashcards') return `You are a Nigerian school teacher. Using ONLY the note given, make 12 revision flashcards for ${n.class_level} students. Each card has a key term or idea from the lesson and a short, simple meaning (at most 25 words). ${quality(n)} ${STRICT} Format: {"cards":[{"term":"...","meaning":"..."}]}\n\n${ctxOf(n)}`;
+  if (kind === 'test') return `You are an experienced Nigerian school teacher setting a termly test. Using ONLY the note given, write a test paper for ${n.class_level} students in ${n.subject}. Section A: 10 multiple-choice questions, each with exactly 4 options and one correct answer (1 mark each). Section B: 4 short-answer or theory questions, each worth between 2 and 5 marks, with a clear marking scheme (the model answer and the points that earn marks). Mix recall with application and reasoning, and make the theory questions need real answers. ${quality(n)} ${STRICT} Format: {"title":"short title","time":"e.g. 1 hour","instructions":"one or two short lines","sectionA":[{"q":"...","options":["...","...","...","..."],"answer":0}],"sectionB":[{"q":"...","marks":3,"scheme":"model answer and marking points"}]} where "answer" is the index (0 to 3) of the correct option.\n\n${ctxOf(n)}`;
   return `Copy out ALL the readable text of the note given as clean plain text, in the original order, without comments. If there is no readable text, return an empty string. ${STRICT} Format: {"text":"..."}\n\n${ctxOf(n)}`;
 };
 export function parseJson(raw: string): Record<string, unknown> | null {
@@ -221,10 +223,12 @@ async function generate(env: Env, f: F, providers: Provider[], kind: string, not
     try {
       // Groq cannot look at files. It only gets text; kinds that need the file go to a provider that can see it.
       if (p.kind === 'groq' && !mat.text && (kind === 'text' || hasFile)) { last = 'groq cannot read files'; continue; }
-      const out = validate(kind, parseJson(await callProvider(p, prompt, mat, f)));
+      const parsed = parseJson(await callProvider(p, prompt, mat, f));
+      if (parsed && parsed.insufficient === true) throw new Fail(422, 'This note does not have enough lesson text for good AI study tools yet.');
+      const out = validate(kind, parsed);
       if (out) return out;
       last = `${p.kind}: answer was not usable`;
-    } catch (e) { last = scrub((e as Error).message, keys); }
+    } catch (e) { if (e instanceof Fail) throw e; last = scrub((e as Error).message, keys); }
   }
   console.log('ai-note: all providers failed:', last);
   throw new Fail(502, 'The AI could not do this right now. Please try again later.');
@@ -320,6 +324,7 @@ export async function handle(req: Request, env: Env, f: F = fetch): Promise<Resp
       // the saved plain text of the note is best (every AI can use it); otherwise the file itself
       const tcache = await cached(env, f, noteId, 'text', '');
       const mat: Material = tcache && typeof tcache.text === 'string' && tcache.text.trim().length > 40 ? { text: tcache.text } : await loadMaterial(env, f, note);
+      if (!mat.text && !mat.bytes && (note.description || '').trim().length < 80) throw new Fail(422, 'This note does not have readable lesson text yet, so AI study tools cannot be made from it.');
       content = await generate(env, f, providers, kind, note, '', kind === 'explanation' ? term : '', mat);
     }
     await store(env, f, noteId, kind, lang, content);

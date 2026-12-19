@@ -9,7 +9,7 @@ function mk({ providers = [{ id: 'p1', kind: 'gemini', model: 'gm', api_key: 'KE
   const stored = []; const calls = [];
   const f = async (u, o = {}) => {
     u = String(u); calls.push(u);
-    if (u.includes('/rest/v1/notes?')) return res(noteOk ? [{ id: NOTE, school_id: SCH, title: 'T', subject: 'S', class_level: 'JSS 1', term: 'First term', description: 'd', file_path: null, file_name: null }] : []);
+    if (u.includes('/rest/v1/notes?')) return res(noteOk ? [{ id: NOTE, school_id: SCH, title: 'T', subject: 'S', class_level: 'JSS 1', term: 'First term', description: 'Photosynthesis is how green plants use sunlight, water and carbon dioxide to make glucose and release oxygen.', file_path: null, file_name: null }] : []);
     if (u.includes('/rest/v1/schools?')) return res([{ status: 'active', plan_end: new Date(Date.now() + 5e9).toISOString().slice(0, 10) }]);
     if (u.includes('/rest/v1/note_ai?') && (o.method || 'GET') === 'GET') { const k = u.match(/kind=eq\.(\w+)/)[1]; return res(cache[k] ? [{ content: cache[k] }] : []); }
     if (u.includes('/rest/v1/note_ai?')) { stored.push(JSON.parse(o.body)); return new Response(null, { status: 201 }); }
@@ -42,6 +42,8 @@ ok('validate drops broken questions', validate('questions', { questions: [{ q: '
 m = mk({ providers: [], gemini: null, groq: () => res({ choices: [{ message: { content: JSON.stringify(Q) } }] }) }); r = await handle(req({ action: 'questions', note_id: NOTE.replace('1', '3') }), { ...env, MY_SECRET_NAME: 'gsk_' + 'a'.repeat(30) }, m.f); j = await r.json();
 ok('uses a Groq key found in secrets when no provider is saved', r.status === 200 && m.calls.some((c) => c.includes('api.groq.com')), JSON.stringify(j));
 
+// not enough lesson content: the AI says so and nothing bad is saved
+{ const m2 = mk({ gemini: () => res({ candidates: [{ content: { parts: [{ text: '{"insufficient":true}' }] } }] }) }); const rr = await handle(req({ action: 'summary', note_id: NOTE.replace('1', '9') }), env, m2.f); ok('thin note is refused, nothing stored', rr.status === 422 && m2.stored.length === 0, String(rr.status)); }
 // Free schools have no AI tools
 { const base = mk().f; const fr = async (u, o) => (String(u).includes('/rest/v1/schools?') ? res([{ status: 'active', plan: 'free', plan_end: '2099-12-31' }]) : base(u, o)); const rr = await handle(req({ action: 'questions', note_id: NOTE }), env, fr); ok('a Free school gets no AI tools', rr.status === 403); }
 // flashcards: made once, saved for everyone
