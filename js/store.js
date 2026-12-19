@@ -170,7 +170,8 @@ addRoute('/admin/store', async () => {
   ]);
   const held = Object.fromEntries((mine || []).filter((m) => m.status === 'active').map((m) => [m.product_id, m]));
   const pct = group ? Math.min(100, Math.max(0, Math.floor(Number(group.discount_pct) || 0))) : 0;
-  const active = sel.status === 'active';
+  const freePlan = sel.plan === 'free';
+  const active = sel.status === 'active' && !freePlan;
   const KIND = { badge: 'Badge', storage: 'Storage', service: 'Service', other: 'Other' };
   const card = (p) => {
     const h = held[p.id]; const yearly = p.billing === 'yearly';
@@ -182,7 +183,7 @@ addRoute('/admin/store', async () => {
     title: 'Store', wide: true,
     html: `${planBanner(sel)}<div class="hero"><small>DIVIRO store</small><h2>Extras for your school</h2><p>Pay online and it is added to your school right after the payment is confirmed.</p></div>
     ${pct > 0 ? `<div class="banner info">${ic('cash')}<div>Your group${group.name ? ' (<b>' + esc(group.name) + '</b>)' : ''} gets <b>${pct}% off</b> yearly and termly plans. This is applied on the Plan page. Store items are sold at the prices shown here.</div></div>` : ''}
-    ${active ? '' : `<div class="banner warn">${ic('lock')}<div>Activate your school plan first, then you can buy from the store. <a href="#/admin/plan">Open the Plan page</a></div></div>`}
+    ${active ? '' : freePlan ? `<div class="banner info">${ic('lock')}<div>The store is part of the Pro plan. <a href="#/admin/plan">Upgrade to Pro</a> to buy extras.</div></div>` : `<div class="banner warn">${ic('lock')}<div>Activate your school plan first, then you can buy from the store. <a href="#/admin/plan">Open the Plan page</a></div></div>`}
     ${prods.length ? `<div class="grid">${prods.map(card).join('')}</div>` : `<div class="empty">${ic('grid', 34)}<h3>Nothing in the store yet</h3><p class="muted">New items will appear here.</p></div>`}
     <p class="muted small" style="margin-top:14px"><a href="#/admin/gallery">School pictures</a> · <a href="#/admin/plan">Plan and storage</a></p>`,
   };

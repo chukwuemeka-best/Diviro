@@ -11,14 +11,14 @@ const addMonths = (d, n) => { const x = new Date(d); x.setMonth(x.getMonth() + n
 
 addRoute('/owner', async () => {
   const [schools, pays, alerts] = await Promise.all([
-    api.from('schools').select('id,status,plan_end,type').limit(5000),
+    api.from('schools').select('id,status,plan_end,type,plan').limit(5000),
     api.from('payments').select('amount_kobo,status,paid_at').eq('status', 'success').limit(5000),
     api.from('alerts').select('*').eq('resolved', false).order('created_at', false).limit(10),
   ]);
   const by = (s) => schools.filter((x) => x.status === s).length;
   const total = pays.reduce((a, p) => a + Number(p.amount_kobo), 0) / 100;
   const m = new Date().toISOString().slice(0, 7); const month = pays.filter((p) => (p.paid_at || '').startsWith(m)).reduce((a, p) => a + Number(p.amount_kobo), 0) / 100;
-  const soon = schools.filter((s) => s.status === 'active' && s.plan_end && daysLeft(s.plan_end) <= 30).length;
+  const soon = schools.filter((s) => s.status === 'active' && s.plan !== 'free' && s.plan_end && daysLeft(s.plan_end) <= 30).length;
   return {
     title: 'Console', wide: true,
     html: `<div class="hero"><small>DIVIRO owner</small><h2>Console</h2><p>Everything across all schools.</p></div>
@@ -68,7 +68,7 @@ acts.refreshusage = () => rerender();
 
 addRoute('/owner/schools', async () => {
   const list = await api.from('schools').select('*').order('created_at', false).limit(2000);
-  const row = (s) => `<a class="li" href="#/owner/school/${esc(s.id)}" style="text-decoration:none;color:inherit"><span class="ava">${esc(s.code)}</span><span class="grow" style="min-width:0"><b>${esc(s.name)}</b><br><small class="muted">${esc([s.town, s.state].filter(Boolean).join(', '))} · ${s.type}${s.phone ? ' · Contact/WhatsApp: ' + esc(s.phone) : ''}${s.status === 'pending' ? ' · Pending for ' + esc(ago(s.created_at)) : s.plan_end ? ' · ends ' + fmtDate(s.plan_end) : ''}</small></span><span class="pill ${ST[s.status]}">${s.status === 'active' ? 'Activated' : esc(s.status)}</span></a>`;
+  const row = (s) => `<a class="li" href="#/owner/school/${esc(s.id)}" style="text-decoration:none;color:inherit"><span class="ava">${esc(s.code)}</span><span class="grow" style="min-width:0"><b>${esc(s.name)}</b><br><small class="muted">${esc([s.town, s.state].filter(Boolean).join(', '))} · ${s.type}${s.phone ? ' · Contact/WhatsApp: ' + esc(s.phone) : ''}${s.status === 'pending' ? ' · Pending for ' + esc(ago(s.created_at)) : s.plan === 'free' ? ' · Free plan' : s.plan_end ? ' · ends ' + fmtDate(s.plan_end) : ''}</small></span><span class="pill ${ST[s.status]}">${s.status === 'active' ? 'Activated' : esc(s.status)}</span></a>`;
   return {
     title: 'Schools', wide: true,
     html: `<input class="in" id="oq" placeholder="Search schools" style="margin-bottom:12px" autocomplete="off"><div class="card" id="ol"></div>`,
@@ -86,7 +86,7 @@ addRoute('/owner/school/:id', async ({ params }) => {
     title: s.name, wide: true,
     html: `<a class="small" href="#/owner/schools">← All schools</a><div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(s.name)}</h2><span class="pill ${ST[s.status]}">${esc(s.status)}</span></div>
     ${s.verified ? `<div style="margin:8px 0">${vbadge()}</div>` : ''}<p class="muted">${esc(s.code)} · ${s.type} · ${esc([s.town, s.state].filter(Boolean).join(', '))}<br>School contact / WhatsApp: <b>${esc(s.phone || 'Not provided')}</b>${s.email ? ' · ' + esc(s.email) : ''}${s.status === 'pending' ? '<br>Pending for ' + esc(ago(s.created_at)) : ''}</p>
-    <div class="stats"><div class="stat"><b style="font-size:1rem">${s.plan_end ? fmtDate(s.plan_end) : '-'}</b><small>Plan ends${d !== null && d >= 0 ? ' (' + d + 'd)' : ''}</small></div><div class="stat"><b style="font-size:1rem">${fmtBytes(u.used_bytes)}</b><small>of ${fmtBytes(u.limit_bytes)}</small></div><div class="stat"><b style="font-size:1rem">${s.free_first_year ? 'Yes' : 'No'}</b><small>Free first year</small></div></div>
+    <div class="stats"><div class="stat"><b style="font-size:1rem">${s.plan === 'free' ? 'Free' : s.plan_end ? fmtDate(s.plan_end) : '-'}</b><small>${s.plan === 'free' ? 'Plan (no end date)' : 'Plan ends' + (d !== null && d >= 0 ? ' (' + d + 'd)' : '')}</small></div><div class="stat"><b style="font-size:1rem">${fmtBytes(u.used_bytes)}</b><small>of ${fmtBytes(u.limit_bytes)}</small></div><div class="stat"><b style="font-size:1rem">${s.free_first_year ? 'Yes' : 'No'}</b><small>Free first year</small></div></div>
     ${admins.length ? `<p class="small"><b>Admin${admins.length > 1 ? 's' : ''}:</b> ${admins.map((a) => esc(a.full_name) + ' (' + esc(a.phone) + ')').join(', ')}</p>` : ''}</div>
     ${me.owner ? `<div class="card"><h4>Actions</h4><div class="row">
     ${s.status !== 'active' ? `<button class="btn" data-act="grantfree" data-id="${esc(s.id)}">Activate for 1 term</button>` : ''}

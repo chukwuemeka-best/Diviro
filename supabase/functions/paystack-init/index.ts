@@ -52,10 +52,11 @@ export async function handle(req: Request, env: Record<string, string | undefine
     const prof = (await pr.json())[0];
     if (!prof || prof.role !== 'admin' || prof.school_id !== school) return j(403, { error: 'Only the school admin can pay' });
 
-    const sr = await f(`${env.SUPABASE_URL}/rest/v1/schools?id=eq.${school}&select=type,status,plan_end,name,group_id`, { headers: svc });
+    const sr = await f(`${env.SUPABASE_URL}/rest/v1/schools?id=eq.${school}&select=type,status,plan,plan_end,name,group_id`, { headers: svc });
     const s = (await sr.json())[0];
     if (!s) return j(404, { error: 'School not found' });
     if (s.status === 'suspended' || s.status === 'archived') return j(403, { error: 'This school is closed. Please contact DIVIRO.' });
+    if (s.plan === 'free' && (purpose === 'addon' || purpose === 'product')) return j(400, { error: 'Extra storage is part of the Pro plan. Upgrade to Pro first.' });
     let amount: number;
     let productName = '';
     if (purpose === 'product') {
@@ -72,7 +73,7 @@ export async function handle(req: Request, env: Record<string, string | undefine
     } else {
       amount = PRICE[s.type]?.[purpose];
       if (!amount) return j(400, { error: 'No price for this school' });
-      if (s.plan_end) {
+      if (s.plan_end && s.plan !== 'free') {
         const left = (new Date(s.plan_end).getTime() - Date.now()) / 86400000;
         if (left > 92) return j(400, { error: 'You can renew when 3 months or less remain on your plan' });
       }

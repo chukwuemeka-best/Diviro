@@ -534,8 +534,10 @@ addRoute('/result', async () => ({ redirect: '/results' }));
 
 
 // ----- AI Learning Assistant (separate screen; not part of bottom navigation) -----
+const aiLocked = () => ({ title: 'AI Learning Assistant', html: '<div class="empty">' + ic('lock', 34) + '<h3>AI learning tools are part of the Pro plan</h3><p class="muted">' + (isAdmin() ? 'Upgrade your school to Pro to unlock practice questions, flashcards, summaries and teacher tests.' : 'Your school is on the Free plan. Ask your school admin to upgrade to Pro to unlock these tools.') + '</p>' + (isAdmin() ? '<a class="btn" href="#/admin/plan">Upgrade to Pro</a>' : '') + '</div>' });
 addRoute('/ai-helper/:id', async ({ params }) => {
   if (!sel) return needSchool();
+  if (sel.plan === 'free') return aiLocked();
   let note = null;
   try { note = await api.from('notes').select('*').eq('id', params.id).eq('school_id', sel.id).first(); }
   catch (e) { if (!e.offline) throw e; }
@@ -545,6 +547,7 @@ addRoute('/ai-helper/:id', async ({ params }) => {
 }, { need: 'school' });
 addRoute('/ai-helper', async () => {
   if (!sel) return needSchool();
+  if (sel.plan === 'free') return aiLocked();
   let notes = [];
   try { notes = await api.from('notes').select('id,title,subject,class_level,term,session,file_path,file_name,file_bytes').eq('school_id', sel.id).order('created_at', false).limit(300); }
   catch (e) { if (!e.offline) throw e; }

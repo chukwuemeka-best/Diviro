@@ -112,6 +112,8 @@ ok('pay: primary year = 75,000 naira', c.body.amount_kobo === 7500000);
 c = [];
 await init(req({ school_id: SCHOOL, purpose: 'addon', qty: 2 }), env, initFetch({ role: 'admin', school_id: SCHOOL }, { type: 'primary', status: 'active', plan_end: '2099-01-01', name: 'S' }, c));
 ok('pay: 2 extra GB = 12,000 naira', c.body.amount_kobo === 1200000);
+{ const c2 = []; let rr = await init(req({ school_id: SCHOOL, purpose: 'addon', qty: 1 }), env, initFetch({ role: 'admin', school_id: SCHOOL }, { type: 'secondary', status: 'active', plan: 'free', plan_end: '2099-12-31', name: 'S' }, c2)); ok('pay: a Free school cannot buy extra storage', rr.status === 400);
+  const c3 = []; await init(req({ school_id: SCHOOL, purpose: 'year' }), env, initFetch({ role: 'admin', school_id: SCHOOL }, { type: 'secondary', status: 'active', plan: 'free', plan_end: '2099-12-31', name: 'S' }, c3)); ok('pay: a Free school can upgrade to a Pro year', c3.body && c3.body.amount_kobo === 10500000); }
 r = await init(req({ school_id: SCHOOL, purpose: 'term' }), env, initFetch({ role: 'teacher', school_id: SCHOOL }, { type: 'secondary', status: 'active', plan_end: null })); ok('pay: teacher cannot pay', r.status === 403);
 r = await init(req({ school_id: SCHOOL, purpose: 'term' }), env, initFetch({ role: 'admin', school_id: '99999999-2222-3333-4444-555555555555' }, { type: 'secondary', status: 'active' })); ok('pay: admin of another school cannot pay', r.status === 403);
 const far = new Date(Date.now() + 200 * 86400000).toISOString().slice(0, 10);

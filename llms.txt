@@ -10,7 +10,8 @@
 - Works on phones and computers, and can be installed from the browser.
 
 ## Plans
-- Secondary schools: N105,000 per year (N35,000 per term). Primary schools: N75,000 per year (N25,000 per term). Extra storage available.
+- Free plan: 100 MB storage, up to 20 accounts, no AI tools, no end date; upgrade to Pro keeps all data.
+- Pro plan: Secondary schools: N105,000 per year (N35,000 per term). Primary schools: N75,000 per year (N25,000 per term). Extra storage available.
 
 ## Links
 - Home: https://diviro.com.ng/

@@ -14,7 +14,7 @@ const MAX_AI_FILE = 15 * 1024 * 1024;
 const MAX_READ = 26 * 1024 * 1024;
 type Env = Record<string, string | undefined>;
 type F = typeof fetch;
-type Note = { id: string; school_id: string; title: string; subject: string; class_level: string; term: string; description: string; file_path: string | null; file_name: string | null };
+type Note = { plan?: string; id: string; school_id: string; title: string; subject: string; class_level: string; term: string; description: string; file_path: string | null; file_name: string | null };
 type Provider = { id: string; kind: string; model: string; api_key: string };
 type Material = { bytes?: Uint8Array; mime?: string; text?: string };
 class Fail extends Error { status: number; constructor(status: number, msg: string) { super(msg); this.status = status; } }
@@ -71,12 +71,12 @@ async function loadNote(env: Env, f: F, id: string): Promise<Note | null> {
   if (!r.ok) return null;
   const note = ((await r.json()) as Note[])[0];
   if (!note) return null;
-  const s = await rest(env, f, `schools?id=eq.${note.school_id}&select=status,plan_end&limit=1`);
+  const s = await rest(env, f, `schools?id=eq.${note.school_id}&select=status,plan_end,plan&limit=1`);
   if (!s.ok) return null;
-  const sc = ((await s.json()) as { status: string; plan_end: string | null }[])[0];
+  const sc = ((await s.json()) as { status: string; plan_end: string | null; plan?: string }[])[0];
   if (!sc || sc.status !== 'active' || !sc.plan_end) return null;
   const limit = new Date(sc.plan_end + 'T00:00:00Z').getTime() + 104 * 86400000; // plan end + 14 days grace + 90 days read-only
-  return Date.now() <= limit + 86400000 ? note : null;
+  return Date.now() <= limit + 86400000 ? { ...note, plan: sc.plan || 'pro' } : null;
 }
 async function fileUrl(env: Env, f: F, path: string): Promise<string | null> {
   if (path.startsWith('sb/')) {
@@ -286,6 +286,7 @@ export async function handle(req: Request, env: Env, f: F = fetch): Promise<Resp
 
     const note = await loadNote(env, f, noteId);
     if (!note) return j(404, { error: 'This note is not available' });
+    if (note.plan === 'free') return j(403, { error: 'AI learning tools are part of the Pro plan. Ask your school admin to upgrade.' });
 
     if (kind === 'test' && !(await isStaff(env, f, auth, note.school_id))) return j(403, { error: 'Only teachers of this school can make a test.' });
     const fresh = kind === 'test' && b.fresh === true; // a teacher may ask for a different test

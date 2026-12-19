@@ -42,6 +42,8 @@ ok('validate drops broken questions', validate('questions', { questions: [{ q: '
 m = mk({ providers: [], gemini: null, groq: () => res({ choices: [{ message: { content: JSON.stringify(Q) } }] }) }); r = await handle(req({ action: 'questions', note_id: NOTE.replace('1', '3') }), { ...env, MY_SECRET_NAME: 'gsk_' + 'a'.repeat(30) }, m.f); j = await r.json();
 ok('uses a Groq key found in secrets when no provider is saved', r.status === 200 && m.calls.some((c) => c.includes('api.groq.com')), JSON.stringify(j));
 
+// Free schools have no AI tools
+{ const base = mk().f; const fr = async (u, o) => (String(u).includes('/rest/v1/schools?') ? res([{ status: 'active', plan: 'free', plan_end: '2099-12-31' }]) : base(u, o)); const rr = await handle(req({ action: 'questions', note_id: NOTE }), env, fr); ok('a Free school gets no AI tools', rr.status === 403); }
 // flashcards: made once, saved for everyone
 const FC = { cards: [1, 2, 3, 4, 5].map((i) => ({ term: 'T' + i, meaning: 'M' + i })) };
 m = mk({ gemini: () => res({ candidates: [{ content: { parts: [{ text: JSON.stringify(FC) }] } }] }) }); r = await handle(req({ action: 'flashcards', note_id: NOTE.replace('1', '6') }), env, m.f); j = await r.json();
