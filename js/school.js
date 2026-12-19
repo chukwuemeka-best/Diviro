@@ -33,7 +33,7 @@ export const ext = (n) => ((String(n || '').split('.').pop() || '').toUpperCase(
 // ----- plan banner (shown to members) -----
 export function planBanner(s) {
   if (!s || !isMember()) return '';
-  if (s.status === 'pending') return `<div class="banner warn">${ic('clock')}<div>Your school is waiting for its first payment. ${isAdmin() ? '<a href="#/admin/plan">Open the Plan page</a>' : 'Ask your school admin.'}</div></div>`;
+  if (s.status === 'pending') return `<div class="banner warn">${ic('clock')}<div>Your school has no plan yet. ${isAdmin() ? '<a href="#/admin/plan">Start free or pay</a>. A school with no plan is removed 30 days after registration.' : 'Ask your school admin.'}</div></div>`;
   if (!s.plan_end) return '';
   const d = daysLeft(s.plan_end);
   if (d > 30 || (d > 14 && !isAdmin())) return '';

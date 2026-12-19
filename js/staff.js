@@ -203,6 +203,7 @@ addRoute('/admin/plan', async ({ query }) => {
     <div class="card"><h4 style="margin:0 0 4px">Storage</h4><p class="muted small" style="margin:0 0 10px">Notes, pictures, library files and Showcase posts all count here. ${isFree ? 'The Free plan includes 100 MB. Pro gives ' + (sel.type === 'primary' ? '700 MB' : '1 GB') + ' and lets you buy more.' : (sel.type === 'primary' ? 'Primary schools start with 700 MB' : 'Secondary schools start with 1 GB') + '; extra storage is sold below.'}</p>${meter(u)}</div>
     ${nextYear}
     ${sel.status === 'suspended' || sel.status === 'archived' ? `<div class="banner bad">${ic('lock')}<div>This school is closed. Please contact DIVIRO to restore it.</div></div>` : `
+    ${sel.status === 'pending' && !pays.some((x) => x.status === 'success') ? `<div class="card"><h4>Start free</h4><p class="muted small">Not ready to pay yet? Start the Free plan now: 100 MB of storage and up to 20 accounts, with no AI tools. You can upgrade to Pro any time and nothing is lost.</p><button class="btn" data-act="startfree">Start free instead</button><p class="small muted" style="margin:10px 0 0">A school that does not start any plan is removed 30 days after it was registered${sel.created_at ? ', which is <b>' + fmtDate(new Date(new Date(sel.created_at).getTime() + 30 * 86400000)) + '</b>' : ''}. Your own account stays, so you can register again.</p></div>` : ''}
     ${isFree ? `<div class="card"><h4>What Pro adds</h4><ul class="muted small" style="margin:0 0 0 18px;padding:0"><li>${sel.type === 'primary' ? '700 MB' : '1 GB'} of storage, and you can buy more</li><li>No limit of 20 accounts</li><li>AI learning tools: practice questions, flashcards, summaries, teacher tests and weak-topics report</li></ul><p class="small" style="margin:10px 0 0">Everything you already have stays exactly as it is.</p></div>` : ''}
     <div class="card"><h4>${isFree ? 'Upgrade to Pro' : active ? 'Renew' : 'Activate your school'}</h4>${!active || canRenew || isFree ? `<p class="muted small">Pay online by card, bank transfer or USSD. Your plan updates by itself when the payment is confirmed. No hidden fees.</p><div class="row">${payBtn('year', 'Pay for a year', pr.year)}${payBtn('term', 'Pay for a term', pr.term)}</div>` : `<p class="muted small">You can renew when 3 months or less remain on your plan.</p>`}</div>
     ${firstTime || sel.referral_code ? referralBox(sel) : ''}
@@ -214,6 +215,7 @@ addRoute('/admin/plan', async ({ query }) => {
 }, { need: 'admin' });
 async function startPay(purpose, qty) { const r = await api.fn('paystack-init', { school_id: sel.id, purpose, qty }); location.href = r.url; }
 acts.pay = (el) => startPay(el.dataset.p, 1);
+acts.startfree = async () => { await api.rpc('start_free_plan'); await refreshSel(); toast('Your Free plan is active'); rerender(); };
 forms.addon = (f, d) => startPay('addon', Number(d.qty));
 let lastExport = null;
 async function getExport() { return api.rpc('export_school_data', { p_school: sel.id }); }
