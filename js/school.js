@@ -449,8 +449,12 @@ const POST_RULES = `<h3>Before you post</h3><p class="muted small">These rules a
   <ul class="small muted" style="margin:0 0 0 18px;padding:0"><li>Nudity or sexual content</li><li>Fighting, violence, bullying or shaming anyone</li><li>Insults or hate against a tribe, religion or person</li><li>Drugs, alcohol, weapons or dangerous stunts</li><li>Exam malpractice or leaked papers</li><li>Photos or videos of anyone without their permission</li><li>Copyrighted music, movies or other people's work</li><li>Adverts, scams or politics</li><li>Phone numbers, addresses or other private details</li></ul>
   <p class="small muted" style="margin:12px 0">Your school is responsible for what its members post, and school admins can remove any post. Posts that break these rules can be removed, and accounts can be warned or blocked.</p>
   <button class="btn block" data-act="postrules">Agree and continue</button><button class="btn block ghost" style="margin-top:8px" data-act="closesheet">Cancel</button>`;
-acts.newpost = () => sheet(POST_RULES);
-acts.postrules = () => openComposer();
+// the rules show once, at an account's first post; the date is kept on the profile (a new account after deleting shows them again)
+acts.newpost = () => (me.profile && me.profile.post_rules_at ? openComposer() : sheet(POST_RULES));
+acts.postrules = async () => {
+  try { await api.rpc('accept_post_rules'); if (me.profile) me.profile.post_rules_at = new Date().toISOString(); } catch (_) { /* the post can still go ahead; the rules show again next time */ }
+  openComposer();
+};
 const openComposer = () => sheet(`<h3>Share with Diviro</h3><p class="muted small">Everyone sees your username. Your school's name shows only as a small tag.</p><form data-form="newpost"><label class="fld">Title<input class="in" name="title" required minlength="3" maxlength="120"></label><label class="fld">Category<select class="in" name="type">${TYPES.map((t) => `<option value="${t}">${esc(typeLabel(t))}</option>`).join('')}</select></label><label class="fld">Your story, idea or description<textarea class="in" name="body" rows="5" maxlength="4000" placeholder="Write here…"></textarea></label><label class="fld">Picture or drawing (optional)<input class="in" type="file" name="img" accept="image/*"></label><button class="btn block" type="submit">Publish</button></form>`);
 forms.newpost = async (f, d) => {
   if (!me.user || !me.profile?.school_id) throw new Error('Join a school before publishing to Showcase.');
