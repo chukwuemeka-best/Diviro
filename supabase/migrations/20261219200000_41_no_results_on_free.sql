@@ -1,0 +1,2 @@
+-- Free plan: results cannot be posted or checked. Already applied live (triggers on result_sets/students, publish_results and check_result updated).
+-- See the live function definitions; publish_results and check_result gained a plan = 'free' guard.

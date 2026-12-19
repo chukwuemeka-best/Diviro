@@ -49,6 +49,7 @@ export function buildRows(text, students) {
 
 // ----- list -----
 addRoute('/admin/results', async () => {
+  if (sel.plan === 'free') return { title: 'Results', html: `<div class="empty">${ic('lock', 34)}<h3>Results are part of the Pro plan</h3><p class="muted">Upgrade your school to Pro to post results and let students check them with a student number and PIN. Everything you have already added stays as it is.</p><a class="btn" href="#/admin/plan">Upgrade to Pro</a></div>` };
   const [sets, studs, log] = await Promise.all([
     api.from('result_sets').select('*').eq('school_id', sel.id).order('published_at', false).limit(100),
     api.from('students').select('*').eq('school_id', sel.id).order('seq').limit(5000),
@@ -80,6 +81,7 @@ acts.closesheet = () => closeSheet();
 
 // ----- publish -----
 addRoute('/admin/results/new', async () => {
+  if (sel.plan === 'free') return { title: 'Results', html: `<div class="empty">${ic('lock', 34)}<h3>Results are part of the Pro plan</h3><p class="muted">Upgrade your school to Pro to post results and let students check them with a student number and PIN. Everything you have already added stays as it is.</p><a class="btn" href="#/admin/plan">Upgrade to Pro</a></div>` };
   const studs = await api.from('students').select('id,student_no,name,class_name').eq('school_id', sel.id).limit(5000);
   window._studs = studs;
   const existing = await api.from('result_sets').select('term_label').eq('school_id', sel.id).limit(100);

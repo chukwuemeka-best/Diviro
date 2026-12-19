@@ -479,6 +479,7 @@ export function renderResult(set, student, school) {
 }
 const RES_KEY = 'lastresult';
 addRoute('/results', async () => {
+  if (sel && sel.plan === 'free') return { title: 'Results', html: `<div class="empty">${ic('lock', 34)}<h3>Online results are not available for this school</h3><p class="muted">Please ask your school for your result.</p></div>` };
   const last = lsGet(RES_KEY, {});
   return {
     title: 'Results', html: `<div class="hero"><small>Private</small><h2>Check my result</h2><p>Use the school code, your student number and your PIN. Your school gives you these.</p></div>
