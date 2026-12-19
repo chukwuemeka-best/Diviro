@@ -6,7 +6,7 @@
 - Students find their school, read class notes and school library materials, see notices, and check exam results with school code, student number and PIN. Reading needs no account.
 - Showcase: student accounts let students share projects.
 - Teachers and administrators upload notes, post notices, publish results by class and term with positions, manage their team, and give the school a page with logo and website.
-- AI study tools (quizzes, summaries) are prepared from uploaded notes.
+- AI study tools (quizzes, flashcards, summaries, printable teacher tests) are prepared from uploaded notes.
 - Works on phones and computers, and can be installed from the browser.
 
 ## Plans

@@ -1,7 +1,7 @@
 // Reader and student screens: home, notes, library, Showcase, results.
 import * as api from './api.js';
 import { addRoute, go, me, sel, setSel, isStaff, isAdmin, rerender, refreshSel } from './core.js';
-import { aiPanel, aiAfter, aiWorkspace, prefetchAi } from './ai.js';
+import { aiPanel, aiAfter, aiWorkspace, prefetchAi, weakTopics } from './ai.js';
 import { openPdf } from './pdf-viewer.js';
 import { openImage, openText } from './reader.js';
 import { gallerySlideshow, hydrateLogos } from './store.js';
@@ -549,8 +549,9 @@ addRoute('/ai-helper', async () => {
   try { notes = await api.from('notes').select('id,title,subject,class_level,term,session,file_path,file_name,file_bytes').eq('school_id', sel.id).order('created_at', false).limit(300); }
   catch (e) { if (!e.offline) throw e; }
   if (!notes.length) notes = Object.values(saved()).filter((n) => n.school === sel.name);
+  const weak = await weakTopics(sel.id).catch(() => '');
   const rows = notes.filter((n) => n.file_path || n.file_name).map((n) => '<a class="ai-note-row" href="#/ai-helper/' + encodeURIComponent(n.id) + '"><span class="ai-note-icon">' + ic('book-open', 21) + '</span><span><b>' + esc(n.title || n.file_name || 'Lesson') + '</b><small>' + esc([n.subject, n.class_level, n.term].filter(Boolean).join(' • ')) + '</small></span>' + ic('chevron-right', 18) + '</a>').join('');
-  return { title: 'AI Learning Assistant', wide: true, html: '<div class="ai-page"><div class="ai-welcome"><span class="ai-mark">' + ic('sparkles', 22) + '</span><div><h2>AI Learning Assistant</h2><p>Choose a lesson to summarise, practise, translate or explore.</p></div></div><section class="ai-note-list"><h3>Your lessons</h3>' + (rows || '<div class="empty"><h3>No lessons available</h3><p class="muted">Your school notes will appear here. Download a lesson while online to use saved materials offline.</p><a class="btn" href="#/library">Open Library</a></div>') + '</section></div>' };
+  return { title: 'AI Learning Assistant', wide: true, html: '<div class="ai-page"><div class="ai-welcome"><span class="ai-mark">' + ic('sparkles', 22) + '</span><div><h2>AI Learning Assistant</h2><p>Choose a lesson to summarise, practise, revise with flashcards, get a summary or listen to it.</p></div></div><section class="ai-note-list"><h3>Your lessons</h3>' + (rows || '<div class="empty"><h3>No lessons available</h3><p class="muted">Your school notes will appear here. Download a lesson while online to use saved materials offline.</p><a class="btn" href="#/library">Open Library</a></div>') + '</section>' + weak + '</div>' };
 }, { need: 'school' });
 
 // ----- home -----

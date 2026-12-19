@@ -35,10 +35,25 @@ r = await handle(req({ action: 'questions', note_id: NOTE.replace('1', '4') }), 
 ok('falls back to groq when gemini fails', r.status === 200 && j.content.questions.length === 4);
 m = mk({ gemini: () => res({ candidates: [{ content: { parts: [{ text: 'not json at all' }] } }] }) }); r = await handle(req({ action: 'questions', note_id: NOTE.replace('1', '5') }), env, m.f);
 ok('bad model output is handled', r.status === 502 && !JSON.stringify(await r.json()).includes('KEY1'));
-r = await handle(req({ action: 'translate', note_id: NOTE, lang: 'Klingon' }), env, mk().f); ok('unknown language rejected', r.status === 400);
+r = await handle(req({ action: 'translate', note_id: NOTE, lang: 'Yoruba' }), env, mk().f); ok('translation is gone (bad request)', r.status === 400);
 r = await handle(req({ action: 'questions', note_id: NOTE }, ''), env, mk().f); ok('needs bearer', r.status === 401);
 ok('validate drops broken questions', validate('questions', { questions: [{ q: 'x', options: ['a'], answer: 0 }] }) === null && parseJson('```json\n{"a":1}\n```').a === 1);
 // keys placed straight in Supabase secrets are found by their shape
 m = mk({ providers: [], gemini: null, groq: () => res({ choices: [{ message: { content: JSON.stringify(Q) } }] }) }); r = await handle(req({ action: 'questions', note_id: NOTE.replace('1', '3') }), { ...env, MY_SECRET_NAME: 'gsk_' + 'a'.repeat(30) }, m.f); j = await r.json();
 ok('uses a Groq key found in secrets when no provider is saved', r.status === 200 && m.calls.some((c) => c.includes('api.groq.com')), JSON.stringify(j));
+
+// flashcards: made once, saved for everyone
+const FC = { cards: [1, 2, 3, 4, 5].map((i) => ({ term: 'T' + i, meaning: 'M' + i })) };
+m = mk({ gemini: () => res({ candidates: [{ content: { parts: [{ text: JSON.stringify(FC) }] } }] }) }); r = await handle(req({ action: 'flashcards', note_id: NOTE.replace('1', '6') }), env, m.f); j = await r.json();
+ok('flashcards are made and stored', r.status === 200 && j.content.cards.length === 5 && m.stored[0].kind === 'flashcards', JSON.stringify(j));
+ok('validate drops too few flashcards', validate('flashcards', { cards: [{ term: 'a', meaning: 'b' }] }) === null);
+// the printable test is for teachers of that school only
+const TST = { title: 'Test', time: '1 hour', instructions: 'Answer all', sectionA: [1, 2, 3, 4, 5].map((i) => ({ q: 'Q' + i, options: ['a', 'b', 'c', 'd'], answer: 1 })), sectionB: [{ q: 'Explain', marks: 3, scheme: 'point one; point two' }, { q: 'Define', marks: 2, scheme: 'definition' }] };
+const staffF = (isStaff, base) => async (u, o = {}) => { u = String(u); if (u.includes('/auth/v1/user')) return res({ id: 'bbbbbbbb-2222-3333-4444-555555555555' }); if (u.includes('/rest/v1/memberships?')) return res(isStaff ? [{ role: 'teacher' }] : []); if (u.includes('/rest/v1/profiles?')) return res([]); return base(u, o); };
+m = mk({ gemini: () => res({ candidates: [{ content: { parts: [{ text: JSON.stringify(TST) }] } }] }) });
+r = await handle(req({ action: 'test', note_id: NOTE.replace('1', '7') }), env, staffF(false, m.f)); ok('a student cannot make a test', r.status === 403 && m.stored.length === 0);
+m = mk({ gemini: () => res({ candidates: [{ content: { parts: [{ text: JSON.stringify(TST) }] } }] }) });
+r = await handle(req({ action: 'test', note_id: NOTE.replace('1', '7') }), env, staffF(true, m.f)); j = await r.json();
+ok('a teacher can make a test and it is saved', r.status === 200 && j.content.sectionA.length === 5 && j.content.sectionB.length === 2 && m.stored[0].kind === 'test', JSON.stringify(j));
+ok('validate rejects a test with no marking scheme', validate('test', { sectionA: TST.sectionA, sectionB: [{ q: 'x', marks: 3, scheme: '' }, { q: 'y', marks: 2, scheme: '' }] }) === null);
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);

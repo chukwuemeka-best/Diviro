@@ -1,4 +1,4 @@
-// Makes study helpers for a note (questions, summary, plain text, translation) with the AI providers the owner switched on.
+// Makes study helpers for a note (questions, summary, flashcards, plain text, explanations, and a printable test for teachers) with the AI providers the owner switched on.
 // Every result is generated ONCE and stored, so every student sees the same thing. API keys stay on the server.
 import { presign, encodePath } from './s3.ts';
 
@@ -10,7 +10,6 @@ const cors = {
 const j = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const BUCKET = 'diviro-files';
-export const LANGS = ['Yoruba', 'Igbo', 'Hausa', 'French', 'English'];
 const MAX_AI_FILE = 15 * 1024 * 1024;
 const MAX_READ = 26 * 1024 * 1024;
 type Env = Record<string, string | undefined>;
@@ -115,8 +114,9 @@ const promptFor = (kind: string, n: Note, lang: string, text: string) => {
   if (kind === 'questions') return `You are a Nigerian school teacher. Using ONLY the note given, write exactly 8 multiple-choice questions that suit ${n.class_level} students. Each question has exactly 4 options and one correct answer. Keep the language simple. ${STRICT} Format: {"questions":[{"q":"...","options":["...","...","...","..."],"answer":0,"why":"one short sentence that explains the answer"}]} where "answer" is the index (0 to 3) of the correct option.\n\n${ctxOf(n)}`;
   if (kind === 'explanation') return `You are a patient Nigerian school teacher. Explain the term "${text}" using ONLY the note context. Give a simple definition suitable for ${n.class_level}, one short example, and why it matters in this lesson. Keep it concise and age-appropriate. ${STRICT} Format: {"explanation":"..."}\n\n${ctxOf(n)}`;
   if (kind === 'summary') return `You are a Nigerian school teacher. Write a short summary (80 to 150 words) of the note given, in plain simple English that a ${n.class_level} student can understand. ${STRICT} Format: {"summary":"..."}\n\n${ctxOf(n)}`;
-  if (kind === 'text') return `Copy out ALL the readable text of the note given as clean plain text, in the original order, without comments. If there is no readable text, return an empty string. ${STRICT} Format: {"text":"..."}\n\n${ctxOf(n)}`;
-  return `Translate the text below into ${lang}. Keep it natural and simple for ${n.class_level} students. Keep numbers, names and formulas as they are. ${STRICT} Format: {"text":"..."}\n\nTEXT:\n${text}`;
+  if (kind === 'flashcards') return `You are a Nigerian school teacher. Using ONLY the note given, make 12 revision flashcards for ${n.class_level} students. Each card has a key term or idea from the lesson and a short, simple meaning (at most 25 words). ${STRICT} Format: {"cards":[{"term":"...","meaning":"..."}]}\n\n${ctxOf(n)}`;
+  if (kind === 'test') return `You are an experienced Nigerian school teacher setting a termly test. Using ONLY the note given, write a test paper for ${n.class_level} students in ${n.subject}. Section A: 10 multiple-choice questions, each with exactly 4 options and one correct answer (1 mark each). Section B: 4 short-answer or theory questions, each worth between 2 and 5 marks, with a clear marking scheme (the model answer and the points that earn marks). Keep the language simple and suitable for the class. ${STRICT} Format: {"title":"short title","time":"e.g. 1 hour","instructions":"one or two short lines","sectionA":[{"q":"...","options":["...","...","...","..."],"answer":0}],"sectionB":[{"q":"...","marks":3,"scheme":"model answer and marking points"}]} where "answer" is the index (0 to 3) of the correct option.\n\n${ctxOf(n)}`;
+  return `Copy out ALL the readable text of the note given as clean plain text, in the original order, without comments. If there is no readable text, return an empty string. ${STRICT} Format: {"text":"..."}\n\n${ctxOf(n)}`;
 };
 export function parseJson(raw: string): Record<string, unknown> | null {
   let s = String(raw || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
@@ -143,6 +143,27 @@ export function validate(kind: string, o: Record<string, unknown> | null): Recor
   }
   if (kind === 'summary') { const s = str(o.summary, 2500); return s.length >= 20 ? { summary: s } : null; }
   if (kind === 'explanation') { const s = str(o.explanation, 3000); return s.length >= 15 ? { explanation: s } : null; }
+  if (kind === 'flashcards') {
+    if (!Array.isArray(o.cards)) return null;
+    const cards = [];
+    for (const x of o.cards as Record<string, unknown>[]) { const term = str(x && x.term, 120), meaning = str(x && x.meaning, 300); if (term && meaning) cards.push({ term, meaning }); if (cards.length >= 20) break; }
+    return cards.length >= 4 ? { cards } : null;
+  }
+  if (kind === 'test') {
+    const a: Record<string, unknown>[] = []; const bq: Record<string, unknown>[] = [];
+    for (const x of (Array.isArray(o.sectionA) ? o.sectionA : []) as Record<string, unknown>[]) {
+      const q = str(x && x.q, 400); const opts = x && Array.isArray(x.options) ? (x.options as unknown[]).map((v) => str(String(v ?? ''), 200)) : []; const ans = Number(x && x.answer);
+      if (q && opts.length === 4 && opts.every((v) => v) && Number.isInteger(ans) && ans >= 0 && ans <= 3) a.push({ q, options: opts, answer: ans });
+      if (a.length >= 15) break;
+    }
+    for (const x of (Array.isArray(o.sectionB) ? o.sectionB : []) as Record<string, unknown>[]) {
+      const q = str(x && x.q, 500); const scheme = str(x && x.scheme, 900); const marks = Math.round(Number(x && x.marks));
+      if (q && scheme && marks >= 1 && marks <= 20) bq.push({ q, marks, scheme });
+      if (bq.length >= 8) break;
+    }
+    if (a.length < 5 || bq.length < 2) return null;
+    return { title: str(o.title, 120), time: str(o.time, 40) || '1 hour', instructions: str(o.instructions, 300), sectionA: a, sectionB: bq };
+  }
   const t = str(o.text, 60000); return t.length >= 1 ? { text: t } : null;
 }
 
@@ -194,18 +215,33 @@ async function loadProviders(env: Env, f: F, id?: string): Promise<Provider[]> {
 async function generate(env: Env, f: F, providers: Provider[], kind: string, note: Note, lang: string, text: string, mat: Material): Promise<Record<string, unknown>> {
   const keys = providers.map((p) => p.api_key);
   const prompt = promptFor(kind, note, lang, text);
+  const hasFile = !!(note.file_path || note.file_name); // Groq only sees text, so it must not guess a lesson from its title alone
   let last = '';
   for (const p of providers) {
     try {
       // Groq cannot look at files. It only gets text; kinds that need the file go to a provider that can see it.
-      if (p.kind === 'groq' && kind === 'text' && !mat.text) { last = 'groq cannot read files'; continue; }
-      const out = validate(kind, parseJson(await callProvider(p, prompt, kind === 'translation' ? {} : mat, f)));
+      if (p.kind === 'groq' && !mat.text && (kind === 'text' || hasFile)) { last = 'groq cannot read files'; continue; }
+      const out = validate(kind, parseJson(await callProvider(p, prompt, mat, f)));
       if (out) return out;
       last = `${p.kind}: answer was not usable`;
     } catch (e) { last = scrub((e as Error).message, keys); }
   }
   console.log('ai-note: all providers failed:', last);
   throw new Fail(502, 'The AI could not do this right now. Please try again later.');
+}
+
+// ---------- teachers only ----------
+async function isStaff(env: Env, f: F, auth: string, school: string): Promise<boolean> {
+  try {
+    const u = await f(`${env.SUPABASE_URL}/auth/v1/user`, { headers: { apikey: env.SUPABASE_ANON_KEY || '', Authorization: auth } });
+    if (!u.ok) return false;
+    const uid = String(((await u.json()) as { id?: string }).id || '');
+    if (!UUID.test(uid)) return false;
+    const m = await rest(env, f, `memberships?user_id=eq.${uid}&school_id=eq.${school}&role=in.(teacher,admin)&select=role&limit=1`);
+    if (m.ok && ((await m.json()) as unknown[]).length) return true;
+    const p = await rest(env, f, `profiles?id=eq.${uid}&school_id=eq.${school}&role=in.(teacher,admin)&select=role&limit=1`);
+    return p.ok && ((await p.json()) as unknown[]).length > 0;
+  } catch (_e) { return false; }
 }
 
 // ---------- cache ----------
@@ -241,18 +277,19 @@ export async function handle(req: Request, env: Env, f: F = fetch): Promise<Resp
       catch (e) { return j(502, { error: scrub((e as Error).message, [ps[0].api_key]) }); }
     }
 
-    const kind = ({ questions: 'questions', summary: 'summary', text: 'text', translate: 'translation', explain: 'explanation' } as Record<string, string>)[action];
+    const kind = ({ questions: 'questions', summary: 'summary', text: 'text', explain: 'explanation', flashcards: 'flashcards', test: 'test' } as Record<string, string>)[action];
     const noteId = String(b.note_id || '');
     const term = kind === 'explanation' ? String(b.term || '').trim().slice(0, 120) : '';
-    const lang = kind === 'translation' ? String(b.lang || '') : kind === 'explanation' ? `term:${term.toLowerCase()}` : '';
+    const lang = kind === 'explanation' ? `term:${term.toLowerCase()}` : '';
     if (kind === 'explanation' && term.length < 2) return j(400, { error: 'Enter a word or term to explain.' });
     if (!kind || !UUID.test(noteId)) return j(400, { error: 'Bad request' });
-    if (kind === 'translation' && !LANGS.includes(lang)) return j(400, { error: 'This language is not available' });
 
     const note = await loadNote(env, f, noteId);
     if (!note) return j(404, { error: 'This note is not available' });
 
-    const hit = await cached(env, f, noteId, kind, lang);
+    if (kind === 'test' && !(await isStaff(env, f, auth, note.school_id))) return j(403, { error: 'Only teachers of this school can make a test.' });
+    const fresh = kind === 'test' && b.fresh === true; // a teacher may ask for a different test
+    const hit = fresh ? null : await cached(env, f, noteId, kind, lang);
     if (hit) return j(200, { content: hit, cached: true });
 
     const key = `${noteId}|${kind}|${lang}`;
@@ -277,16 +314,11 @@ export async function handle(req: Request, env: Env, f: F = fetch): Promise<Resp
     let content: Record<string, unknown>;
     if (kind === 'text') {
       content = { text: (await ensureText(providers)).text };
-    } else if (kind === 'translation') {
-      if (!providers.length) throw new Fail(503, 'AI is not switched on yet');
-      const { text } = await ensureText(providers);
-      const part = text.slice(0, 12000);
-      const out = await generate(env, f, providers, 'translation', note, lang, part, {});
-      content = { text: out.text, lang, partial: text.length > part.length };
     } else {
       if (!providers.length) throw new Fail(503, 'AI is not switched on yet');
-      let mat = await loadMaterial(env, f, note);
-      if (!mat.text && !mat.bytes) { const t = await cached(env, f, noteId, 'text', ''); if (t && typeof t.text === 'string') mat = { text: t.text }; }
+      // the saved plain text of the note is best (every AI can use it); otherwise the file itself
+      const tcache = await cached(env, f, noteId, 'text', '');
+      const mat: Material = tcache && typeof tcache.text === 'string' && tcache.text.trim().length > 40 ? { text: tcache.text } : await loadMaterial(env, f, note);
       content = await generate(env, f, providers, kind, note, '', kind === 'explanation' ? term : '', mat);
     }
     await store(env, f, noteId, kind, lang, content);

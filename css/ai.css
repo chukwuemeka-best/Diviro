@@ -27,3 +27,16 @@
 .ai-workspace .ai .chip.on{background:#173F38;color:#fff;border-color:#173F38}
 .ai-workspace .ai .txt{background:var(--surface-2,#F4F7F5);color:var(--ink);max-height:none}
 .ai-workspace .ai .opt{background:var(--card,#fff)}
+
+/* flashcards */
+.ai .fcard{display:grid;place-items:center;gap:6px;width:100%;min-height:170px;margin-top:10px;padding:20px;text-align:center;border:1.5px solid var(--line);border-radius:18px;background:var(--card,#fff);color:var(--ink);font:inherit;cursor:pointer;overflow-wrap:anywhere}
+.ai .fcard span{font-size:1.25rem;font-weight:800}.ai .fcard small{color:var(--muted,#777);text-transform:uppercase;letter-spacing:.06em;font-size:.7rem}
+.ai .fcard.flip{background:#EAF3EF;border-color:#247A64}.ai .fcard.flip span{font-size:1.05rem;font-weight:600}
+/* teacher test paper */
+.ai .tpaper{background:#fff;color:#111;border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px}
+.ai .tq{margin:10px 0;overflow-wrap:anywhere}.ai .to{margin:4px 0 0 18px}.ai .tkey{background:#F2F6FF;border-radius:14px;padding:12px;margin-top:12px;font-size:.92rem;overflow-wrap:anywhere}
+.tprint{display:none}
+@media print{body.printing-test>*:not(.tprint){display:none!important}body.printing-test .tprint{display:block!important;color:#000;background:#fff;padding:0;font-size:12pt}body.printing-test .tprint .tpaper{border:0;padding:0}body.printing-test .tprint .tkey{page-break-before:always;background:none}}
+/* weak topics */
+.wt-row{padding:12px 0;border-top:1px solid var(--line,#e8e8e8);display:grid;gap:4px}.wt-row small{color:var(--muted,#777)}
+.wt-q{font-size:.9rem;overflow-wrap:anywhere}.wt-q span{color:#B91C1C;font-weight:700;white-space:nowrap}
