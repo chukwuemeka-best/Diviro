@@ -55,7 +55,7 @@ async function start() {
   api.flushQueue(); setInterval(() => api.flushQueue(), 30000);
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     const hadController = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+    navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).then((reg) => {
       // Check immediately, then once a minute and whenever the app returns to the screen.
       const check = () => { if (navigator.onLine) reg.update().catch(() => {}); };
       check();

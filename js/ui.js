@@ -35,7 +35,7 @@ const P = {
 export const ic = (n, s = 20) => `<svg class="ic" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n] || P.file}"/></svg>`;
 export const badgeHue = (name) => { let h = 0; for (const c of String(name || '')) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
 export const vbadge = () => `<span class="vbadge" title="Verified by DIVIRO"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1F9D3A"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Verified</span>`;
-export const logoMark = (s = 34) => `<img class="mark" src="icons/icon-192.png" width="${s}" height="${s}" alt="DIVIRO" style="width:${s}px;height:${s}px;border-radius:${Math.round(s * .24)}px;background:none;box-shadow:none">`;
+export const logoMark = (s = 34) => `<img class="mark" src="/icons/icon-192.png" width="${s}" height="${s}" alt="DIVIRO" style="width:${s}px;height:${s}px;border-radius:${Math.round(s * .24)}px;background:none;box-shadow:none">`;
 
 export function toast(msg, kind = '') {
   let t = $('#toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); document.body.appendChild(t); }

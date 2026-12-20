@@ -1,9 +1,10 @@
 {
+  "id": "/",
   "name": "DIVIRO",
   "short_name": "DIVIRO",
   "description": "Notes and results for your school",
-  "start_url": "./#/",
-  "scope": "./",
+  "start_url": "/app/#/",
+  "scope": "/app/",
   "display": "standalone",
   "background_color": "#2A0F6B",
   "theme_color": "#0B1437",

@@ -5,14 +5,14 @@ let chromium; try { ({ chromium } = require('playwright')); } catch (_) { ({ chr
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 const root = path.resolve(new URL('..', import.meta.url).pathname); const PORT = 8103;
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/json' };
-const srv = http.createServer((q, r) => { let p = q.url.split('?')[0]; if (p === '/') p = '/index.html'; const f = path.join(root, p); if (!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': mime[path.extname(f)] || 'text/plain' }); r.end(fs.readFileSync(f)); }).listen(PORT);
+const srv = http.createServer((q, r) => { let p = q.url.split('?')[0]; if (p === '/' || p === '/app/') p += 'index.html'; const f = path.join(root, p); if (!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': mime[path.extname(f)] || 'text/plain' }); r.end(fs.readFileSync(f)); }).listen(PORT);
 let fails = 0; const errors = []; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('PASS', m); };
 const b = await chromium.launch();
 for (const [w, h] of [[360, 740], [1280, 900]]) {
   const ctx = await b.newContext({ viewport: { width: w, height: h } }); await ctx.addInitScript(() => { window.WebSocket = class { constructor() { setTimeout(() => this.onclose && this.onclose(), 10); } send() {} close() {} }; });
   await ctx.route('**/*supabase.co/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' }));
   const p = await ctx.newPage(); p.on('pageerror', (e) => errors.push(w + ': ' + e.message));
-  const base = `http://localhost:${PORT}/`;
+  const base = `http://localhost:${PORT}/app/`;
   await p.goto(base + '#/tools'); await p.waitForTimeout(500);
   const noX = async () => !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1));
   ok(/Notes/.test(await p.innerText('body')) && await noX(), `${w}px tools hub`);

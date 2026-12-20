@@ -6,7 +6,7 @@ import http from 'node:http'; import fs from 'node:fs'; import path from 'node:p
 const root = path.resolve(new URL('..', import.meta.url).pathname);
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/json' };
 const PORT = 8101;
-const srv = http.createServer((q, r) => { let p = q.url.split('?')[0]; if (p === '/') p = '/index.html'; const f = path.join(root, p); if (!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': mime[path.extname(f)] || 'application/octet-stream' }); r.end(fs.readFileSync(f)); }).listen(PORT);
+const srv = http.createServer((q, r) => { let p = q.url.split('?')[0]; if (p === '/' || p === '/app/') p += 'index.html'; const f = path.join(root, p); if (!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': mime[path.extname(f)] || 'application/octet-stream' }); r.end(fs.readFileSync(f)); }).listen(PORT);
 const now = new Date().toISOString();
 const S1 = { id: '11111111-1111-1111-1111-111111111111', code: 'BHS', name: 'Baptist High School', type: 'secondary', town: 'Awka', state: 'Anambra', phone: '08030000000', email: 'a@b.c', status: 'active', plan_end: new Date(Date.now() + 200 * 864e5).toISOString().slice(0, 10), free_first_year: true, extra_storage_mb: 0, group_id: 'g1' };
 const S2 = { ...S1, id: '33333333-3333-3333-3333-333333333333', code: 'STM', name: 'St Mary Primary School with a very long name to test wrapping on phones', type: 'primary', group_id: null };
@@ -43,7 +43,7 @@ async function mk(w, h) {
   });
   return p;
 }
-const base = 'http://localhost:' + PORT + '/';
+const base = 'http://localhost:' + PORT + '/app/';
 const phone = await mk(360, 800), desk = await mk(1280, 900);
 const routes = ['/owner', '/owner/groups', '/owner/products', '/owner/ratings', '/owner/school/' + S1.id, '/owner/school/' + S2.id];
 for (const [p, w] of [[phone, 360], [desk, 1280]]) {

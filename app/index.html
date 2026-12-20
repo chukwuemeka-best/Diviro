@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DIVIRO: notes and results for your school</title>
+<meta name="description" content="DIVIRO app: notes, results and Showcase for your school.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#4A2A86">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png?v=2" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DIVIRO">
+<link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/css/brand.css">
+<link rel="stylesheet" href="/css/showcase.css">
+<link rel="stylesheet" href="/css/library.css">
+<link rel="stylesheet" href="/css/home.css">
+<link rel="stylesheet" href="/css/prefs.css">
+<link rel="stylesheet" href="/css/tools.css">
+<link rel="stylesheet" href="/css/community.css">
+<link rel="stylesheet" href="/css/student-premium.css">
+<link rel="stylesheet" href="/css/compact.css"><link rel="stylesheet" href="/css/pdf-viewer.css">
+<style>
+#splash{position:fixed;inset:0;z-index:99999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:0;background:radial-gradient(60% 45% at 50% 42%,rgba(139,92,246,.38),transparent 70%),linear-gradient(160deg,#1A0638 0%,#2A0F6B 60%,#34127F 100%);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:opacity .35s ease}
+@media(display-mode:standalone),(display-mode:fullscreen),(display-mode:minimal-ui){#splash{display:flex}}
+#splash.out{opacity:0;pointer-events:none}
+#splash img{width:96px;height:96px;border-radius:24px;box-shadow:0 18px 50px -12px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08);animation:spl-in .6s cubic-bezier(.2,.8,.2,1) both}
+#splash b{margin-top:22px;font-size:1.35rem;letter-spacing:.32em;font-weight:700;padding-left:.32em;animation:spl-up .6s .15s ease both}
+#splash small{margin-top:8px;font-size:.78rem;letter-spacing:.14em;color:rgba(255,255,255,.62);animation:spl-up .6s .3s ease both}
+#splash i{display:block;margin-top:34px;width:120px;height:3px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden;animation:spl-up .6s .3s ease both}
+#splash i::after{content:"";display:block;height:100%;width:42%;border-radius:3px;background:linear-gradient(90deg,#8B5CF6,#F58220);animation:spl-bar 1.3s ease-in-out infinite}
+@keyframes spl-in{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:none}}
+@keyframes spl-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes spl-bar{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+@media(prefers-reduced-motion:reduce){#splash *{animation:none!important}#splash i::after{width:100%}}
+</style>
+</head>
+<body>
+<div id="splash" aria-hidden="true"><img src="/icons/icon-192.png?v=2" alt="" width="96" height="96"><b>DIVIRO</b><small>LEARN &middot; CONNECT &middot; EXCEL</small><i></i></div>
+<div id="root"></div>
+<div id="toast" aria-live="polite"></div>
+<noscript><p style="padding:24px;font-family:system-ui">DIVIRO needs JavaScript to open the app. Please turn it on in your browser. <a href="/">Back to the DIVIRO website</a></p></noscript>
+<script>
+(function () {
+  var sp = document.getElementById('splash'); if (sp && window.navigator.standalone) sp.style.display = 'flex';
+  var root = document.getElementById('root'), gone = false;
+  function hide() { if (gone || !sp) return; gone = true; sp.classList.add('out'); setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 400); }
+  try { var mo = new MutationObserver(function () { if (root.firstElementChild && !root.querySelector('.skel')) { hide(); mo.disconnect(); } }); mo.observe(root, { childList: true }); } catch (e) {}
+  setTimeout(hide, 5000);
+})();
+</script>
+<script>
+(function () {
+  if (location.protocol === 'http:' && !/^(localhost|127\.|192\.168\.)/.test(location.hostname)) { location.replace('https:' + location.href.substring(5)); return; }
+  if (/[?&]paid=1/.test(location.search)) { location.replace(location.pathname + '#/admin/plan?paid=1'); return; }
+  function show() {
+    if (window.__diviroBooted) return;
+    var r = document.getElementById('root'); if (!r) return;
+    r.innerHTML = '<div style="max-width:420px;margin:0 auto;padding:28px 20px;font-family:system-ui,sans-serif;color:#0F172A;line-height:1.5"><h2 style="margin:0 0 8px">DIVIRO is taking long to start</h2><p>Please try this:</p><ol style="padding-left:20px"><li>Open this link in <b>Google Chrome</b>. If you came from WhatsApp, Facebook or Instagram, tap the three dots and choose <b>Open in Chrome</b> (or Open in browser).</li><li>Check that your internet is on.</li><li>If it still does not open, update Chrome in the Play Store.</li></ol><button id="cpl" style="width:100%;padding:14px;border:0;border-radius:12px;background:#1D4ED8;color:#fff;font-size:1rem;font-weight:700">Copy the link</button><p style="font-size:.85rem;color:#64748B;margin-top:14px">Still stuck? Open <a href="diag.html">this check page</a> and send a screenshot to DIVIRO support.</p></div>';
+    var b = document.getElementById('cpl');
+    if (b) b.onclick = function () { try { navigator.clipboard.writeText(location.href.split('#')[0]).then(function () { b.textContent = 'Copied. Paste it in Chrome.'; }); } catch (e) { b.textContent = location.href.split('#')[0]; } };
+  }
+  window.addEventListener('error', function (e) { if (!window.__diviroBooted && e && /SyntaxError|Unexpected|import|module|export/i.test(String(e.message))) show(); });
+  setTimeout(show, 30000);
+})();
+</script>
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>

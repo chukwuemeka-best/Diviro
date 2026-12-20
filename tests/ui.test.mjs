@@ -5,7 +5,7 @@ let chromium; try { ({ chromium } = require('playwright')); } catch (_) { ({ chr
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 const root = path.resolve(new URL('..', import.meta.url).pathname);
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/json' };
-const srv = http.createServer((q, r) => { let p = q.url.split('?')[0]; if (p === '/') p = '/index.html'; const f = path.join(root, p); if (!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': mime[path.extname(f)] || 'application/octet-stream' }); r.end(fs.readFileSync(f)); }).listen(8099);
+const srv = http.createServer((q, r) => { let p = q.url.split('?')[0]; if (p === '/' || p === '/app/') p += 'index.html'; const f = path.join(root, p); if (!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': mime[path.extname(f)] || 'application/octet-stream' }); r.end(fs.readFileSync(f)); }).listen(8099);
 const S1 = { id: '11111111-1111-1111-1111-111111111111', code: 'BHS', name: 'Baptist High School', type: 'secondary', town: 'Awka', state: 'Anambra', phone: '08030000000', email: 'a@b.c', status: 'active', plan_end: new Date(Date.now() + 200 * 864e5).toISOString().slice(0, 10), free_first_year: true, extra_storage_mb: 0, logo_path: null };
 const U = { id: '22222222-2222-2222-2222-222222222222', email: 'admin@bhs.test', user_metadata: { full_name: 'Ada Obi', phone: '08031112222' } };
 let role = null; // null guest | admin | teacher | student | owner
@@ -60,7 +60,7 @@ async function mk(w, h) {
 }
 async function seeAll(p, label, paths) {
   for (const h of paths) {
-    await p.goto('http://localhost:8099/#' + h); await p.waitForTimeout(500);
+    await p.goto('http://localhost:8099/app/#' + h); await p.waitForTimeout(500);
     const bad = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
     const txt = await p.evaluate(() => document.body.innerText.length);
     if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/' + label.replace(/ /g, '_') + h.replace(/[^a-z0-9]/gi, '_') + '.png' });
@@ -69,35 +69,35 @@ async function seeAll(p, label, paths) {
 }
 const phone = await mk(390, 800), desk = await mk(1440, 900);
 for (const { p, w } of [{ p: phone.p, w: 'phone' }, { p: desk.p, w: 'laptop' }]) {
-  role = null; await p.goto('http://localhost:8099/#/about'); await p.waitForTimeout(600);
+  role = null; await p.goto('http://localhost:8099/app/#/about'); await p.waitForTimeout(600);
   await seeAll(p, w + ' guest', ['/about', '/schools', '/signin', '/signup', '/signup?as=school', '/reset', '/legal/terms', '/legal/privacy', '/results', '/diagnose', '/account']);
-  await p.goto('http://localhost:8099/#/s/BHS'); await p.waitForTimeout(600);
+  await p.goto('http://localhost:8099/app/#/s/BHS'); await p.waitForTimeout(600);
   await seeAll(p, w + ' reader', ['/home', '/saved', '/notes', '/note/30000001-0000-0000-0000-000000000000', '/library', '/showcase']);
 }
 // result check
-{ const p = phone.p; await p.goto('http://localhost:8099/#/results'); await p.waitForTimeout(400); await p.fill('[name=no]', 'BHS-0001'); await p.fill('[name=pin]', '0000'); await p.click('button[type=submit]'); await p.waitForTimeout(500); ok((await p.textContent('#resout')).includes('could not find'), 'wrong PIN shows friendly error');
+{ const p = phone.p; await p.goto('http://localhost:8099/app/#/results'); await p.waitForTimeout(400); await p.fill('[name=no]', 'BHS-0001'); await p.fill('[name=pin]', '0000'); await p.click('button[type=submit]'); await p.waitForTimeout(500); ok((await p.textContent('#resout')).includes('could not find'), 'wrong PIN shows friendly error');
   await p.fill('[name=pin]', '1234'); await p.click('button[type=submit]'); await p.waitForTimeout(500); ok((await p.textContent('#resout')).includes('Chidi Okeke'), 'right PIN shows result'); }
 // no jump to the top when something on the page refreshes
-{ const p = phone.p; await p.goto('http://localhost:8099/#/library'); await p.waitForTimeout(600); await p.evaluate(() => { document.body.style.minHeight = '4000px'; window.scrollTo(0, 500); });
+{ const p = phone.p; await p.goto('http://localhost:8099/app/#/library'); await p.waitForTimeout(600); await p.evaluate(() => { document.body.style.minHeight = '4000px'; window.scrollTo(0, 500); });
   await p.evaluate(() => { const b = document.querySelector('[data-act=libtab][data-v=general]'); if (b) b.click(); }); await p.waitForTimeout(700);
   const y = await p.evaluate(() => window.scrollY); ok(y > 400, 'page keeps its place after a refresh (scrollY ' + y + ')');
   const tabs = await p.$$eval('.bottom a', (a) => a.map((x) => x.textContent.trim())); ok(tabs.join(',') === 'Home,Library,Showcase,Account', 'student tabs are Home, Library, Showcase, Account: ' + tabs.join(',')); }
 // account type: a student sees three types, the locked ones explain how to get them
-{ role = 'student'; const p = phone.p; await p.goto('http://localhost:8099/'); await p.evaluate((u) => localStorage.setItem('diviro.session', JSON.stringify({ access_token: 'a', refresh_token: 'r', expires_at: Math.floor(Date.now() / 1000) + 3000, user: u })), U); await p.reload(); await p.waitForTimeout(500); await p.goto('http://localhost:8099/#/s/BHS'); await p.waitForTimeout(500); await p.goto('http://localhost:8099/#/account'); await p.waitForTimeout(700);
+{ role = 'student'; const p = phone.p; await p.goto('http://localhost:8099/app/'); await p.evaluate((u) => localStorage.setItem('diviro.session', JSON.stringify({ access_token: 'a', refresh_token: 'r', expires_at: Math.floor(Date.now() / 1000) + 3000, user: u })), U); await p.reload(); await p.waitForTimeout(500); await p.goto('http://localhost:8099/app/#/s/BHS'); await p.waitForTimeout(500); await p.goto('http://localhost:8099/app/#/account'); await p.waitForTimeout(700);
   ok((await p.textContent('#view')).includes('Account type'), 'account page has an Account type line');
   await p.click('[data-act=acctype]'); await p.waitForTimeout(300);
   ok((await p.$$('.atype')).length === 3, 'account type sheet lists student, teacher, administrator');
   await p.click('[data-act=settype][data-t=teacher]'); await p.waitForTimeout(300);
   ok(!!(await p.$('[data-form=joinanother] input[name=invite]')), 'a locked type asks for the school teacher password');
-  await p.goto('http://localhost:8099/#/home'); await p.waitForTimeout(300); await p.goto('http://localhost:8099/#/account'); await p.waitForTimeout(500); await p.click('[data-act=acctype]'); await p.click('[data-act=settype][data-t=admin]'); await p.waitForTimeout(300);
+  await p.goto('http://localhost:8099/app/#/home'); await p.waitForTimeout(300); await p.goto('http://localhost:8099/app/#/account'); await p.waitForTimeout(500); await p.click('[data-act=acctype]'); await p.click('[data-act=settype][data-t=admin]'); await p.waitForTimeout(300);
   ok((await p.textContent('#sheet')).includes('Make administrator'), 'administrator type explains how to get it'); }
 // admin
 role = 'admin';
 for (const { p, w } of [{ p: phone.p, w: 'phone' }, { p: desk.p, w: 'laptop' }]) {
-  await p.goto('http://localhost:8099/'); await p.evaluate((u) => localStorage.setItem('diviro.session', JSON.stringify({ access_token: 'a', refresh_token: 'r', expires_at: Math.floor(Date.now() / 1000) + 3000, user: u })), U); await p.reload(); await p.waitForTimeout(700);
+  await p.goto('http://localhost:8099/app/'); await p.evaluate((u) => localStorage.setItem('diviro.session', JSON.stringify({ access_token: 'a', refresh_token: 'r', expires_at: Math.floor(Date.now() / 1000) + 3000, user: u })), U); await p.reload(); await p.waitForTimeout(700);
   await seeAll(p, w + ' admin', ['/admin', '/admin/results', '/admin/results/new', '/admin/notices', '/admin/showcase', '/admin/team', '/admin/website', '/admin/plan', '/admin/settings', '/admin/store', '/admin/gallery', '/admin/uploads', '/upload', '/notes', '/account']);
 }
-{ const p = desk.p; await p.goto('http://localhost:8099/#/admin/results/new'); await p.waitForTimeout(500);
+{ const p = desk.p; await p.goto('http://localhost:8099/app/#/admin/results/new'); await p.waitForTimeout(500);
   await p.fill('[name=data]', 'Name\tClass\tMaths\tEnglish\nAda Obi\tJSS 1\t78\t65\nBayo Ade\tJSS 1\t101\t50'); await p.click('button[type=submit]'); await p.waitForTimeout(400);
   ok((await p.textContent('#prev')).includes('not a score'), 'bad score is caught');
   await p.fill('[name=data]', 'Name\tClass\tMaths\tEnglish\nAda Obi\tJSS 1\t78\t65\nBayo Ade\tJSS 1\t90\t50'); await p.click('button[type=submit]'); await p.waitForTimeout(400);
@@ -105,29 +105,29 @@ for (const { p, w } of [{ p: phone.p, w: 'phone' }, { p: desk.p, w: 'laptop' }])
   await p.click('[data-act=dopublish]'); await p.waitForTimeout(300); await p.click('[data-cf="1"]'); await p.waitForTimeout(500);
   ok((await p.textContent('#view')).includes('PINs for 2 new students'), 'PIN cards shown after publish'); }
 // live update: a new note appears by itself, the page stays put
-{ const p = phone.p; await p.goto('http://localhost:8099/#/notes'); await p.waitForTimeout(700);
+{ const p = phone.p; await p.goto('http://localhost:8099/app/#/notes'); await p.waitForTimeout(700);
   await p.evaluate(() => { document.body.style.minHeight = '4000px'; window.scrollTo(0, 300); });
   const before = await p.evaluate(() => window.scrollY); T.notes.push({ ...note(3), title: 'Brand new live note' });
   await p.evaluate(() => window.dispatchEvent(new Event('focus'))); await p.waitForTimeout(1500);
   ok((await p.textContent('#view')).includes('Brand new live note'), 'new note appears without refreshing');
   const after = await p.evaluate(() => window.scrollY); ok(Math.abs(after - before) < 5, 'live update keeps scroll place (' + before + ' to ' + after + ')'); }
 // website: a school with a website shows "View Website" in the list and on its Home
-role = null; { const p = phone.p; await p.goto('http://localhost:8099/'); await p.reload(); await p.waitForTimeout(600); await p.goto('http://localhost:8099/#/schools'); await p.waitForTimeout(900);
+role = null; { const p = phone.p; await p.goto('http://localhost:8099/app/'); await p.reload(); await p.waitForTimeout(600); await p.goto('http://localhost:8099/app/#/schools'); await p.waitForTimeout(900);
   ok((await p.textContent('#view')).includes('View Website'), 'school list shows View Website for a school with a website'); }
-role = 'student'; { const p = phone.p; await p.goto('http://localhost:8099/'); await p.reload(); await p.waitForTimeout(600); await p.goto('http://localhost:8099/#/s/BHS'); await p.waitForTimeout(500); await p.goto('http://localhost:8099/#/home'); await p.waitForTimeout(900);
+role = 'student'; { const p = phone.p; await p.goto('http://localhost:8099/app/'); await p.reload(); await p.waitForTimeout(600); await p.goto('http://localhost:8099/app/#/s/BHS'); await p.waitForTimeout(500); await p.goto('http://localhost:8099/app/#/home'); await p.waitForTimeout(900);
   ok((await p.textContent('#view')).includes('View Website'), 'school Home shows View Website'); }
 // offline: school panel opens from what was last read; changes made offline wait, then are sent
-role = 'admin'; { const p = phone.p; await p.goto('http://localhost:8099/'); await p.reload(); await p.waitForTimeout(600); await p.goto('http://localhost:8099/#/s/BHS'); await p.waitForTimeout(500);
-  for (const h of ['/admin', '/admin/team', '/admin/notices', '/admin/settings']) { await p.goto('http://localhost:8099/#' + h); await p.waitForTimeout(600); }
+role = 'admin'; { const p = phone.p; await p.goto('http://localhost:8099/app/'); await p.reload(); await p.waitForTimeout(600); await p.goto('http://localhost:8099/app/#/s/BHS'); await p.waitForTimeout(500);
+  for (const h of ['/admin', '/admin/team', '/admin/notices', '/admin/settings']) { await p.goto('http://localhost:8099/app/#' + h); await p.waitForTimeout(600); }
   globalThis.__off = true; await phone.ctx.setOffline(true);
-  for (const h of ['/admin', '/admin/team', '/admin/notices', '/admin/settings']) { await p.goto('http://localhost:8099/#/home'); await p.waitForTimeout(200); await p.goto('http://localhost:8099/#' + h); await p.waitForTimeout(700);
+  for (const h of ['/admin', '/admin/team', '/admin/notices', '/admin/settings']) { await p.goto('http://localhost:8099/app/#/home'); await p.waitForTimeout(200); await p.goto('http://localhost:8099/app/#' + h); await p.waitForTimeout(700);
     const t = await p.textContent('#view'); ok(!/Could not load this page/.test(t) && t.length > 40, 'offline: ' + h + ' opens from saved data' + (/Could not load/.test(t) ? ' -> ' + t.slice(0, 160) : '')); }
   let posted = 0; p.on('requestfinished', (r) => { if (r.method() === 'POST' && /rest\/v1\/notices/.test(r.url())) posted++; });
-  const q = await p.evaluate(async () => { const api = await import('./js/api.js'); const r = await api.from('notices').insert({ school_id: 'x', title: 'Written offline', body: 'b' }); return { queued: !!r.queued, n: await api.queuedCount(), r: JSON.stringify(r).slice(0,80) }; }).catch((e) => ({ err: String(e.message) }));
+  const q = await p.evaluate(async () => { const api = await import('/js/api.js'); const r = await api.from('notices').insert({ school_id: 'x', title: 'Written offline', body: 'b' }); return { queued: !!r.queued, n: await api.queuedCount(), r: JSON.stringify(r).slice(0,80) }; }).catch((e) => ({ err: String(e.message) }));
   ok(q.queued && q.n === 1, 'offline: a notice is kept on the phone'); await p.waitForTimeout(200);
   ok(await p.evaluate(() => !document.getElementById('qbar').hidden), 'offline: waiting-changes note is shown');
   globalThis.__off = false; await phone.ctx.setOffline(false); await p.evaluate(() => window.dispatchEvent(new Event('online'))); await p.waitForTimeout(1200);
   ok(posted === 1, 'online again: the kept notice was sent (' + posted + ')'); ok(await p.evaluate(() => document.getElementById('qbar').hidden), 'online again: waiting note is gone'); }
-role = 'owner'; { const p = desk.p; await p.goto('http://localhost:8099/'); await p.reload(); await p.waitForTimeout(600); await seeAll(p, 'laptop owner', ['/owner', '/owner/schools', '/owner/school/' + S1.id, '/owner/payments', '/owner/alerts', '/owner/library', '/owner/ai', '/owner/settings', '/owner/team', '/owner/referrals', '/owner/requests', '/owner/audit', '/owner/sources']); }
+role = 'owner'; { const p = desk.p; await p.goto('http://localhost:8099/app/'); await p.reload(); await p.waitForTimeout(600); await seeAll(p, 'laptop owner', ['/owner', '/owner/schools', '/owner/school/' + S1.id, '/owner/payments', '/owner/alerts', '/owner/library', '/owner/ai', '/owner/settings', '/owner/team', '/owner/referrals', '/owner/requests', '/owner/audit', '/owner/sources']); }
 console.log(errors.length ? 'SCRIPT ERRORS:\n' + [...new Set(errors)].join('\n') : 'no script errors'); if (errors.length) fails++;
 await b.close(); srv.close(); console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);

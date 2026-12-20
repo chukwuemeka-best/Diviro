@@ -21,78 +21,43 @@
 <meta name="twitter:title" content="DIVIRO: Your School. Your Learning. One Platform.">
 <meta name="twitter:description" content="A modern education platform connecting schools, students and learning resources.">
 <meta name="twitter:image" content="https://diviro.com.ng/icons/og-image.jpg?v=1">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png?v=2" type="image/png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="DIVIRO">
-<link rel="stylesheet" href="css/app.css">
-<link rel="stylesheet" href="css/brand.css">
-<link rel="stylesheet" href="css/showcase.css">
-<link rel="stylesheet" href="css/library.css">
-<link rel="stylesheet" href="css/home.css">
-<link rel="stylesheet" href="css/prefs.css">
-<link rel="stylesheet" href="css/tools.css">
-<link rel="stylesheet" href="css/community.css">
-<link rel="stylesheet" href="css/student-premium.css">
-<link rel="stylesheet" href="css/compact.css"><link rel="stylesheet" href="css/pdf-viewer.css">
+<link rel="icon" href="/icons/icon-192.png?v=2" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2">
+<link rel="stylesheet" href="/css/site.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","name":"DIVIRO","url":"https://diviro.com.ng/","logo":"https://diviro.com.ng/icons/icon-512.png","description":"A modern education platform connecting schools, students and learning resources in Nigeria."},{"@type":"WebSite","name":"DIVIRO","url":"https://diviro.com.ng/"}]}</script>
-<style>
-#splash{position:fixed;inset:0;z-index:99999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:0;background:radial-gradient(60% 45% at 50% 42%,rgba(139,92,246,.38),transparent 70%),linear-gradient(160deg,#1A0638 0%,#2A0F6B 60%,#34127F 100%);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:opacity .35s ease}
-@media(display-mode:standalone),(display-mode:fullscreen),(display-mode:minimal-ui){#splash{display:flex}}
-#splash.out{opacity:0;pointer-events:none}
-#splash img{width:96px;height:96px;border-radius:24px;box-shadow:0 18px 50px -12px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08);animation:spl-in .6s cubic-bezier(.2,.8,.2,1) both}
-#splash b{margin-top:22px;font-size:1.35rem;letter-spacing:.32em;font-weight:700;padding-left:.32em;animation:spl-up .6s .15s ease both}
-#splash small{margin-top:8px;font-size:.78rem;letter-spacing:.14em;color:rgba(255,255,255,.62);animation:spl-up .6s .3s ease both}
-#splash i{display:block;margin-top:34px;width:120px;height:3px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden;animation:spl-up .6s .3s ease both}
-#splash i::after{content:"";display:block;height:100%;width:42%;border-radius:3px;background:linear-gradient(90deg,#8B5CF6,#F58220);animation:spl-bar 1.3s ease-in-out infinite}
-@keyframes spl-in{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:none}}
-@keyframes spl-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@keyframes spl-bar{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
-@media(prefers-reduced-motion:reduce){#splash *{animation:none!important}#splash i::after{width:100%}}
-</style>
+<noscript><style>.lp .rv{opacity:1!important;transform:none!important}</style></noscript>
 </head>
-<body>
-<div id="splash" aria-hidden="true"><img src="icons/icon-192.png?v=2" alt="" width="96" height="96"><b>DIVIRO</b><small>LEARN &middot; CONNECT &middot; EXCEL</small><i></i></div>
-<div id="root"><main aria-label="DIVIRO introduction" style="max-width:760px;margin:0 auto;padding:clamp(32px,8vw,80px) 24px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#172033;line-height:1.55"><h1 style="margin:0 0 12px;font-size:clamp(2rem,6vw,3.25rem);line-height:1.08;letter-spacing:-.04em">Every note. Every student.</h1><p style="margin:0;color:#526078;font-size:1.05rem">DIVIRO brings your school's lessons, notices, learning resources and exam results together in one place. Simple to use on phones, tablets and computers.</p></main></div>
-<div id="toast" aria-live="polite"></div>
-<noscript><main style="max-width:640px;margin:0 auto;padding:40px 20px;font-family:system-ui,sans-serif;color:#0F172A;line-height:1.55">
-<h1 style="margin:0 0 6px;color:#4A2A86">DIVIRO</h1>
-<p style="margin:0 0 18px;font-weight:600">Your School. Your Learning. One Platform.</p>
-<p>DIVIRO is a modern education platform for Nigerian schools. It connects schools, students and learning resources in one place, on any phone or computer, with no app store download needed.</p>
-<h2 style="font-size:1.1rem;margin:22px 0 6px">For students</h2>
-<p>Find your school, read class notes and school library materials, see notices, and check your exam results with your school code, student number and PIN. Reading needs no account. Student accounts are only for Showcase, where students share their projects.</p>
-<h2 style="font-size:1.1rem;margin:22px 0 6px">For teachers and schools</h2>
-<p>Upload notes and library materials, post notices, publish results by class and term with positions, manage your team of teachers and administrators, and give your school its own page with a logo and website. Study tools such as quizzes and summaries are prepared from your notes.</p>
-<h2 style="font-size:1.1rem;margin:22px 0 6px">Plans</h2>
-<p>Secondary schools pay &#8358;105,000 a year and primary schools &#8358;75,000 a year, with extra storage available. Plans can also be paid per term.</p>
-<p><a href="terms.html">Terms of Service</a> &middot; <a href="privacy.html">Privacy Policy</a></p>
-</main><p style="padding:0 20px 24px;font-family:system-ui">DIVIRO needs JavaScript to open the app. Please turn it on in your browser.</p></noscript>
+<body style="background:#050A1E">
+<div class="lp"><div class="bg" aria-hidden="true"><i class="o1"></i><i class="o2"></i><i class="o3"></i><i class="grid"></i></div>
+  <header class="xh"><a class="xb" href="/" style="text-decoration:none"><img class="mark" src="/icons/icon-192.png" width="34" height="34" alt="DIVIRO" style="width:34px;height:34px;border-radius:8px;background:none;box-shadow:none">DIVIRO</a><nav><a href="#feat" data-sc="feat">Features</a><a href="#res" data-sc="res">Results</a><a href="#price" data-sc="price">Price</a><a href="/app/#/signin">Sign in</a></nav><a class="xbtn s" href="/app/"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"></path></svg> Open app</a></header>
+  <section class="hero2" id="hero"><div><span class="chip2"><i></i>Notes and results for every school</span><h1>Every note.<br><em>Every student.</em></h1><p class="lead">DIVIRO puts your school’s lessons, notices, past questions and exam results in every student’s pocket. Simple to use, even without internet.</p>
+  <div class="cta"><a class="xbtn big" href="/app/#/schools">Find my school</a><a class="xbtn ghost big" href="/app/"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"></path></svg> Open app</a></div><p class="fine">Free for students to read. No account needed. Works on phone, tablet, laptop and TV.</p></div>
+  <div class="scene3d"><div class="sc" id="sc"><div class="win"><div class="wbar"><i></i><i></i><i></i><span>diviro.com.ng / your-school</span></div><div class="wapp"><div class="wtop"><b><img class="mark" src="/icons/icon-192.png" width="22" height="22" alt="DIVIRO" style="width:22px;height:22px;border-radius:5px;background:none;box-shadow:none">DIVIRO</b><div class="wtabs"><span>Notes</span><span>Library</span><span>Results</span><span>Showcase</span></div></div>
+  <div class="wwel"><div><small>Sample school</small><h3>Welcome back,<br><em>Teacher!</em></h3><p>Upload notes, post notices and publish results.</p><span class="wpill">Open dashboard</span></div><div class="bld"><b></b><b></b><b></b><s></s></div></div>
+  <div class="wst"><div><strong>250</strong><small>Students reading</small></div><div><strong>24</strong><small>Notes this term</small></div><div><strong>98%</strong><small>Results viewed</small></div></div>
+  <div class="wact"><h5>Recent activity</h5><p><i></i>New note: Cell structure<em>2m</em></p><p><i class="b"></i>Notice: Exam timetable<em>15m</em></p><p><i class="c"></i>Results published: JSS 3<em>1h</em></p></div></div></div>
+  <div class="ph"><div class="phs"><div class="y1"><small>SS 1 · Biology</small><b>Cell structure</b></div><div class="y2"><span>Flashcards</span><span>Quiz</span><span>Summary</span></div><div class="y3">Listen</div></div></div>
+  <div class="fl f1"><svg class="ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9a15 15 0 0120 0M5 12.5a10 10 0 0114 0M8.5 16a5 5 0 017 0M12 19.5h.01"></path></svg> Opens offline</div><div class="fl f2"><svg class="ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6M6 17H4v-6h16v6h-2M7 14h10v7H7z"></path></svg> Test in one tap</div><div class="fl f3"><svg class="ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17h.01M9.5 9a2.5 2.5 0 115 0c0 1.5-2.5 2-2.5 4M12 22a10 10 0 100-20 10 10 0 000 20z"></path></svg> Practice questions</div></div></div></section>
+  <section id="feat" class="sec2"><h2 class="rv">Everything a school needs, <em>nothing it does not</em></h2><div class="g3"><div class="fc rv" style="--d:0ms"><span class="fi"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5"></path></svg></span><h4>Every note in its place</h4><p>Year, term, class, subject. Students find any lesson in seconds.</p></div><div class="fc rv" style="--d:70ms"><span class="fi"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9a15 15 0 0120 0M5 12.5a10 10 0 0114 0M8.5 16a5 5 0 017 0M12 19.5h.01"></path></svg></span><h4>Opens without internet</h4><p>Save notes once. They open on a bus, in a village, anywhere.</p></div><div class="fc rv" style="--d:140ms"><span class="fi"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6M6 17H4v-6h16v6h-2M7 14h10v7H7z"></path></svg></span><h4>A test in one tap</h4><p>Teachers turn any note into a printable test with a marking scheme.</p></div><div class="fc rv" style="--d:210ms"><span class="fi"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"></path></svg></span><h4>Listen to any note</h4><p>Read aloud, so students can rest their eyes and still learn.</p></div><div class="fc rv" style="--d:280ms"><span class="fi"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17h.01M9.5 9a2.5 2.5 0 115 0c0 1.5-2.5 2-2.5 4M12 22a10 10 0 100-20 10 10 0 000 20z"></path></svg></span><h4>Test yourself</h4><p>Practice questions and flashcards made from each note, the same for every student.</p></div><div class="fc rv" style="--d:350ms"><span class="fi"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l5 5v13H6zM14 3v5h5"></path></svg></span><h4>School and general library</h4><p>Past questions, novels and textbooks, readable online.</p></div></div></section>
+  <section id="res" class="sec2"><div class="row3"><div class="rv"><span class="chip2"><i></i>Exam results</span><h2 style="margin-top:14px">Students check their own result. <em>Nobody else’s.</em></h2><p class="nn">Your school uploads its Excel file once. DIVIRO shows each student only their own result, using their school, number and private PIN. Pick one of five designs, add your logo, and print the PIN cards.</p><ul class="ul"><li>Two students with the same name? Each one is kept safely.</li><li>Absent students show as “Abs”, never as zero.</li><li>You preview everything before it goes live, and can hide it at any time.</li></ul><p style="margin-top:18px"><a class="xbtn" href="/app/#/results">Check my result</a></p></div>
+  <div class="rv"><div class="rcard"><small>Sample result</small><b>Baptist High School</b><div class="rr"><span>Mathematics</span><i style="--w:86%"></i><em>86</em></div><div class="rr"><span>English</span><i style="--w:74%"></i><em>74</em></div><div class="rr"><span>Biology</span><i style="--w:91%"></i><em>91</em></div><div class="rr"><span>Civic Education</span><i style="--w:68%"></i><em>68</em></div></div></div></div></section>
+  <section id="price" class="sec2"><h2 class="rv">Start free. <em>Upgrade when you are ready.</em></h2><div class="g2"><div class="fc price rv"><h4>Free plan</h4><strong>₦0<small> / forever</small></strong><p>100 MB of storage and up to 20 accounts. No AI tools. Upgrade any time and nothing is lost.</p></div><div class="fc price rv"><h4>Pro · Secondary school</h4><strong>₦105,000<small> / year</small></strong><p>₦35,000 per term. 1 GB of storage.</p></div><div class="fc price rv" style="--d:80ms"><h4>Pro · Primary school</h4><strong>₦75,000<small> / year</small></strong><p>₦25,000 per term. 700 MB of storage.</p></div></div><p class="nn rv" style="margin-top:18px">No registration fee. Need more space? Add 1 GB for ₦6,000 a year. Students always read for free. You can export all your school’s data at any time.</p></section>
+  <section class="sec2"><div class="band rv"><h2>Is your school ready?</h2><p>Register in two minutes. Teachers upload notes. Students read them.</p><a class="xbtn big" href="/app/#/signup?as=school">Register your school</a></div></section>
+  <footer class="foot2"><div>© DIVIRO</div><div><a href="/about.html">About</a> · <a href="/services.html">Services</a> · <a href="/articles/">Blog</a> · <a href="/contact.html">Contact</a> · <a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms of Service</a> · <a href="mailto:contact.diviro@gmail.com">contact.diviro@gmail.com</a></div></footer></div>
 <script>
-(function () {
-  var sp = document.getElementById('splash'); if (sp && window.navigator.standalone) sp.style.display = 'flex';
-  var root = document.getElementById('root'), gone = false;
-  function hide() { if (gone || !sp) return; gone = true; sp.classList.add('out'); setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 400); }
-  try { var mo = new MutationObserver(function () { if (root.firstElementChild && !root.querySelector('.skel')) { hide(); mo.disconnect(); } }); mo.observe(root, { childList: true }); } catch (e) {}
-  setTimeout(hide, 5000);
+(function(){
+  // Old links and returns that belong to the app: forward them to /app/ (old installed app, shared school links, Google sign-in return, Paystack return)
+  var h=location.hash,q=location.search,keep=/^(#(feat|res|price|hero)?)?$/.test(h);
+  var sa=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone;
+  if(sa||!keep||/[?&](paid|code)=/.test(q)){location.replace('/app/'+q+h);return;}
+  var lp=document.querySelector('.lp');
+  document.querySelectorAll('[data-sc]').forEach(function(a){a.addEventListener('click',function(e){var t=document.getElementById(a.getAttribute('data-sc'));if(t){e.preventDefault();t.scrollIntoView({behavior:'smooth'});}});});
+  var sc=document.getElementById('sc'),hero=document.getElementById('hero');
+  if(sc&&hero){hero.addEventListener('pointermove',function(e){if(e.pointerType==='touch')return;var r=hero.getBoundingClientRect();var x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;sc.style.setProperty('--ry',(-14+x*14)+'deg');sc.style.setProperty('--rx',(6-y*10)+'deg');});hero.addEventListener('pointerleave',function(){sc.style.removeProperty('--ry');sc.style.removeProperty('--rx');});}
+  var els=document.querySelectorAll('.rv');
+  if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('shw');io.unobserve(e.target);}});},{threshold:.12});els.forEach(function(el){io.observe(el);});}
+  else els.forEach(function(el){el.classList.add('shw');});
 })();
 </script>
-<script>
-(function () {
-  if (location.protocol === 'http:' && !/^(localhost|127\.|192\.168\.)/.test(location.hostname)) { location.replace('https:' + location.href.substring(5)); return; }
-  if (/[?&]paid=1/.test(location.search)) { location.replace(location.pathname + '#/admin/plan?paid=1'); return; }
-  function show() {
-    if (window.__diviroBooted) return;
-    var r = document.getElementById('root'); if (!r) return;
-    r.innerHTML = '<div style="max-width:420px;margin:0 auto;padding:28px 20px;font-family:system-ui,sans-serif;color:#0F172A;line-height:1.5"><h2 style="margin:0 0 8px">DIVIRO is taking long to start</h2><p>Please try this:</p><ol style="padding-left:20px"><li>Open this link in <b>Google Chrome</b>. If you came from WhatsApp, Facebook or Instagram, tap the three dots and choose <b>Open in Chrome</b> (or Open in browser).</li><li>Check that your internet is on.</li><li>If it still does not open, update Chrome in the Play Store.</li></ol><button id="cpl" style="width:100%;padding:14px;border:0;border-radius:12px;background:#1D4ED8;color:#fff;font-size:1rem;font-weight:700">Copy the link</button><p style="font-size:.85rem;color:#64748B;margin-top:14px">Still stuck? Open <a href="diag.html">this check page</a> and send a screenshot to DIVIRO support.</p></div>';
-    var b = document.getElementById('cpl');
-    if (b) b.onclick = function () { try { navigator.clipboard.writeText(location.href.split('#')[0]).then(function () { b.textContent = 'Copied. Paste it in Chrome.'; }); } catch (e) { b.textContent = location.href.split('#')[0]; } };
-  }
-  window.addEventListener('error', function (e) { if (!window.__diviroBooted && e && /SyntaxError|Unexpected|import|module|export/i.test(String(e.message))) show(); });
-  setTimeout(show, 30000);
-})();
-</script>
-<script type="module" src="js/main.js"></script>
 </body>
 </html>
