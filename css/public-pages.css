@@ -77,3 +77,9 @@ footer a:hover{color:var(--plum)!important}
  footer{padding:22px 18px 34px!important}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+
+/* Legal-page header uses a compact text link rather than the shared .open class. */
+header{padding:0!important}
+header a.s{display:inline-flex;align-items:center;justify-content:center;background:var(--plum)!important;color:#fff!important;border:1px solid var(--plum);border-radius:999px;padding:10px 18px;font:700 .88rem var(--sans)!important;letter-spacing:0!important;text-decoration:none;box-shadow:0 8px 18px rgba(74,42,134,.16)}
+header a.s:hover{background:#613aa0!important}
+main:has(>article) article:not(:has(.meta)){max-width:820px;margin:0 auto}
