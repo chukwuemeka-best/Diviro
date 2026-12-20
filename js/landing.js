@@ -23,3 +23,9 @@ addRoute('/about', async () => ({ redirect: '/' }), { full: true });
 addRoute('/', async () => {
   return { redirect: me.user ? (me.profile ? (me.profile.role === 'admin' ? '/admin' : me.profile.role === 'teacher' ? '/mine' : '/home') : me.owner ? '/owner' : needsName() ? '/onboard' : sel ? '/home' : '/schools') : sel ? '/home' : '/schools' };
 }, { full: true });
+
+// Coming from the website's "Install app" button: offer the install box right away (a tap is needed for the browser to allow it).
+if (/[?&]install=1/.test(location.search) && !(matchMedia('(display-mode: standalone)').matches || navigator.standalone)) {
+  history.replaceState(null, '', location.pathname + location.hash);
+  setTimeout(() => sheet(`<h3>Install DIVIRO</h3><p class="muted">Put DIVIRO on your home screen. It opens like any other app and works with little data.</p><button class="btn block" style="margin-top:12px" data-act="install">Install app</button><button class="btn ghost block" style="margin-top:8px" data-act="closesheet">Continue in browser</button>`), 900);
+}

@@ -21,6 +21,7 @@ for (const [w, n] of [[1280, 'laptop'], [390, 'phone']]) {
   ok(hrefs.filter((h) => h.startsWith('/app/')).length >= 5, n + ': app links go to /app/');
   for (let y = 0; y < 12000; y += 300) { await p.evaluate((v) => window.scrollTo(0, v), y); await p.waitForTimeout(40); } await p.waitForTimeout(700);
   ok(await p.evaluate(() => [...document.querySelectorAll('.rv')].every((e) => e.classList.contains('shw'))), n + ': sections appear when scrolled to');
+  ok(hrefs.includes('/app/?install=1') && hrefs.includes('/app/'), n + ': has Install app and Open in browser');
   ok(errs.length === 0, n + ': no script errors ' + errs.join('|'));
   await p.addStyleTag({ content: '.lp .rv{opacity:1!important;transform:none!important}' }); await p.screenshot({ path: '/tmp/claude-0/sp/site-' + n + '.png', fullPage: true });
 }
@@ -31,6 +32,7 @@ for (const [from, to] of [['/#/s/BHS', '/app/#/s/BHS'], ['/?paid=1', '/app/?paid
 }
 { const { p } = await page(390, 800); await p.goto('http://localhost:8097/#price'); await p.waitForTimeout(400); ok(p.url().includes('localhost:8097/#price'), '#price stays on the website'); }
 { const { p } = await page(390, 800); await p.emulateMedia?.({}); await p.addInitScript(() => { const m = window.matchMedia.bind(window); window.matchMedia = (q) => /standalone/.test(q) ? { matches: true, media: q, addEventListener() {}, removeEventListener() {} } : m(q); }); await p.goto('http://localhost:8097/'); await p.waitForTimeout(500); ok(p.url().startsWith('http://localhost:8097/app/'), 'installed app opening the website goes to /app/ (' + p.url() + ')'); }
+{ const { p } = await page(390, 800); await p.goto('http://localhost:8097/app/?install=1'); await p.waitForSelector('#sheet', { timeout: 8000 }).catch(() => {}); ok(await p.locator('#sheet [data-act=install]').count() === 1, 'install page shows the Install box'); ok(!p.url().includes('install=1'), 'install flag removed from the address'); }
 // the app page is not indexable and has no landing
 const app = fs.readFileSync(path.join(root, 'app/index.html'), 'utf8');
 ok(/noindex/.test(app) && !/canonical/.test(app), 'app page is noindex, no canonical');
