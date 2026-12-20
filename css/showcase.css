@@ -100,3 +100,5 @@
 .fp-b:active{background:var(--soft)}
 .fp-b.on{color:#E5484D}.fp-b.on .ic{fill:#E5484D;color:#E5484D}
 @media(min-width:900px){.fp-list{max-width:620px}}
+
+.clap{font-size:1.15em;line-height:1;display:inline-block}.fp-b:not(.on) .clap,.btn.ghost .clap{filter:grayscale(1);opacity:.75}.fp-b .clap{font-size:1.35rem}.fp-stats .clap{font-size:.95rem}

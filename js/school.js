@@ -303,8 +303,8 @@ export const postCard = (p) => {
   return `<article class="fp" data-pid="${esc(p.id)}">
     <header class="fp-h">${avaOf(p, 44)}<div class="grow"><b>${esc(who(p))}</b><small>${esc(ago(p.created_at))}${p.school_name ? ' · ' + esc(p.school_name) : ''}</small></div>${bd ? `<em class="sc-badge ${bd[0]}">${bd[1]}</em>` : ''}<span class="sc-type">${esc(typeLabel(p.type))}</span></header>
     ${content}
-    <div class="fp-stats"><span>${ic('heart', 15)} <b id="fpl-${esc(p.id)}">${fmtCount(p.likes)}</b></span><button data-act="comments" data-id="${esc(p.id)}">${fmtCount(p.comments)} comment${p.comments === 1 ? '' : 's'}</button><span class="fp-v">${ic('eye', 15)} ${fmtCount(p.views)} view${p.views === 1 ? '' : 's'}</span></div>
-    <div class="fp-bar"><button class="fp-b${l ? ' on' : ''}" data-act="like" data-id="${esc(p.id)}">${ic('heart', 22)} <span>${l ? 'Liked' : 'Like'}</span></button><button class="fp-b" data-act="comments" data-id="${esc(p.id)}">${ic('message-circle', 22)} <span>Comment</span></button><button class="fp-b" data-act="postshare" data-id="${esc(p.id)}">${ic('share', 22)} <span>Share</span></button></div>
+    <div class="fp-stats"><span><span class="clap" aria-hidden="true">👏</span> <b id="fpl-${esc(p.id)}">${fmtCount(p.likes)}</b></span><button data-act="comments" data-id="${esc(p.id)}">${fmtCount(p.comments)} comment${p.comments === 1 ? '' : 's'}</button><span class="fp-v">${ic('eye', 15)} ${fmtCount(p.views)} view${p.views === 1 ? '' : 's'}</span></div>
+    <div class="fp-bar"><button class="fp-b${l ? ' on' : ''}" data-act="like" data-id="${esc(p.id)}"><span class="clap" aria-hidden="true">👏</span> <span>${l ? 'Clapped' : 'Clap'}</span></button><button class="fp-b" data-act="comments" data-id="${esc(p.id)}">${ic('message-circle', 22)} <span>Comment</span></button><button class="fp-b" data-act="postshare" data-id="${esc(p.id)}">${ic('share', 22)} <span>Share</span></button></div>
   </article>`;
 };
 acts.fpmore = (el) => { const t = $('#fpt-' + el.dataset.id); if (!t) return; const open = t.classList.toggle('open'); el.textContent = open ? 'See less' : 'See more'; };
@@ -334,7 +334,7 @@ const heroStats = () => {
 const trendHtml = () => {
   const top = feed.posts.filter((p) => new Date(p.created_at).getTime() >= Date.now() - 14 * 864e5).sort((a, b) => heat(b) - heat(a)).slice(0, 8);
   if (top.length < 3) return '';
-  return `<section class="sc-trend"><h2>${ic('chart', 18)} Trending this week</h2><div class="sc-rail2">${top.map((p, i) => `<button class="sc-tr" data-act="postopen" data-id="${esc(p.id)}"><i class="sc-rank">${i + 1}</i><span class="sc-trt" style="--h:${hue(p.type + p.id)}">${esc(typeLabel(p.type))}</span><b>${esc(p.title)}</b><small>${esc(who(p))}</small><em>${ic('heart', 12)} ${fmtCount(p.likes)} · ${ic('eye', 12)} ${fmtCount(p.views)}</em></button>`).join('')}</div></section>`;
+  return `<section class="sc-trend"><h2>${ic('chart', 18)} Trending this week</h2><div class="sc-rail2">${top.map((p, i) => `<button class="sc-tr" data-act="postopen" data-id="${esc(p.id)}"><i class="sc-rank">${i + 1}</i><span class="sc-trt" style="--h:${hue(p.type + p.id)}">${esc(typeLabel(p.type))}</span><b>${esc(p.title)}</b><small>${esc(who(p))}</small><em><span class="clap" aria-hidden="true">👏</span> ${fmtCount(p.likes)} · ${ic('eye', 12)} ${fmtCount(p.views)}</em></button>`).join('')}</div></section>`;
 };
 const storiesHtml = () => {
   const week = Date.now() - 7 * 864e5, by = {};
@@ -369,7 +369,7 @@ addRoute('/showcase', async ({ query }) => {
       ${storiesHtml()}
       <div class="sc-chips" id="scchips">${chipsHtml()}</div>
       <div id="scfeed">${feedHtml()}</div>
-      ${me.user && !canPublish ? '<p class="sc-note">Students of a school that allows Showcase can share here. Everyone can explore and like.</p>' : ''}
+      ${me.user && !canPublish ? '<p class="sc-note">Students of a school that allows Showcase can share here. Everyone can explore and clap.</p>' : ''}
     </section>`,
     after() { loadPostImages(); watchViews(); if (open) setTimeout(() => acts.postopen({ dataset: { id: open } }), 200); },
   };
@@ -395,7 +395,7 @@ acts.postopen = async (el) => {
     ${p.body ? `<p class="sd-body">${esc(p.body)}</p>` : ''}
     ${p.school_name ? `<small class="sc-school">${esc(p.school_name)}</small>` : ''}
     <div class="sd-actions">
-      <button class="btn s ${likedNow ? 'soft' : 'ghost'}" data-act="like" data-id="${esc(p.id)}">${ic('heart', 16)} <span>${fmtCount(p.likes)}</span></button>
+      <button class="btn s ${likedNow ? 'soft' : 'ghost'}" data-act="like" data-id="${esc(p.id)}"><span class="clap" aria-hidden="true">👏</span> <span>${fmtCount(p.likes)}</span></button>
       <button class="btn s ghost" data-act="comments" data-id="${esc(p.id)}">${ic('message-circle', 16)} ${fmtCount(p.comments)}</button>
       <span class="sd-views">${ic('eye', 16)} <span id="sdviews">${fmtCount(p.views)}</span></span>
       <button class="btn s ghost" data-act="report" data-id="${esc(p.id)}">${ic('flag', 16)}</button>
@@ -431,11 +431,11 @@ forms.addshowcasecomment = async (_f, d) => {
   closeSheet(); toast('Comment posted'); rerender();
 };
 acts.like = async (el) => {
-  const id = el.dataset.id; const l = liked(); if (l[id]) { toast('You already liked this'); return; }
+  const id = el.dataset.id; const l = liked(); if (l[id]) { toast('You already clapped for this'); return; }
   const n = await api.rpc('like_project', { p_project: id, p_device: deviceId() }); l[id] = 1; lsSet('liked', l);
   if (feed.byId[id]) feed.byId[id].likes = n;
   if (el.classList.contains('fp-b')) el.classList.add('on'); else el.className = 'btn s soft';
-  el.querySelector('span').textContent = el.classList.contains('fp-b') ? 'Liked' : fmtCount(n);
+  el.querySelector('span').textContent = el.classList.contains('fp-b') ? 'Clapped' : fmtCount(n);
   const c = $('#fpl-' + id); if (c) c.textContent = fmtCount(n);
 };
 acts.report = async (el) => {
