@@ -2,6 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+// Runs before anything is drawn: old links and the installed app go straight to /app/ (no flash of the website).
+(function(){var h=location.hash,q=location.search,keep=/^(#(feat|res|price|hero)?)?$/.test(h);var sa=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone;if(sa||!keep||/[?&](paid|code)=/.test(q))location.replace('/app/'+q+h);})();
+</script>
+
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DIVIRO: notes and results for your school</title>
 <meta name="description" content="DIVIRO puts your school's notes, notices, communication, Showcase and exam results in one place for every student.">
@@ -59,10 +64,6 @@
 </div>
 <script>
 (function(){
-  // Old links and returns that belong to the app: forward them to /app/ (old installed app, shared school links, Google sign-in return, Paystack return)
-  var h=location.hash,q=location.search,keep=/^(#(feat|res|price|hero)?)?$/.test(h);
-  var sa=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone;
-  if(sa||!keep||/[?&](paid|code)=/.test(q)){location.replace('/app/'+q+h);return;}
   var els=document.querySelectorAll('.rv');
   if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('shw');io.unobserve(e.target);}});},{threshold:.12});els.forEach(function(el){io.observe(el);});}
   else els.forEach(function(el){el.classList.add('shw');});
