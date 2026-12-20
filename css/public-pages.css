@@ -1,0 +1,85 @@
+/* DIVIRO public information pages — visual layer only. Page copy and functionality remain untouched. */
+:root{
+  --ink:#241545;--plum:#4A2A86;--plum-deep:#32165f;--plum-soft:#eee7f7;
+  --orange:#F58220;--cream:#FBF8F3;--paper:#fffefa;--muted:#655c76;
+  --line:rgba(36,21,69,.13);--serif:"Fraunces","Iowan Old Style","Palatino Linotype",Georgia,serif;
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+html{scroll-behavior:smooth}
+body{background:var(--cream)!important;color:var(--ink)!important;font:16px/1.75 var(--sans)!important;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;z-index:50;background:rgba(251,248,243,.94)!important;color:var(--ink)!important;border-bottom:1px solid var(--line);box-shadow:0 8px 28px rgba(36,21,69,.035);backdrop-filter:blur(16px) saturate(1.35);-webkit-backdrop-filter:blur(16px) saturate(1.35)}
+header .bar,header>div{max-width:1160px!important;margin:0 auto!important;padding:12px 28px!important;min-height:68px}
+header .brand,header a:not(.open){color:var(--ink)!important;text-decoration:none}
+header .brand{font:800 1.05rem var(--sans)!important;letter-spacing:.035em!important;gap:11px}
+header .brand img{width:36px!important;height:36px!important;border-radius:11px!important;box-shadow:0 5px 14px rgba(36,21,69,.12)}
+header .open{background:var(--plum)!important;color:#fff!important;border:1px solid var(--plum);border-radius:999px!important;padding:10px 18px!important;font:700 .88rem var(--sans)!important;letter-spacing:0!important;box-shadow:0 8px 18px rgba(74,42,134,.16);transition:transform .2s,background .2s}
+header .open:hover{background:#613aa0!important;transform:translateY(-1px)}
+nav.menu{max-width:1160px!important;padding:0 28px 12px!important;gap:8px 26px!important}
+nav.menu a{color:var(--muted)!important;font:600 .9rem var(--sans)!important;opacity:1!important;padding:5px 0 8px!important;border-bottom:2px solid transparent!important}
+nav.menu a:hover,nav.menu a.on{color:var(--plum)!important}
+nav.menu a.on{border-bottom-color:var(--orange)!important}
+main{width:min(100% - 48px,900px)!important;max-width:900px!important;margin:0 auto!important;padding:clamp(48px,7vw,82px) 0 48px!important}
+h1,h2,h3{font-family:var(--serif)!important;letter-spacing:-.035em!important;color:var(--ink)!important;text-wrap:balance}
+h1{font-size:clamp(2.55rem,6vw,4.35rem)!important;line-height:1.04!important;font-weight:600!important;margin:0 0 16px!important}
+h2{font-size:clamp(1.8rem,3.8vw,2.45rem)!important;line-height:1.12!important;font-weight:600!important;margin:48px 0 14px!important}
+h3{font-size:1.35rem!important;line-height:1.2!important;font-weight:600!important;margin:0 0 8px!important}
+p,li{color:var(--muted)}
+main>p:not(.meta):not(.sub),article p{font-size:1.02rem;line-height:1.85}
+.meta,.sub{color:#80768f!important;font:600 .82rem/1.6 var(--sans)!important;letter-spacing:.045em;margin:0 0 30px!important}
+a{color:var(--plum)}
+main a:not(.cta a),article a{ text-decoration-thickness:1px;text-underline-offset:3px}
+.card{background:var(--paper)!important;border:1px solid var(--line)!important;border-radius:18px!important;padding:24px 26px!important;margin:0 0 14px!important;box-shadow:0 10px 30px rgba(36,21,69,.035)!important;transition:transform .2s,border-color .2s,box-shadow .2s}
+.card:hover{transform:translateY(-2px);border-color:rgba(74,42,134,.28)!important;box-shadow:0 16px 34px rgba(36,21,69,.07)!important}
+.card h3{color:var(--plum)!important}
+.card p{font-size:.97rem;line-height:1.75}
+.cta{margin:54px 0 18px!important;padding:clamp(30px,5vw,48px)!important;border-radius:26px!important;background:linear-gradient(125deg,#32165f 0%,#4A2A86 72%,#6340a0 100%)!important;color:#fff!important;box-shadow:0 24px 54px -34px rgba(36,21,69,.65);position:relative;overflow:hidden}
+.cta:after{content:"";position:absolute;width:240px;height:240px;border:1px solid rgba(255,255,255,.13);border-radius:50%;right:-90px;top:-125px;box-shadow:0 0 0 28px rgba(255,255,255,.035),0 0 0 58px rgba(255,255,255,.025);pointer-events:none}
+.cta h2{color:#fff!important;margin:0 0 10px!important}
+.cta p{color:#e8def4!important;margin:0 0 22px!important;max-width:42em}
+.cta a{display:inline-flex!important;align-items:center;justify-content:center;background:var(--orange)!important;color:#271406!important;border-radius:999px!important;padding:13px 22px!important;font:700 .92rem var(--sans)!important;text-decoration:none!important;box-shadow:0 10px 24px rgba(0,0,0,.16);transition:transform .2s,background .2s}
+.cta a:hover{background:#ff9a3d!important;transform:translateY(-2px)}
+ul.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:0!important;margin:28px 0 0!important;list-style:none!important}
+ul.list li{background:var(--paper)!important;border:1px solid var(--line)!important;border-radius:18px!important;padding:24px!important;margin:0!important;box-shadow:0 10px 28px rgba(36,21,69,.035);transition:transform .2s,border-color .2s,box-shadow .2s}
+ul.list li:hover{transform:translateY(-3px);border-color:rgba(74,42,134,.28)!important;box-shadow:0 18px 36px rgba(36,21,69,.075)}
+ul.list a{font:600 1.28rem/1.25 var(--serif)!important;color:var(--plum)!important;text-decoration:none!important}
+ul.list a:hover{color:#7951b3!important}
+ul.list p{font-size:.92rem!important;line-height:1.7;margin:10px 0 0!important;color:var(--muted)!important}
+figure{margin:34px 0!important}
+figure img{border-radius:20px!important;border:1px solid var(--line)!important;box-shadow:0 18px 42px rgba(36,21,69,.09)}
+figcaption{font:500 .82rem/1.6 var(--sans)!important;color:#80768f!important}
+main:has(>article) article:has(.meta){max-width:760px;margin:0 auto}
+main:has(>article) article:has(.meta) h1{max-width:18ch;margin-bottom:18px!important}
+main:has(>article) article:has(.meta) .meta{padding-bottom:20px;border-bottom:1px solid var(--line)}
+main:has(>article) article:has(.meta) h2{margin-top:42px!important;padding-top:4px}
+main:has(>article) article:has(.meta) p{max-width:72ch}
+main:has(>article) article:has(.meta) ul,main:has(>article) article:has(.meta) ol{padding-left:1.35rem;margin:14px 0 24px}
+main:has(>article) article:has(.meta) li{padding:4px 0 4px 5px;line-height:1.8}
+main:has(>article) article:has(.meta) li::marker{color:var(--orange)}
+main:has(>article) article:has(.meta) .cta{margin-top:56px!important}
+main:has(>article) article:not(:has(.meta)){background:var(--paper)!important;border:1px solid var(--line);border-radius:22px;padding:clamp(24px,5vw,46px)!important;box-shadow:0 18px 50px rgba(36,21,69,.055)}
+main:has(>article) article:not(:has(.meta)) p{margin:0 0 19px!important;line-height:1.9!important}
+main:has(>article) article:not(:has(.meta)) p:last-child{margin-bottom:0!important}
+main:has(>article) article:not(:has(.meta)) b{color:var(--plum-deep)!important;font-weight:700}
+footer{max-width:1160px!important;margin:0 auto!important;padding:26px 28px 44px!important;color:#80768f!important;font:500 .84rem/2 var(--sans)!important;border-top:1px solid var(--line)}
+footer a{color:var(--muted)!important;text-decoration:none!important;margin-right:10px}
+footer a:hover{color:var(--plum)!important}
+@media(max-width:700px){
+ header .bar,header>div{padding:10px 18px!important;min-height:62px}
+ nav.menu{padding:0 18px 10px!important;gap:6px 18px!important}
+ nav.menu a{font-size:.84rem!important}
+ main{width:min(100% - 36px,900px)!important;padding:42px 0 34px!important}
+ h1{font-size:clamp(2.35rem,11vw,3.3rem)!important}
+ h2{font-size:clamp(1.7rem,8vw,2.15rem)!important;margin-top:38px!important}
+ .card{padding:20px!important}
+ ul.list{grid-template-columns:1fr;gap:11px}
+ ul.list li{padding:21px!important}
+ main:has(>article) article:not(:has(.meta)){padding:22px 20px!important;border-radius:17px}
+ footer{padding:22px 18px 34px!important}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+
+/* Legal-page header uses a compact text link rather than the shared .open class. */
+header{padding:0!important}
+header a.s{display:inline-flex;align-items:center;justify-content:center;background:var(--plum)!important;color:#fff!important;border:1px solid var(--plum);border-radius:999px;padding:10px 18px;font:700 .88rem var(--sans)!important;letter-spacing:0!important;text-decoration:none;box-shadow:0 8px 18px rgba(74,42,134,.16)}
+header a.s:hover{background:#613aa0!important}
+main:has(>article) article:not(:has(.meta)){max-width:820px;margin:0 auto}
