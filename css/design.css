@@ -1,0 +1,125 @@
+/* DIVIRO design language. Loaded last. One calm system for every screen:
+   - colour comes only from the theme variables (--blue, --brand-a, --soft, --line, --ink, --muted), so every theme keeps working
+   - titles in a serif (only when the person keeps the default font), everything else in the chosen interface font
+   - flat surfaces with thin lines instead of gradients and glows; one accent colour per screen
+   Type scale: title 1.75rem / section 1.2rem / card title 1.02rem / body 1rem / meta .85rem.  Space: 4 8 12 16 24 32.  Radius: 12 (controls) 16 (surfaces). */
+:root{--head:var(--font);--r1:12px;--r2:16px;--hair:1px solid var(--line)}
+html[data-font="default"]{--head:Fraunces,"Iowan Old Style","Palatino Linotype",Georgia,serif}
+body{background:var(--bg)}
+
+/* make the student and home pages follow the chosen theme instead of fixed purples */
+.student-home,.library-page,.notes-page{--student-violet:var(--blue);--student-violet-deep:var(--brand-a);--student-lavender:var(--soft);--student-lavender-soft:var(--soft2);--student-ink:var(--ink);--student-muted:var(--muted);--student-border:var(--line)}
+.hm-page,.lb-page{--hp:var(--blue);--hk:var(--ink);--hm:var(--muted)}
+.fs-page{--fs:var(--blue)}
+
+/* titles */
+.hm-name h1,.hm-sec h2,.hm-hero h2,.student-home .student-school-copy h1,.student-home .student-welcome-banner h2,.student-home .student-section-heading h2,.library-page .library-heading h1,.library-page .library-section-heading h2,.fs-title,.fs-banner h2,.fs-h,.fs-more h3,.hero h2{font-family:var(--head);font-weight:600;letter-spacing:-.015em;line-height:1.15}
+.library-page .library-heading h1,.fs-title{font-size:clamp(1.65rem,6.5vw,2.1rem)}
+.hm-sec h2,.student-home .student-section-heading h2,.library-page .library-section-heading h2,.fs-h{font-size:1.2rem}
+.hm-name h1,.student-home .student-school-copy h1{font-size:1.2rem}
+.sec{font-size:.74rem;letter-spacing:.1em;color:var(--muted)}
+
+/* banners: one flat, deep surface, no decoration */
+.hm-hero,.student-home .student-welcome-banner,.fs-banner{background:var(--brand-a);border-radius:var(--r2);box-shadow:none}
+.hm-hero:before,.hm-hero:after,.student-home .student-welcome-pattern{display:none}
+.hm-hero,.student-home .student-welcome-banner{min-height:0;padding:28px 24px}
+.hm-hero h2,.student-home .student-welcome-banner h2{font-size:clamp(1.6rem,6.4vw,2.1rem)}
+.hm-hero p,.student-home .student-welcome-banner>p:last-child{color:rgba(255,255,255,.82)}
+.student-home .student-welcome-eyebrow{color:rgba(255,255,255,.7);letter-spacing:.14em}
+
+/* surfaces: a thin line, no shadow, one radius */
+.card,.stat,.tile,.hm-stat,.hm-tool,.student-home .student-feature,.student-home .student-mini-stats>div,.student-home .student-home-details .card,.library-page .library-section,.fs-card,.fs-more,.school-identity{background:#fff;border:var(--hair);border-radius:var(--r2);box-shadow:none}
+.school-identity{padding:16px}
+.card{padding:18px;margin-bottom:16px}
+.card.link:hover,.card.link:active{transform:none;border-color:var(--blue)}
+.hm-tool:hover,.tile:hover{transform:none;border-color:var(--blue)}
+.hm-stats,.hm-tools{gap:12px}
+.fs-more{background:var(--soft2)}
+.fs-search{box-shadow:none;border:var(--hair)}
+.gal{box-shadow:none}
+
+/* icons: smaller, calm, one colour */
+.tile .ic{width:40px;height:40px;padding:7px;background:var(--soft);color:var(--blue);border-radius:var(--r1);stroke-width:1.8}
+.tile:nth-child(even) .ic{color:var(--blue)}
+.tile{padding:20px 10px 16px;font-size:1rem;font-weight:700;color:var(--ink)}
+.student-home .student-feature-icon{width:44px;height:44px;border-radius:var(--r1)}
+.student-home .student-feature-icon .ic{width:24px;height:24px;stroke-width:1.9}
+.student-home .student-feature{min-height:0;padding:18px}
+.student-home .student-feature b,.hm-tool b{font-size:1.02rem;font-weight:700;letter-spacing:0}
+.hm-ti,.student-home .student-stat-icon,.student-home .student-list-icon{border-radius:var(--r1);background:var(--soft);color:var(--blue)}
+
+/* the learning-tools shortcut: a quiet surface, not a coloured block */
+.hm-ai-feature{background:#fff;color:var(--ink);border:var(--hair);border-radius:var(--r2);box-shadow:none}
+.hm-ai-icon{background:var(--soft);color:var(--blue);border-radius:var(--r1)}
+.hm-ai-feature b{font-weight:700}
+.hm-ai-feature small{color:var(--muted)}
+.hm-ai-arrow{color:var(--blue)}
+
+/* buttons: flat, one primary colour */
+.btn{background:var(--blue);box-shadow:none;border-radius:var(--r1);font-weight:700;letter-spacing:0}
+.btn:hover{background:var(--blue2);transform:none}
+.btn.soft{background:var(--soft);color:var(--blue)}
+.btn.danger{background:var(--bad);box-shadow:none}
+.hm-hero .vw-site{background:#fff;color:var(--blue)}
+.fs-search .btn,.fs-result{background:var(--blue);box-shadow:none}
+.meter i{background:var(--blue2)}
+.chip.on{background:var(--blue);border-color:var(--blue)}
+
+/* spacing */
+.view{padding-top:20px}
+.hm-page,.fs-page,.library-page{padding-bottom:32px}
+.hm-head{margin:6px 0 20px}
+.hm-stats{margin:16px 0 24px}
+.hm-sec{margin:8px 2px 14px}
+
+/* top bar and bottom navigation keep their structure; only the finish is calmer */
+.bottom{box-shadow:0 8px 24px -16px rgba(0,0,0,.28)}
+.bottom a.on .ic{filter:none}
+.vbadge{font-weight:700}
+
+/* ===== Notes and Library: a quiet reading library, the lesson comes first ===== */
+.lb-page{--lb:var(--blue);--lbk:var(--ink);--lbm:var(--muted)}
+.lb-hn h1,.lb-sec h2{font-family:var(--head);font-weight:600;letter-spacing:-.015em}
+.lb-hn h1{font-size:1.15rem}
+.lb-sec h2{font-size:1.25rem}
+.lb-sec{margin:14px 2px 10px}
+.lb-search input{background:#fff;border:var(--hair);border-radius:var(--r1);padding:14px 14px 14px 44px}
+.lb-search input:focus{border-color:var(--blue);outline:0;box-shadow:0 0 0 3px rgba(var(--glow,74,42,134),.12)}
+.lb-sel select{background-color:#fff;border:var(--hair);border-radius:var(--r1);color:var(--ink);min-height:42px}
+.lb-chips{padding-bottom:6px}
+.lb-chip{border:var(--hair);border-radius:999px;padding:7px 14px;font-weight:600;font-size:.88rem;color:var(--ink)}
+.lb-chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.lb-tile{background:var(--soft);border-radius:var(--r2)}
+.lb-tile:nth-child(2),.lb-tile:nth-child(3){background:var(--soft)}
+.lb-tabs{gap:0;border-bottom:var(--hair);margin:4px 0 14px}
+.lb-tab{border-radius:0;background:none;color:var(--muted);box-shadow:none;border-bottom:2.5px solid transparent;margin-bottom:-1px;padding:11px 6px}
+.lb-tab.on{background:none;box-shadow:none;color:var(--blue);border-bottom-color:var(--blue);font-weight:700}
+.lb-list{gap:0;background:#fff;border:var(--hair);border-radius:var(--r2);overflow:hidden}
+.lb-row{background:none;border-radius:0;box-shadow:none;border-bottom:var(--hair);padding:14px 14px;grid-template-columns:38px minmax(0,1fr) auto}
+.lb-row:last-child{border-bottom:0}
+.lb-ft{width:38px;height:46px;border-radius:8px;font-size:.62rem}
+.lb-ft.pdf{background:#FBE9E7;color:#B3261E}.lb-ft.doc{background:#E6EEFB;color:#1F55B8}.lb-ft.ppt{background:#FCEBDA;color:#B45309}.lb-ft.xls{background:#E1F4E9;color:#15703F}.lb-ft.img{background:#DFF3F3;color:#0E7777}
+.lb-t b{font-size:1rem;font-weight:700;line-height:1.25}
+.lb-t small{font-size:.84rem}
+.lb-btn{background:var(--soft);color:var(--blue);border-radius:var(--r1);padding:9px 14px;font-weight:700}
+.lb-btn.done{background:#E1F4E9;color:#15703F}
+.ava{background:var(--blue)}
+
+/* page intro on school, results and settings screens: light, so the deep colour stays for the school's own home */
+.hero{background:var(--soft2);color:var(--ink);border:var(--hair);border-radius:var(--r2);box-shadow:none;padding:20px;margin-bottom:18px}
+.hero h2{color:var(--ink);font-size:clamp(1.35rem,4.6vw,1.8rem);margin:.2em 0 .25em}
+.hero small{color:var(--blue);opacity:1}
+.hero p{color:var(--muted);opacity:1}
+.hero .btn{background:var(--blue);color:#fff;box-shadow:none}
+
+/* sign-in and sign-up: calm background, readable Google button */
+.authwrap{background:var(--bg)}
+.authbox{border:var(--hair);box-shadow:0 20px 50px -30px rgba(0,0,0,.25);border-radius:20px}
+.gbtn{background:#fff;color:var(--ink);border:1.5px solid var(--line);box-shadow:none}
+.gbtn:hover{background:var(--soft2)}
+/* Showcase intro */
+.sc-hero{background:var(--brand-a);border-radius:var(--r2);box-shadow:none}
+.sc-hero .sc-head h1{font-family:var(--head);font-weight:600}
+.sc-stats div{background:rgba(255,255,255,.12);border-radius:var(--r1)}
+.sc{box-shadow:none;border-radius:var(--r2)}
+.sc:hover{transform:none;box-shadow:none;border-color:var(--blue)}
