@@ -33,6 +33,16 @@ for (const [from, to] of [['/#/s/BHS', '/app/#/s/BHS'], ['/?paid=1', '/app/?paid
 { const { p } = await page(390, 800); await p.goto('http://localhost:8097/#price'); await p.waitForTimeout(400); ok(p.url().includes('localhost:8097/#price'), '#price stays on the website'); }
 { const { p } = await page(390, 800); await p.emulateMedia?.({}); await p.addInitScript(() => { const m = window.matchMedia.bind(window); window.matchMedia = (q) => /standalone/.test(q) ? { matches: true, media: q, addEventListener() {}, removeEventListener() {} } : m(q); }); await p.goto('http://localhost:8097/'); await p.waitForTimeout(500); ok(p.url().startsWith('http://localhost:8097/app/'), 'installed app opening the website goes to /app/ (' + p.url() + ')'); }
 { const { p } = await page(390, 800); await p.goto('http://localhost:8097/app/?install=1'); await p.waitForSelector('#sheet', { timeout: 8000 }).catch(() => {}); ok(await p.locator('#sheet [data-act=install]').count() === 1, 'install page shows the Install box'); ok(!p.url().includes('install=1'), 'install flag removed from the address'); }
+// inner pages
+for (const pg of ['about.html', 'services.html', 'contact.html', 'help.html', 'privacy.html', 'terms.html', 'articles/', 'articles/check-school-result-online.html', '404.html']) {
+  for (const w of [390, 1280]) {
+    const { p, errs, reqs } = await page(w, 800); await p.goto('http://localhost:8097/' + pg); await p.waitForTimeout(250);
+    ok(await p.locator('.top .brand').count() === 1 && await p.locator('h1').count() === 1, pg + ' @' + w + ': header and one title');
+    ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), pg + ' @' + w + ': no sideways scroll');
+    ok(!reqs.some((u) => /\/js\//.test(u)) && errs.length === 0, pg + ' @' + w + ': no app code, no errors');
+  }
+}
+{ const { p } = await page(390, 800); await p.goto('http://localhost:8097/help.html'); ok(await p.locator('details').count() >= 15, 'help has the questions'); await p.click('summary >> nth=0'); ok(await p.locator('details[open]').count() === 1, 'help answer opens'); }
 // the app page is not indexable and has no landing
 const app = fs.readFileSync(path.join(root, 'app/index.html'), 'utf8');
 ok(/noindex/.test(app) && !/canonical/.test(app), 'app page is noindex, no canonical');
