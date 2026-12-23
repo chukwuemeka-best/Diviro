@@ -79,6 +79,8 @@ addRoute('/owner/schools', async () => {
 addRoute('/owner/school/:id', async ({ params }) => {
   const s = await api.from('schools').select('*').eq('id', params.id).first();
   if (!s) return { title: 'School', html: '<div class="empty"><h3>School not found</h3></div>' };
+  const [mem, blk] = me.owner ? await Promise.all([api.from('profiles').select('id,full_name,phone,role').eq('school_id', s.id).order('role').limit(300), api.from('blocked_accounts').select('user_id,reason').eq('school_id', s.id).limit(300)]).catch(() => [[], []]) : [[], []];
+  const bmap = Object.fromEntries(blk.map((b) => [b.user_id, b.reason]));
   const [u, admins, pays] = await Promise.all([api.rpc('school_usage', { p_school: s.id }).catch(() => ({ used_bytes: 0, limit_bytes: 0 })), api.from('profiles').select('full_name,phone,role').eq('school_id', s.id).eq('role', 'admin').limit(10), api.from('payments').select('*').eq('school_id', s.id).order('created_at', false).limit(20)]);
   const d = daysLeft(s.plan_end);
   const store = me.owner ? await storeCard(s).catch(() => '') : '';
@@ -95,10 +97,17 @@ addRoute('/owner/school/:id', async ({ params }) => {
     <button class="btn ghost" data-act="addgb" data-id="${esc(s.id)}">Add storage…</button>
     ${s.status === 'suspended' ? `<button class="btn" data-act="setstatus" data-id="${esc(s.id)}" data-s="active">Reopen school</button>` : s.status !== 'archived' ? `<button class="btn danger" data-act="setstatus" data-id="${esc(s.id)}" data-s="suspended">Suspend</button>` : `<button class="btn" data-act="setstatus" data-id="${esc(s.id)}" data-s="active">Restore from archive</button>`}
     ${s.status !== 'archived' ? `<button class="btn ghost" data-act="setstatus" data-id="${esc(s.id)}" data-s="archived">Archive</button>` : ''}<button class="btn danger" data-act="delschool" data-id="${esc(s.id)}" data-n="${esc(s.name)}">Delete school</button></div></div>` : ''}
+    ${me.owner && mem.length ? `<div class="sec">Accounts (${mem.length})</div><div class="card">${mem.map((a) => `<div class="li"><span class="grow" style="min-width:0"><b>${esc(a.full_name)}</b> <small class="muted">${esc(a.role)} · ${esc(a.phone || '')}</small>${bmap[a.id] !== undefined ? `<br><span class="pill bad">Blocked</span> <small class="muted">${esc(bmap[a.id] || 'No reason given')}</small>` : ''}</span>${bmap[a.id] !== undefined ? `<button class="btn ghost s" data-act="unblockacct" data-id="${esc(a.id)}" data-n="${esc(a.full_name)}">Unblock</button>` : `<button class="btn danger s" data-act="blockacct" data-id="${esc(a.id)}" data-n="${esc(a.full_name)}">Block</button>`}</div>`).join('')}</div>` : ''}
     ${store}
     ${pays.length ? `<div class="sec">Payments</div><div class="card" style="overflow-x:auto"><table class="t"><tr><th>Date</th><th>For</th><th>Amount</th><th>Status</th></tr>${pays.map((p) => `<tr><td>${fmtDate(p.created_at)}</td><td>${esc(p.purpose)}</td><td>${naira(p.amount_kobo / 100)}</td><td><span class="pill ${p.status === 'success' ? 'ok' : p.status === 'pending' ? 'warn' : 'bad'}">${esc(p.status)}</span></td></tr>`).join('')}</table></div>` : ''}`,
   };
 }, { need: 'console' });
+acts.blockacct = (el) => sheet(`<h3>Block ${esc(el.dataset.n)}?</h3><p class="muted small">This person is signed out now and cannot sign in again. Their school work stays. You can unblock them any time.</p><form data-form="blockacct"><input type="hidden" name="id" value="${esc(el.dataset.id)}"><label class="fld">Reason (for your records)<input class="in" name="reason" maxlength="300" placeholder="e.g. posted illegal content" required></label><button class="btn danger block" type="submit">Block this account</button></form>`);
+forms.blockacct = async (f, d) => { await api.rpc('owner_block_account', { p_user: d.id, p_block: true, p_reason: d.reason }); closeSheet(); toast('Account blocked'); rerender(); };
+acts.unblockacct = async (el) => {
+  if (!(await confirmBox({ title: `Unblock ${el.dataset.n}?`, msg: 'They can sign in again.', ok: 'Unblock' }))) return;
+  await api.rpc('owner_block_account', { p_user: el.dataset.id, p_block: false, p_reason: '' }); toast('Account unblocked'); rerender();
+};
 acts.toggleverify = async (el) => {
   const on = el.dataset.v === '1';
   if (!(await confirmBox({ title: on ? 'Give this school the Verified badge?' : 'Remove the Verified badge?', msg: on ? 'Everyone will see a green Verified badge on this school.' : 'The badge disappears from this school.', ok: on ? 'Give badge' : 'Remove' }))) return;
