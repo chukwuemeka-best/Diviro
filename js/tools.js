@@ -111,23 +111,28 @@ acts.ndoc = () => {
 };
 
 // ---------- calculator ----------
-const KEYS = [
-  ['mode', 'DEG', 'fn'], ['sin(', 'sin', 'fn'], ['cos(', 'cos', 'fn'], ['tan(', 'tan', 'fn'], ['C', 'C', 'clr'],
-  ['asin(', 'sin⁻¹', 'fn'], ['acos(', 'cos⁻¹', 'fn'], ['atan(', 'tan⁻¹', 'fn'], ['DEL', '⌫', 'clr'], ['%', '%', 'fn'],
-  ['log(', 'log', 'fn'], ['ln(', 'ln', 'fn'], ['sqrt(', '√', 'fn'], ['cbrt(', '∛', 'fn'], ['!', 'x!', 'fn'],
-  ['^2', 'x²', 'fn'], ['^', 'xʸ', 'fn'], ['1/(', '1/x', 'fn'], ['abs(', '|x|', 'fn'], ['exp(', 'eˣ', 'fn'],
-  ['(', '(', 'fn'], [')', ')', 'fn'], ['π', 'π', 'fn'], ['e', 'e', 'fn'], ['Ans', 'Ans', 'fn'],
-  ['7', '7', 'n'], ['8', '8', 'n'], ['9', '9', 'n'], ['÷', '÷', 'op'], ['MC', 'MC', 'mem'],
-  ['4', '4', 'n'], ['5', '5', 'n'], ['6', '6', 'n'], ['×', '×', 'op'], ['MR', 'MR', 'mem'],
-  ['1', '1', 'n'], ['2', '2', 'n'], ['3', '3', 'n'], ['-', '−', 'op'], ['M+', 'M+', 'mem'],
-  ['0', '0', 'n'], ['.', '.', 'n'], ['neg', '±', 'n'], ['+', '+', 'op'], ['M-', 'M−', 'mem'],
+// [value, label, class, 2nd value, 2nd label]  (the 2nd key swaps these, like SHIFT on a school calculator)
+const SCI = [
+  ['2nd', '2nd', 'sh'], ['mode', 'DEG', 'fn'], ['sin(', 'sin', 'fn', 'asin(', 'sin⁻¹'], ['cos(', 'cos', 'fn', 'acos(', 'cos⁻¹'], ['tan(', 'tan', 'fn', 'atan(', 'tan⁻¹'],
+  ['log(', 'log', 'fn', '10^(', '10ˣ'], ['ln(', 'ln', 'fn', 'exp(', 'eˣ'], ['sqrt(', '√', 'fn', 'cbrt(', '∛'], ['^2', 'x²', 'fn', 'abs(', '|x|'], ['^', 'xʸ', 'fn'],
+  ['(', '(', 'fn'], [')', ')', 'fn'], ['π', 'π', 'fn'], ['e', 'e', 'fn'], ['!', 'x!', 'fn'],
+  ['1/(', '1/x', 'fn'], ['%', '%', 'fn'], ['Ans', 'Ans', 'fn'], ['M+', 'M+', 'mem', 'M-', 'M−'], ['MR', 'MR', 'mem', 'MC', 'MC'],
 ];
-let C = { expr: '', deg: true, ans: 0, mem: 0, hist: [], shown: '', err: '' };
+const PAD = [
+  ['C', 'C', 'clr'], ['DEL', '⌫', 'clr'], ['neg', '±', 'op'], ['÷', '÷', 'op'],
+  ['7', '7', 'n'], ['8', '8', 'n'], ['9', '9', 'n'], ['×', '×', 'op'],
+  ['4', '4', 'n'], ['5', '5', 'n'], ['6', '6', 'n'], ['-', '−', 'op'],
+  ['1', '1', 'n'], ['2', '2', 'n'], ['3', '3', 'n'], ['+', '+', 'op'],
+  ['0', '0', 'n'], ['.', '.', 'n'],
+];
+let C = { sh: false, expr: '', deg: true, ans: 0, mem: 0, hist: [], shown: '', err: '' };
+const ckBtn = ([v, l, k, v2, l2]) => `<button type="button" class="ck-${k}" data-act="ckey" data-free="1" data-v="${esc(v)}"${v2 ? ` data-v2="${esc(v2)}" data-l1="${esc(l)}" data-l2="${esc(l2)}"` : ''}${v === '2nd' ? ' aria-pressed="false" aria-label="Second function"' : ''}>${v === 'mode' ? (C.deg ? 'DEG' : 'RAD') : esc(l)}</button>`;
 function calcHtml() {
-  return `<a class="small" href="#/tools">← Tools</a><div class="calc" id="calc"><div class="cscr"><div class="chist" id="chist">${C.hist.slice(-3).map((h) => `<button data-act="chreuse" data-v="${esc(h.e)}">${esc(h.e)} = ${esc(h.r)}</button>`).join('')}</div><div class="cexp" id="cexp" aria-live="polite">${esc(C.expr) || '0'}</div><div class="cres" id="cres">${C.err ? `<span class="cerr">${esc(C.err)}</span>` : esc(C.shown)}</div></div>
-  <div class="ckeys">${KEYS.map(([v, l, k]) => `<button type="button" class="ck-${k}" data-act="ckey" data-v="${esc(v)}">${v === 'mode' ? (C.deg ? 'DEG' : 'RAD') : esc(l)}</button>`).join('')}<button type="button" class="ck-eq" data-act="ckey" data-v="=">=</button></div><div class="row" style="margin-top:10px"><button class="btn s ghost" data-act="ccopy">Copy result</button><span class="muted small grow" id="cmem">${C.mem ? 'Memory: ' + C.mem : ''}</span></div></div>`;
+  C.sh = false;
+  return `<a class="small calc-back" href="#/tools">← Tools</a><div class="calc" id="calc"><div class="cscr"><div class="ctop"><button type="button" class="ccp" data-act="ccopy" aria-label="Copy result">Copy</button><span class="cmem" id="cmem">${C.mem ? 'M ' + C.mem : ''}</span></div><div class="chist" id="chist">${C.hist.slice(-1).map((h) => `<button data-act="chreuse" data-v="${esc(h.e)}">${esc(h.e)} = ${esc(h.r)}</button>`).join('')}</div><div class="cexp" id="cexp" aria-live="polite">${esc(C.expr) || '0'}</div><div class="cres" id="cres">${C.err ? `<span class="cerr">${esc(C.err)}</span>` : esc(C.shown)}</div></div>
+  <div class="ckeys sci">${SCI.map(ckBtn).join('')}</div><div class="ckeys pad">${PAD.map(ckBtn).join('')}<button type="button" class="ck-eq" data-act="ckey" data-free="1" data-v="=" aria-label="Equals">=</button></div></div>`;
 }
-function cshow() { const e = $('#cexp'); if (!e) return; e.textContent = C.expr || '0'; const r = $('#cres'); r.innerHTML = C.err ? `<span class="cerr">${esc(C.err)}</span>` : esc(C.shown); const m = $('#cmem'); if (m) m.textContent = C.mem ? 'Memory: ' + C.mem : ''; const h = $('#chist'); if (h) h.innerHTML = C.hist.slice(-3).map((x) => `<button data-act="chreuse" data-v="${esc(x.e)}">${esc(x.e)} = ${esc(x.r)}</button>`).join(''); }
+function cshow() { const e = $('#cexp'); if (!e) return; e.textContent = C.expr || '0'; const r = $('#cres'); r.innerHTML = C.err ? `<span class="cerr">${esc(C.err)}</span>` : esc(C.shown); const m = $('#cmem'); if (m) m.textContent = C.mem ? 'M ' + C.mem : ''; const h = $('#chist'); if (h) h.innerHTML = C.hist.slice(-1).map((x) => `<button data-act="chreuse" data-v="${esc(x.e)}">${esc(x.e)} = ${esc(x.r)}</button>`).join(''); }
 function live() { if (!C.expr) { C.shown = ''; C.err = ''; return; } const r = evaluate(C.expr.replace(/Ans/g, '(' + C.ans + ')'), { deg: C.deg }); C.err = ''; C.shown = r.ok ? '= ' + r.text : ''; }
 function press(v) {
   if (v === 'C') { C.expr = ''; C.shown = ''; C.err = ''; }
@@ -142,7 +147,8 @@ function press(v) {
   cshow();
 }
 addRoute('/tools/calc', async () => ({ title: 'Calculator', html: calcHtml(), after() { window.__calc = { press }; } }));
-acts.ckey = (el) => press(el.dataset.v);
+function shiftPaint() { $$('#calc [data-l2]').forEach((b) => { b.textContent = C.sh ? b.dataset.l2 : b.dataset.l1; }); const s = $('#calc .ck-sh'); if (s) { s.classList.toggle('on', C.sh); s.setAttribute('aria-pressed', String(C.sh)); } }
+acts.ckey = (el) => { const v = el.dataset.v; if (v === '2nd') { C.sh = !C.sh; shiftPaint(); return; } const use = C.sh && el.dataset.v2 ? el.dataset.v2 : v; if (C.sh) { C.sh = false; shiftPaint(); } press(use); };
 acts.chreuse = (el) => { C.expr = el.dataset.v; live(); cshow(); };
 acts.ccopy = async () => { const r = evaluate(C.expr.replace(/Ans/g, '(' + C.ans + ')'), { deg: C.deg }); const t = r.ok ? r.text : String(C.ans); try { await navigator.clipboard.writeText(t); toast('Copied ' + t); } catch (_) { toast(t); } };
 document.addEventListener('keydown', (e) => {

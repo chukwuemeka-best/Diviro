@@ -29,6 +29,10 @@ for (const [w, h] of [[360, 740], [1280, 900]]) {
   await p.click('[data-v=C]'); await p.keyboard.press('3'); await p.keyboard.press('*'); await p.keyboard.press('4'); await p.keyboard.press('Enter');
   ok((await p.innerText('#cexp')).trim() === '12', `${w}px keyboard 3*4=12`);
   ok(await noX(), `${w}px calculator fits, no sideways scroll`);
+  { const r = await p.evaluate(() => { const e = document.querySelector('[data-v="="]').getBoundingClientRect(), n = document.querySelector('.bottom'); return { eq: e.bottom, nav: n && n.offsetParent !== null ? n.getBoundingClientRect().top : innerHeight, vis: e.bottom <= innerHeight }; }); ok(r.vis && r.eq <= r.nav + 1, `${w}px = key is on screen without scrolling, above the menu bar ` + JSON.stringify(r)); }
+  await p.click('[data-v=C]'); await p.click('[data-v="2nd"]'); ok((await p.innerText('[data-v="sin("]')).trim() === 'sin⁻¹', `${w}px 2nd shows sin⁻¹`);
+  await p.click('[data-v="sin("]'); await p.click('[data-v="1"]'); ok((await p.innerText('#cexp')).trim() === 'asin(1', `${w}px 2nd then sin types asin(`); ok((await p.innerText('[data-v="sin("]')).trim() === 'sin', `${w}px 2nd turns itself off after one key: ` + (await p.innerText('[data-v="sin("]')));
+  await p.click('[data-v=C]');
   // notes
   await p.goto(base + '#/tools/notes'); await p.waitForTimeout(600);
   await p.click('[data-act=nnew]'); await p.waitForTimeout(200); await p.click('#ned'); await p.keyboard.type('Biology: cells'); await p.waitForTimeout(700);
