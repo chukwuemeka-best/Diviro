@@ -10,7 +10,7 @@ let fail = 0; const ok = (c, n) => { if (!c) { fail++; console.log('FAIL', n); }
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 360, height: 740 }, deviceScaleFactor: 2 }); await ctx.route(/fonts\./, (r) => r.abort());
 const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e)));
-await p.goto('http://localhost:8097/help.html'); await p.addStyleTag({ url: '/css/pdf-viewer.css' });
+await p.goto('http://localhost:8097/help.html'); for (const f of ['app', 'brand', 'design', 'pdf-viewer']) await p.addStyleTag({ url: '/css/' + f + '.css' }); await p.evaluate(() => document.documentElement.setAttribute('data-font', 'default'));
 const open = (file, extra = '') => p.evaluate(async ([f, x]) => { const m = await import('/js/pdf-viewer.js'); window._bytes = window._bytes || {}; const get = async () => { if (x === 'offline-fail') throw new Error('x'); if (window._bytes[f]) return window._bytes[f].slice(0); const r = await fetch('/t/' + f); const ab = await r.arrayBuffer(); window._bytes[f] = ab; return ab.slice(0); }; window._vp = m.openPdf({ title: 'Algebra: simple equations for JSS 1 with a long title', getBytes: get, onDownload: () => { window._dl = (window._dl || 0) + 1; } }); }, [file, extra]);
 const txt = (s) => p.locator(s).first().innerText();
 // 1 first run: reader must be downloaded once
