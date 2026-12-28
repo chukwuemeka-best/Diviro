@@ -43,8 +43,8 @@ for (const [w, h] of [[360, 740], [1280, 900]]) {
   ok(/Biology: cells/.test(await p.innerText('#ned')), `${w}px note opens in the editor`);
   const cl = await p.evaluate(async () => { const m = await import('/js/tools.js'); return m.clean('<p onclick="x()">hi</p><img src=x onerror="y()"><script>z()<\/script><a href="javascript:q()">l</a>'); });
   ok(!/script|onerror|onclick|javascript:/i.test(cl) && /hi/.test(cl), `${w}px unsafe pasted code is cleaned`);
-  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-act=ndoc]')]); ok(/\.doc$/.test(dl.suggestedFilename()), `${w}px download as .doc`);
-  await p.click('[data-act=ndel]'); await p.click('[data-cf="1"]'); await p.waitForTimeout(400);
+  const [dl] = await Promise.all([p.waitForEvent('download'), (async () => { await p.click('[data-act=nmenu]'); await p.click('[data-act=nact][data-do=ndoc]'); })()]); ok(/\.doc$/.test(dl.suggestedFilename()), `${w}px download as .doc`);
+  await p.click('[data-act=nmenu]'); await p.click('[data-act=nact][data-do=ndel]'); await p.click('[data-cf="1"]'); await p.waitForTimeout(400);
   ok(!/Biology: cells/.test(await p.innerText('body')), `${w}px delete removes the note`);
   // comfort settings
   await p.goto(base + '#/account'); await p.waitForTimeout(600);

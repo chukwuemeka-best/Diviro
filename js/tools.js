@@ -1,6 +1,6 @@
 // On-device tools: Notes writer and Scientific calculator. Nothing here is ever sent to a server.
 import { addRoute, me, rerender } from './core.js';
-import { esc, ic, acts, toast, confirmBox, lsGet, lsSet, $, $$ } from './ui.js';
+import { esc, ic, acts, toast, confirmBox, lsGet, lsSet, $, $$, sheet, closeSheet } from './ui.js';
 import { evaluate } from './calc-engine.js';
 
 // ---------- hub ----------
@@ -28,7 +28,7 @@ async function delNote(id) {
   catch (_) { lsSet('notes-fallback', (lsGet('notes-fallback', []) || []).filter((x) => x.id !== id)); }
 }
 const uid = () => 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const plain = (html) => { const d = document.createElement('div'); d.innerHTML = html || ''; return (d.innerText || d.textContent || '').replace(/\s+/g, ' ').trim(); };
+const plain = (html) => { const d = document.createElement('div'); d.innerHTML = String(html || '').replace(/<\/(p|div|li|h[1-6]|ul|ol|tr)>|<br\s*\/?>/gi, ' $&'); return (d.innerText || d.textContent || '').replace(/\s+/g, ' ').trim(); };
 export function clean(html) {
   const d = document.createElement('div'); d.innerHTML = String(html || '');
   d.querySelectorAll('script,style,iframe,object,embed,link,meta,form,input,button,svg').forEach((e) => e.remove());
@@ -59,8 +59,8 @@ function listHtml() {
 const BTN = (c, l, t) => `<button type="button" class="tb" data-cmd="${c}" aria-label="${t}" title="${t}">${l}</button>`;
 function editorHtml() {
   if (!cur) return `<div class="nempty big">${ic('file', 40)}<h3>Pick a note, or start a new one</h3><p class="muted">Everything you write is saved on this phone by itself.</p></div>`;
-  return `<div class="ebar"><button class="btn s ghost nback" data-act="nlist">← Notes</button><span class="grow"></span><span class="nsave" id="nsaved" aria-live="polite">Saved</span><button class="btn s ghost" data-act="npin" aria-label="${cur.pin ? 'Unpin' : 'Pin'}">${ic('bookmark', 16)} ${cur.pin ? 'Unpin' : 'Pin'}</button><button class="btn s ghost" data-act="nprint">${ic('print', 16)} Print</button><button class="btn s ghost" data-act="ndoc">${ic('down', 16)} Download</button><button class="btn s ghost" data-act="ndel" aria-label="Delete note">${ic('trash', 16)}</button></div>
-  <div class="npaper"><input class="ntitle" id="ntitle" placeholder="Title" value="${esc(cur.title || '')}" maxlength="120" autocomplete="off"><div class="nmeta"><span id="nmeta">${esc(metaOf(cur))}</span><span class="ncol" role="group" aria-label="Note colour">${COLORS.map((c) => `<button type="button" class="cdot${(cur.color || '') === c ? ' on' : ''}" style="--c:${c || '#fff'}" data-act="ncolor" data-c="${c}" aria-label="${c ? 'Colour ' + c : 'No colour'}"></button>`).join('')}</span></div>
+  return `<div class="ebar"><button class="btn s ghost nback" data-act="nlist">← Notes</button><span class="grow"></span><span class="nsave" id="nsaved" aria-live="polite">Saved</span><button class="btn s ghost nmore" data-act="nmenu" aria-label="More: pin, print, download, delete"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span>More</span></button></div>
+  <div class="npaper" id="npaper" style="--nc:${cur.color || 'transparent'}"><input class="ntitle" id="ntitle" placeholder="Title" value="${esc(cur.title || '')}" maxlength="120" autocomplete="off"><div class="nmeta"><span id="nmeta">${esc(metaOf(cur))}</span><span class="ncolw"><span class="ncl">Colour</span><span class="ncol" role="group" aria-label="Note colour">${COLORS.map((c) => `<button type="button" class="cdot${(cur.color || '') === c ? ' on' : ''}" style="--c:${c || '#fff'}" data-act="ncolor" data-c="${c}" aria-label="${c ? 'Colour ' + c : 'No colour'}"></button>`).join('')}</span></span></div>
   <div class="tbar">${BTN('bold', '<b>B</b>', 'Bold')}${BTN('italic', '<i>I</i>', 'Italic')}${BTN('underline', '<u>U</u>', 'Underline')}${BTN('h', 'H', 'Heading')}${BTN('insertUnorderedList', '• List', 'Bullet list')}${BTN('insertOrderedList', '1. List', 'Numbered list')}${BTN('check', '☑', 'Checklist')}${BTN('fs-', 'A−', 'Smaller text')}${BTN('fs+', 'A+', 'Bigger text')}${BTN('undo', '↶', 'Undo')}${BTN('redo', '↷', 'Redo')}</div>
   <div id="ned" class="ned" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Note" spellcheck="true" data-ph="Start writing…">${cur.html || ''}</div></div>
   <details class="nopts"><summary>Print options: header and footer</summary><input class="in hf" id="nhead" placeholder="Header (optional, shown when you print)" value="${esc(cur.head || '')}" maxlength="120"><input class="in hf" id="nfoot" placeholder="Footer (optional, shown when you print)" value="${esc(cur.foot || '')}" maxlength="120"></details>`;
@@ -96,8 +96,10 @@ addRoute('/tools/notes', async () => ({ title: 'Notes', wide: true, html: `<div 
 const root = () => $('#nroot');
 acts.nnew = async () => { cur = { id: uid(), title: '', color: '', html: '', head: '', foot: '', pin: false, at: Date.now() }; list.push(cur); await putNote(cur); paint(root()); const e = $('#ntitle') || $('#ned'); if (e) e.focus(); };
 acts.nfilter = (el) => { filter = el.dataset.f === 'pin' ? 'pin' : 'all'; $$('.nchip').forEach((c) => c.classList.toggle('on', c.dataset.f === filter)); $('#nlist').innerHTML = listHtml(); };
-acts.ncolor = async (el) => { if (!cur) return; cur.color = el.dataset.c || ''; await putNote(cur); $$('.cdot').forEach((d) => d.classList.toggle('on', d.dataset.c === cur.color)); $('#nlist').innerHTML = listHtml(); };
+acts.ncolor = async (el) => { if (!cur) return; cur.color = el.dataset.c || ''; const pp = $('#npaper'); if (pp) pp.style.setProperty('--nc', cur.color || 'transparent'); await putNote(cur); $$('.cdot').forEach((d) => d.classList.toggle('on', d.dataset.c === cur.color)); $('#nlist').innerHTML = listHtml(); };
 acts.nopen = (el) => { cur = list.find((n) => n.id === el.dataset.id) || null; paint(root()); };
+acts.nmenu = () => sheet(`<h3>This note</h3><div class="nmenu"><button class="nmi" data-act="nact" data-do="npin">${ic('bookmark', 18)} ${cur && cur.pin ? 'Unpin from the top' : 'Pin to the top'}</button><button class="nmi" data-act="nact" data-do="nprint">${ic('print', 18)} Print</button><button class="nmi" data-act="nact" data-do="ndoc">${ic('down', 18)} Download as a Word file</button><button class="nmi bad" data-act="nact" data-do="ndel">${ic('trash', 18)} Delete this note</button></div>`);
+acts.nact = (el) => { closeSheet(); const h = acts[el.dataset.do]; if (h) h(el); };
 acts.nlist = () => { cur = null; paint(root()); };
 acts.npin = async () => { if (!cur) return; cur.pin = !cur.pin; await putNote(cur); paint(root()); };
 acts.ndel = async () => { if (!cur) return; if (!(await confirmBox({ title: 'Delete this note?', msg: 'It is removed from this device for good.', ok: 'Delete', danger: true }))) return; await delNote(cur.id); list = list.filter((n) => n.id !== cur.id); cur = null; paint(root()); toast('Note deleted'); };
