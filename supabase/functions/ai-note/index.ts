@@ -218,7 +218,7 @@ async function generate(env: Env, f: F, providers: Provider[], kind: string, not
   const keys = providers.map((p) => p.api_key);
   const prompt = promptFor(kind, note, lang, text);
   const hasFile = !!(note.file_path || note.file_name); // Groq only sees text, so it must not guess a lesson from its title alone
-  let last = '';
+  let last = ''; const fails: string[] = [];
   for (const p of providers) {
     try {
       // Groq cannot look at files. It only gets text; kinds that need the file go to a provider that can see it.
@@ -227,10 +227,10 @@ async function generate(env: Env, f: F, providers: Provider[], kind: string, not
       if (parsed && parsed.insufficient === true) throw new Fail(422, 'This note does not have enough lesson text for good AI study tools yet.');
       const out = validate(kind, parsed);
       if (out) return out;
-      last = `${p.kind}: answer was not usable`;
-    } catch (e) { if (e instanceof Fail) throw e; last = scrub((e as Error).message, keys); }
+      last = `${p.kind}: answer was not usable`; fails.push(last);
+    } catch (e) { if (e instanceof Fail) throw e; last = scrub((e as Error).message, keys); fails.push(`${p.kind}/${p.model}: ${last}`); }
   }
-  console.log('ai-note: all providers failed:', last);
+  console.log('ai-note: all providers failed:', fails.length ? fails.join(' | ') : last);
   throw new Fail(502, 'The AI could not do this right now. Please try again later.');
 }
 
