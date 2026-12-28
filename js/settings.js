@@ -21,7 +21,7 @@ export async function publicRules() {
   try { let rows; try { rows = await api.rpc('public_school_rules'); } catch (_) { rows = await api.from('school_settings').select('school_id,listed,show_code,show_id').limit(2000); } const m = {}; (rows || []).forEach((r) => { m[r.school_id] = r; }); return m; } catch (_) { return {}; }
 }
 
-const sw = (name, label, hint, on) => `<label class="li" style="cursor:pointer;align-items:flex-start"><span class="grow"><b>${label}</b><br><small class="muted">${hint}</small></span><input type="checkbox" name="${name}" ${on ? 'checked' : ''} style="width:22px;height:22px;flex:none;margin-top:2px"></label>`;
+const sw = (name, label, hint, on) => `<label class="li swrow"><span class="grow"><b>${label}</b><small class="muted">${hint}</small></span><input type="checkbox" class="tgl" name="${name}" ${on ? 'checked' : ''}></label>`;
 const phoneOk = (p) => String(p || '').replace(/\D/g, '').length >= 10;
 
 // School ID: made by DIVIRO, shown only to the school administrator.
@@ -32,6 +32,7 @@ export async function schoolIdCard(schoolId) {
     <div class="row" style="gap:8px;align-items:center"><input class="in grow" readonly value="${esc(id)}" style="font-size:22px;font-weight:800;letter-spacing:2px;text-align:center"><button type="button" class="btn s" data-act="copytxt" data-t="${esc(id)}">Copy</button></div>
     <p class="small muted" style="margin-top:8px"><a href="#" data-act="regenid">Make a new School ID</a> only if you really must. People already in your school are not affected.</p></div>`;
 }
+acts.setjump = (el) => { const e = document.getElementById(el.dataset.t); if (e) e.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); };
 acts.regenid = async (el, e) => { if (e && e.preventDefault) e.preventDefault(); if (!(await confirmBox({ title: 'Make a new School ID?', msg: 'The old ID stops working right away. Anyone who still needs to join must get the new one.', ok: 'Make new ID' }))) return; await api.rpc('regen_join_id', { p_school: sel.id }); toast('New School ID made'); rerender(); };
 
 addRoute('/admin/settings', async () => {
@@ -42,8 +43,10 @@ addRoute('/admin/settings', async () => {
   const link = location.origin + location.pathname + '#/s/' + s.code;
   return {
     title: 'School settings', wide: true,
-    html: `${planBanner(sel)}<div class="hero"><small>School admin</small><h2>School settings</h2><p>You decide what your students see and who can join. Every change asks you to confirm first.</p></div>
-    <form class="card" data-form="setprofile"><h3>School profile</h3>
+    html: `<div class="setpage">${planBanner(sel)}<div class="hero"><small>School admin</small><h2>School settings</h2><p>You decide what your students see and who can join. Every change asks you to confirm first.</p></div>
+    <nav class="setnav" aria-label="Jump to a section"><button type="button" data-act="setjump" data-t="set-profile">Profile</button><button type="button" data-act="setjump" data-t="set-access">Privacy</button><button type="button" data-act="setjump" data-t="set-pw">Passwords</button><button type="button" data-act="setjump" data-t="set-see">Students</button><button type="button" data-act="setjump" data-t="set-show">Showcase</button></nav>
+    <div class="sec setsec">School</div>
+    <form class="card" id="set-profile" data-form="setprofile"><h3>School profile</h3>
       <div class="row" style="gap:14px;align-items:center;margin-bottom:10px"><span id="logobox" class="school-badge" style="width:72px;height:72px;font-size:1.1rem;--h:${badgeHue(s.name)}">${s.logo_path ? '' : esc(s.name.slice(0, 2).toUpperCase())}</span><label class="btn s ghost" style="cursor:pointer">${s.logo_path ? 'Change logo' : 'Add logo'}<input type="file" accept="image/*" id="logofile" hidden></label></div>
       <label class="fld">School name<input class="in" value="${esc(s.name)}" disabled><span class="hint">The name cannot be changed here. <a href="#" data-act="reqopen" data-k="report" data-t="Ask to change the school name" data-h="Tell us the correct name. We will confirm it with your school.">Ask DIVIRO to change it</a>.</span></label>
       <div class="row2" style="margin:0"><label class="fld">Town<input class="in" name="town" maxlength="60" value="${esc(s.town || '')}"></label><label class="fld">State<input class="in" name="state" maxlength="40" value="${esc(s.state || '')}"></label></div>
@@ -52,13 +55,14 @@ addRoute('/admin/settings', async () => {
       <label class="fld">Motto or short welcome (optional)<span class="hint">Shown under your school name. Up to 120 letters.</span><input class="in" name="motto" maxlength="120" value="${esc(ss.motto || '')}"></label>
       <button class="btn" type="submit">Save profile</button></form>
 
-    ${idCard}
-    <form class="card" data-form="setaccess"><h3>Who can find your school</h3>
+    <div id="set-id">${idCard}</div>
+    <div class="sec setsec">Privacy and access</div>
+    <form class="card" id="set-access" data-form="setaccess"><h3>Who can find your school</h3>
       ${sw('listed', 'Show my school in the school list', 'Turn off if you do not want strangers to find the school. Students can still open your school with the link below.', ss.listed)}
       <div class="fld"><b>Link for students</b><div class="row"><input class="in grow" readonly value="${esc(link)}"><button type="button" class="btn s" data-act="copytxt" data-t="${esc(link)}">Copy</button></div><span class="hint">Post it on your school WhatsApp group.</span></div>
       <button class="btn" type="submit">Save</button></form>
 
-    <div class="card"><h3>Passwords</h3><p class="muted small">Two separate passwords. Share each one only with the right people.</p>
+    <div class="card" id="set-pw"><h3>Passwords</h3><p class="muted small">Two separate passwords. Share each one only with the right people.</p>
       <form data-form="setstudentpw" style="margin-top:10px"><b>Student password</b> <span class="pill ${pw.student ? 'ok' : ''}">${pw.student ? 'Locked: password needed' : 'Not set: anyone can read'}</span>
         <p class="muted small" style="margin:6px 0">Set one to make your school private. Only people who know it can open your Library or create a student account. Give it to your students. Changing it signs everyone out of reading until they type the new one.</p>
         <label class="fld"><input class="in" name="pw" type="text" minlength="6" maxlength="40" autocomplete="off" placeholder="${pw.student ? 'New student password' : 'Choose a student password'}" required></label>
@@ -69,7 +73,8 @@ addRoute('/admin/settings', async () => {
         <label class="fld"><input class="in" name="pw" type="text" minlength="6" maxlength="40" autocomplete="off" placeholder="${pw.teacher ? 'New teacher password' : 'Choose a teacher password'}" required></label>
         <div class="row"><button class="btn s" type="submit">${pw.teacher ? 'Change teacher password' : 'Set teacher password'}</button>${pw.teacher ? '<button type="button" class="btn s ghost" data-act="rmpw" data-k="teacher">Remove it</button>' : ''}</div></form></div>
 
-    <form class="card" data-form="setsee"><h3>What students see</h3>
+    <div class="sec setsec">Student experience</div>
+    <form class="card" id="set-see" data-form="setsee"><h3>What students see</h3>
       ${sw('show_code', 'Show the school short name', 'The short letters like ' + esc(s.code) + ' appear on the school page and in the school list. Result checking still works either way.', ss.show_code)}
       ${sw('show_id', 'Show the School ID', 'Everyone can see your School ID on the school page and in the school list. Turn off to hide it. You will still see it here, and people can still join with it.', ss.show_id !== false)}
       ${sw('show_contact', 'Show the school phone number', 'Students and visitors see your phone or WhatsApp on the school page.', ss.show_contact)}
@@ -78,13 +83,13 @@ addRoute('/admin/settings', async () => {
       ${sw('push_on_upload', 'Tell students about new uploads', 'The box "Tell students on their phones" starts ticked when a teacher uploads to the Library.', ss.push_on_upload)}
       <button class="btn" type="submit">Save</button></form>
 
-    <form class="card" data-form="setshow"><h3>Showcase</h3>
+    <form class="card" id="set-show" data-form="setshow"><h3>Showcase</h3>
       ${sw('showcase_on', 'Students can share in Showcase', 'Turn off to stop new posts. Posts already there stay visible.', ss.showcase_on)}
       ${sw('showcase_comments', 'Students can comment', 'Turn off to stop new comments.', ss.showcase_comments)}
       <p class="muted small">You can always remove any post from <a href="#/admin/showcase">Showcase review</a>.</p>
       <button class="btn" type="submit">Save</button></form>
 
-    <div class="card"><h3>More</h3><div class="row" style="flex-wrap:wrap;gap:8px"><a class="btn s ghost" href="#/admin/gallery">School pictures</a><a class="btn s ghost" href="#/admin/team">Teachers and students</a><a class="btn s ghost" href="#/admin/plan">Plan, storage and export</a><a class="btn s ghost" href="#/admin/notices">Notices</a></div></div>`,
+    <div class="card"><h3>More</h3><div class="row" style="flex-wrap:wrap;gap:8px"><a class="btn s ghost" href="#/admin/gallery">School pictures</a><a class="btn s ghost" href="#/admin/team">Teachers and students</a><a class="btn s ghost" href="#/admin/plan">Plan, storage and export</a><a class="btn s ghost" href="#/admin/notices">Notices</a></div></div></div>`,
     after() { const f = $('#logofile'); if (f) f.addEventListener('change', onLogo); showLogo(s.logo_path); },
   };
 }, { need: 'admin' });

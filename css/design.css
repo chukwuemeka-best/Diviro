@@ -123,3 +123,23 @@ body{background:var(--bg)}
 .sc-stats div{background:rgba(255,255,255,.12);border-radius:var(--r1)}
 .sc{box-shadow:none;border-radius:var(--r2)}
 .sc:hover{transform:none;box-shadow:none;border-color:var(--blue)}
+
+/* School settings: grouped, with a section bar and real toggle switches */
+.setpage{max-width:760px;margin:0 auto}
+.setnav{position:sticky;top:0;z-index:3;display:flex;gap:8px;overflow-x:auto;padding:8px 2px;margin:0 -2px 4px;background:var(--bg);-webkit-overflow-scrolling:touch;scrollbar-width:none}.setnav::-webkit-scrollbar{display:none}
+.setnav button{flex:none;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-size:.86rem;font-weight:700;cursor:pointer;min-height:38px}
+.setnav button:hover{background:var(--soft)}
+.setsec{margin:22px 2px 8px}
+.setpage .card{scroll-margin-top:64px}
+.setpage .card>h3{font-family:var(--head);font-size:1.2rem;margin:0 0 10px}
+.setpage .hint,.setpage .small{font-size:.84rem;line-height:1.5}
+.setpage form.card>.btn[type=submit],.setpage form.card .row>.btn[type=submit]{min-height:46px}
+.setpage form.card>.btn[type=submit]{width:100%;margin-top:14px}
+@media(min-width:700px){.setpage form.card>.btn[type=submit]{width:auto;min-width:160px}}
+.swrow{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line);cursor:pointer}.swrow:last-of-type{border-bottom:0}
+.swrow .grow{display:grid;gap:3px;min-width:0}.swrow b{font-size:.98rem}.swrow small{font-size:.84rem;line-height:1.45}
+.tgl{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:48px;height:28px;border-radius:999px;background:#CFC9DD;border:0;margin:0;cursor:pointer;transition:background .15s}
+.tgl::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+.tgl:checked{background:var(--blue)}.tgl:checked::after{transform:translateX(20px)}
+.tgl:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.tgl,.tgl::after{transition:none}}
