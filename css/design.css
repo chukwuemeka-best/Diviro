@@ -222,3 +222,9 @@ body{background:var(--bg)}
 .res .sum div,.res.tiles .sub{background:var(--soft);border:1px solid var(--line)}
 .res .sum b{color:var(--blue)}
 .res.bars .barrow i{background:var(--blue)}
+
+/* Tablets (portrait): keep the floating menu compact and centred */
+@media (min-width:600px) and (max-width:899px){
+  .bottom{left:50%!important;right:auto!important;width:min(560px,calc(100% - 24px));transform:translateX(-50%)}
+  .view{max-width:760px;margin-left:auto;margin-right:auto}
+}
