@@ -146,3 +146,17 @@ body{background:var(--bg)}
 
 /* Keep the last content clear of the floating bottom menu */
 @media (max-width:899px){.view{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}}
+
+/* AI Learning Assistant: app look, flat */
+.ai-page{padding:6px 0 24px}
+.ai-back{color:var(--blue);font-weight:600;font-size:.9rem}
+.ai-welcome{background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:var(--r2);padding:18px}
+.ai-welcome h2{font-family:var(--head,inherit);font-weight:700;font-size:1.25rem;color:var(--ink)}
+.ai-welcome p{color:var(--muted);line-height:1.45}
+.ai-mark{background:var(--blue);color:#fff;border-radius:var(--r1)}
+.ai-note-list{background:#fff;border:1px solid var(--line);box-shadow:none;border-radius:var(--r2);padding:14px 14px 4px}
+.ai-note-list h3{font-family:var(--head,inherit);font-size:1.05rem;color:var(--ink)}
+.ai-note-row{padding:12px 0;gap:12px}
+.ai-note-row>svg{color:var(--muted)}
+.ai-note-icon{background:var(--soft);color:var(--blue);border-radius:var(--r1)}
+.ai-workspace .ai .chip.on{background:var(--blue);border-color:var(--blue);color:#fff}

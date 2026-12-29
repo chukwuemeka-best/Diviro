@@ -21,6 +21,7 @@ export const lsGet = (k, d = null) => { try { const v = localStorage.getItem('di
 export const lsSet = (k, v) => { try { localStorage.setItem('diviro.' + k, JSON.stringify(v)); } catch (_) { /* ignore */ } };
 
 const P = {
+  'chevron-right': 'M9 6l6 6-6 6', 'arrow-right': 'M5 12h14M13 6l6 6-6 6', 'arrow-left': 'M19 12H5M11 6l-6 6 6 6', 'book-open': 'M3 5h6a3 3 0 013 3v12a2 2 0 00-2-2H3zM21 5h-6a3 3 0 00-3 3v12a2 2 0 012-2h7z', sparkles: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z',
   home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10', book: 'M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19a2 2 0 012-2h13', lib: 'M4 4h4v16H4zM10 4h4v16h-4zM16 6l4-1 3 14-4 1z',
   grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', 'map-pin': 'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1116 0zM12 10a2.5 2.5 0 100-5 2.5 2.5 0 000 5z', phone: 'M5 3h4l2 5-3 2a14 14 0 006 6l2-3 5 2v4c0 1-1 2-2 2C10 21 3 14 3 5c0-1 1-2 2-2z', quote: 'M4 5h7v7H4zM13 5h7v7h-7zM4 14h7v5H4zM13 14h7v5h-7z', school: 'M3 10l9-7 9 7M5 9v11h14V9M9 20v-6h6v6M2 21h20', user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0', up: 'M12 16V4M7 9l5-5 5 5M4 20h16', down: 'M12 4v12M7 11l5 5 5-5M4 20h16',
   check: 'M5 13l4 4L19 7', x: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14', bell: 'M6 8a6 6 0 0112 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 004 0', cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
