@@ -37,6 +37,8 @@ r = await upload(req({ school_id: 'not-a-uuid', kind: 'note', filename: 'a', siz
 r = await upload(req({ school_id: SCHOOL, kind: 'note', filename: 'a', size: 0 }), env, dbOk); ok('upload: empty file rejected', r.status === 400);
 r = await upload(req({ school_id: null, kind: 'general', filename: 'x.pdf', size: 5 }), env, dbOk); j = await r.json(); ok('upload: general library path', r.status === 200 && j.path.startsWith('g/'));
 r = await upload(req({ school_id: SCHOOL, kind: 'note', filename: 'a', size: 5 }), { ...env, B2_APP_KEY: undefined, SUPABASE_SERVICE_ROLE_KEY: undefined }, dbOk); ok('upload: friendly message when storage not set up', r.status === 503);
+const altEnv = { ...env, B2_APP_KEY: undefined, B2_BUCKET: undefined, B2_APPLICATION_KEY: 'SECRET', B2_BUCKET_NAME: 'diviro-files' };
+r = await upload(req({ school_id: SCHOOL, kind: 'note', filename: 'a.pdf', size: 5 }), altEnv, dbOk); j = await r.json(); ok('upload: Backblaze used with the dashboard secret names', r.status === 200 && /backblazeb2\.com/.test(j.url || ''), JSON.stringify(j).slice(0, 120));
 // Supabase Storage is used until Backblaze keys exist
 const sbEnv = { SUPABASE_URL: env.SUPABASE_URL, SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'svc' };
 let sbCalls = [];

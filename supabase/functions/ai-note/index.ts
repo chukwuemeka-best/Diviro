@@ -86,8 +86,8 @@ async function fileUrl(env: Env, f: F, path: string): Promise<string | null> {
     const u = String(((await r.json()) as { signedURL?: string }).signedURL || '');
     return /^https?:/i.test(u) ? u : env.SUPABASE_URL + (u.startsWith('/storage/v1') ? '' : '/storage/v1') + u;
   }
-  if (!(env.B2_KEY_ID && env.B2_APP_KEY && env.B2_BUCKET && env.B2_ENDPOINT && env.B2_REGION)) return null;
-  return presign({ method: 'GET', host: env.B2_ENDPOINT, path: '/' + env.B2_BUCKET + '/' + encodePath(path), keyId: env.B2_KEY_ID, secret: env.B2_APP_KEY, region: env.B2_REGION, expires: 300 });
+  if (!(env.B2_KEY_ID && (env.B2_APP_KEY || env.B2_APPLICATION_KEY) && (env.B2_BUCKET || env.B2_BUCKET_NAME) && env.B2_ENDPOINT && env.B2_REGION)) return null;
+  return presign({ method: 'GET', host: env.B2_ENDPOINT, path: '/' + (env.B2_BUCKET || env.B2_BUCKET_NAME) + '/' + encodePath(path), keyId: env.B2_KEY_ID, secret: (env.B2_APP_KEY || env.B2_APPLICATION_KEY), region: env.B2_REGION, expires: 300 });
 }
 async function loadMaterial(env: Env, f: F, note: Note): Promise<Material> {
   if (!note.file_path) return {};

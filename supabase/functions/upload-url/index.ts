@@ -15,6 +15,8 @@ const absolute = (origin: string, u: string) => (/^https?:/i.test(u) ? u : origi
 const clean = (m?: string) => String(m || 'Upload not allowed').replace(/^[a-z_]+: /, '');
 
 export async function handle(req: Request, env: Record<string, string | undefined>, f: typeof fetch = fetch): Promise<Response> {
+  // accept the Backblaze secret names the dashboard shows as well as the short ones
+  env = { ...env, B2_APP_KEY: env.B2_APP_KEY || env.B2_APPLICATION_KEY, B2_BUCKET: env.B2_BUCKET || env.B2_BUCKET_NAME };
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
     const auth = req.headers.get('Authorization') || '';

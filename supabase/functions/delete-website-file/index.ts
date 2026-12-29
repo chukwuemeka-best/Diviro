@@ -9,6 +9,8 @@ const j = (status: number, body: unknown) => new Response(JSON.stringify(body), 
 const PATH = /^(sb\/)?s\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/[^/]{1,120}$/i;
 const BUCKET = 'diviro-files';
 export async function handle(req: Request, env: Record<string, string | undefined>, f: typeof fetch = fetch): Promise<Response> {
+  // accept the Backblaze secret names the dashboard shows as well as the short ones
+  env = { ...env, B2_APP_KEY: env.B2_APP_KEY || env.B2_APPLICATION_KEY, B2_BUCKET: env.B2_BUCKET || env.B2_BUCKET_NAME };
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
     const auth = req.headers.get('Authorization') || '';
