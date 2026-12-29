@@ -207,3 +207,9 @@ body{background:var(--bg)}
 .school-profile-title h1{font-family:var(--head,inherit);letter-spacing:0;font-weight:700}
 .school-profile .school-enter{background:var(--blue)!important;box-shadow:none!important;border-radius:var(--r1)!important}
 .school-profile-cover.is-empty{height:90px;background:var(--soft)}
+
+/* Publish results form */
+.card:has(textarea) h3{font-family:var(--head,inherit);font-weight:700;color:var(--blue);font-size:1.05rem;margin:14px 0 4px}
+.card:has(textarea) h3:first-child{margin-top:0}
+.view>a.back,.view>p>a[href="#/admin/results"]{text-decoration:none;font-weight:600;color:var(--blue)}
+.view>a[href="#/admin/results"]{text-decoration:none;font-weight:600;color:var(--blue)}
