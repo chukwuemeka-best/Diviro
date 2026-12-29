@@ -170,3 +170,32 @@ body{background:var(--bg)}
 .authbox a{text-decoration:none;font-weight:600;color:var(--blue)}
 .authbox .btn.pri,.authbox button[type=submit]{margin-top:6px}
 .authbox form+*,.authbox .alt{margin-top:14px}
+
+/* Showcase + Find your school: light, flat */
+.sc-hero{background:var(--soft);color:var(--ink);border:1px solid var(--line);box-shadow:none;border-radius:var(--r2)}
+.sc-hero .sc-head h1{color:var(--ink);font-family:var(--head,inherit)}
+.sc-hero .sc-head p{color:var(--muted)}
+.sc-hero .btn{background:var(--blue);color:#fff}
+.sc-stats div{background:#fff;border:1px solid var(--line);border-radius:var(--r1);color:var(--ink)}
+.sc-stats b{color:var(--blue)}.sc-stats small{color:var(--muted);opacity:1}
+.sc-chip.on{background:var(--blue);box-shadow:none}
+.fs-banner{background:var(--soft)!important;color:var(--ink)!important;border:1px solid var(--line);padding:18px 18px!important;margin:12px 0 18px!important}
+.fs-banner h2{font-family:var(--head,inherit);font-size:1.3rem!important;color:var(--ink);letter-spacing:0;font-weight:700;margin:0 0 4px!important}
+.fs-banner p{color:var(--muted);font-size:.92rem!important;margin:2px 0!important;opacity:1}
+.fs-banner p b{color:var(--ink)}
+
+/* Account + Community */
+.account-workspace-return{background:transparent!important;color:var(--blue)!important;border:0!important;box-shadow:none!important;justify-content:flex-start;width:auto;padding:4px 0!important;min-height:0;font-weight:600;margin-bottom:6px}
+.community-hero{background:var(--soft)!important;color:var(--ink)!important;border:1px solid var(--line);box-shadow:none!important;border-radius:var(--r2)!important}
+.community-hero h2{color:var(--ink)!important;font-family:var(--head,inherit);font-weight:700}
+.community-hero p{color:var(--muted)!important}
+.community-eyebrow{color:var(--blue)!important}
+.community-hero-mark{background:var(--blue)!important;color:#fff!important;border-radius:var(--r1)!important}
+.sc-text{background:hsl(var(--h) 42% 36%)}
+
+/* In-app Terms / Privacy */
+.legalpage{box-shadow:none;border:1px solid var(--line);border-radius:var(--r2)}
+.legalpage h2{font-family:var(--head,inherit);font-size:1.5rem;margin-bottom:4px}
+.legalpage>p.muted{margin:0 0 10px}
+.legalpage>p:not(.muted){margin:0;padding:13px 0;border-top:1px solid var(--line);line-height:1.55;color:var(--ink)}
+.legalpage>p:not(.muted)>b:first-child{display:block;font-family:var(--head,inherit);color:var(--blue);font-size:1.02rem;margin-bottom:3px}
