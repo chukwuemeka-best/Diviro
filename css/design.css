@@ -213,3 +213,12 @@ body{background:var(--bg)}
 .card:has(textarea) h3:first-child{margin-top:0}
 .view>a.back,.view>p>a[href="#/admin/results"]{text-decoration:none;font-weight:600;color:var(--blue)}
 .view>a[href="#/admin/results"]{text-decoration:none;font-weight:600;color:var(--blue)}
+
+/* Student result card */
+.view .res,.res{display:block;gap:0;align-items:stretch;box-shadow:none;border-radius:var(--r2)}
+.res .rh{background:var(--soft);color:var(--ink);border-bottom:1px solid var(--line)}
+.res .rh h3{color:var(--ink);font-family:var(--head,inherit)}
+.res .rh small{color:var(--muted);opacity:1}
+.res .sum div,.res.tiles .sub{background:var(--soft);border:1px solid var(--line)}
+.res .sum b{color:var(--blue)}
+.res.bars .barrow i{background:var(--blue)}
