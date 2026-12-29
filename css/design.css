@@ -143,3 +143,6 @@ body{background:var(--bg)}
 .tgl:checked{background:var(--blue)}.tgl:checked::after{transform:translateX(20px)}
 .tgl:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.tgl,.tgl::after{transition:none}}
+
+/* Keep the last content clear of the floating bottom menu */
+@media (max-width:899px){.view{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}}
