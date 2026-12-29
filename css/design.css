@@ -160,3 +160,13 @@ body{background:var(--bg)}
 .ai-note-row>svg{color:var(--muted)}
 .ai-note-icon{background:var(--soft);color:var(--blue);border-radius:var(--r1)}
 .ai-workspace .ai .chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+
+/* Sign in / Create account */
+.authwrap{padding:20px 16px 32px;align-items:flex-start}
+.authbox{border:1px solid var(--line);box-shadow:none;border-radius:var(--r2);padding:22px 20px;background:#fff}
+.authbox h1,.authbox h2{font-family:var(--head,inherit);font-weight:700;letter-spacing:-.01em;margin:18px 0 6px}
+.authbox h1+p,.authbox h2+p,.authbox .sub{margin:0 0 18px;line-height:1.5}
+.authbox label{margin-top:4px}
+.authbox a{text-decoration:none;font-weight:600;color:var(--blue)}
+.authbox .btn.pri,.authbox button[type=submit]{margin-top:6px}
+.authbox form+*,.authbox .alt{margin-top:14px}
