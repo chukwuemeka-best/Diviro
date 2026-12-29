@@ -228,3 +228,6 @@ body{background:var(--bg)}
   .bottom{left:50%!important;right:auto!important;width:min(560px,calc(100% - 24px));transform:translateX(-50%)}
   .view{max-width:760px;margin-left:auto;margin-right:auto}
 }
+
+/* Showcase: school-only tag */
+.sc-badge.sc-only{display:inline-flex;align-items:center;gap:3px;background:var(--soft2);color:var(--blue)}

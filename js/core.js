@@ -4,7 +4,7 @@ import { $, esc, ic, logoMark, lsGet, lsSet, toast, closeSheet, initials, myAvat
 
 export const me = { user: null, profile: null, school: null, owner: false, worker: false, loaded: false };
 export let sel = null; // the school a visitor is reading (a member's own school once signed in)
-export const setSel = (s) => { sel = s; if (s) { lsSet('school', s.code); lsSet('schoolRow', s); } api.setSchoolKey(s ? lsGet('skey:' + s.id, '') : ''); };
+export const setSel = (s) => { sel = s; if (s) { lsSet('school', s.code); lsSet('schoolRow', s); } api.setSchoolKey(s ? lsGet('skey:' + s.id, '') : ''); api.setSchoolId(s ? s.id : ''); };
 // A hook that can replace a page with a "school password" screen (set by gate.js).
 let gateFn = null; export const setGate = (f) => { gateFn = f; };
 export const clearSel = () => { sel = null; lsSet('school', null); lsSet('schoolRow', null); };
@@ -36,7 +36,7 @@ export async function loadMe() {
 }
 function restoreSel() {
   const row = lsGet('schoolRow');
-  if (row && !sel) { sel = row; api.setSchoolKey(lsGet('skey:' + row.id, '')); }
+  if (row && !sel) { sel = row; api.setSchoolKey(lsGet('skey:' + row.id, '')); api.setSchoolId(row.id); }
 }
 export async function refreshSel() {
   if (!sel) return;

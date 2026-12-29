@@ -5,7 +5,7 @@ import { addRoute, sel, setSel, rerender, refreshSel } from './core.js';
 import { esc, ic, acts, forms, toast, confirmBox, copyText, $, badgeHue } from './ui.js';
 import { TERMS, sessionSelect, readSession, planBanner } from './school.js';
 
-export const DEFAULTS = { listed: true, show_code: true, show_id: true, join_mode: 'open', show_contact: true, showcase_on: true, showcase_comments: true, push_on_upload: true, motto: '', session: '', term: '', reading_locked: false };
+export const DEFAULTS = { listed: true, show_code: true, show_id: true, join_mode: 'open', show_contact: true, showcase_on: true, showcase_comments: true, showcase_audience: 'public', showcase_lock: false, push_on_upload: true, motto: '', session: '', term: '', reading_locked: false };
 const cache = new Map();
 // What the school has chosen. Never throws: if it cannot be read, the safe defaults apply.
 export async function schoolSettings(schoolId, fresh = false) {
@@ -86,6 +86,9 @@ addRoute('/admin/settings', async () => {
     <form class="card" id="set-show" data-form="setshow"><h3>Showcase</h3>
       ${sw('showcase_on', 'Students can share in Showcase', 'Turn off to stop new posts. Posts already there stay visible.', ss.showcase_on)}
       ${sw('showcase_comments', 'Students can comment', 'Turn off to stop new comments.', ss.showcase_comments)}
+      <label class="fld">Who sees new posts, by default<select class="in" name="showcase_audience"><option value="public" ${ss.showcase_audience !== 'school' ? 'selected' : ''}>Everyone on DIVIRO (public)</option><option value="school" ${ss.showcase_audience === 'school' ? 'selected' : ''}>Only people of my school</option></select></label>
+      <p class="muted small">Students can change this on each post, unless you lock it below.</p>
+      ${sw('showcase_lock', 'Keep every post inside my school', 'Students cannot post publicly. Turning this on also makes your existing posts school-only.', ss.showcase_lock)}
       <p class="muted small">You can always remove any post from <a href="#/admin/showcase">Showcase review</a>.</p>
       <button class="btn" type="submit">Save</button></form>
 
@@ -136,7 +139,7 @@ forms.setsee = async (f, d) => {
 };
 forms.setshow = async (f) => {
   if (!(await sure('Save Showcase rules?', 'The new rules apply straight away.'))) return;
-  await saveSettings({ showcase_on: f.elements.showcase_on.checked, showcase_comments: f.elements.showcase_comments.checked }); toast('Saved'); rerender();
+  await saveSettings({ showcase_on: f.elements.showcase_on.checked, showcase_comments: f.elements.showcase_comments.checked, showcase_audience: f.elements.showcase_audience.value === 'school' ? 'school' : 'public', showcase_lock: f.elements.showcase_lock.checked }); toast('Saved'); rerender();
 };
 const setPw = async (kind, pw, msg) => { await api.rpc('set_school_password', { p_school: sel.id, p_kind: kind, p_password: pw }); toast(msg); rerender(); };
 forms.setstudentpw = async (f, d) => {

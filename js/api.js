@@ -109,7 +109,9 @@ export async function flushQueue() {
   return sent;
 }
 
-let SKEY = '';
+let SKEY = '', SID = '';
+// The school the visitor opened. It lets a school's own people see that school's "school only" posts.
+export function setSchoolId(i) { SID = i || ''; }
 // The reading key of a school that locked its notes with a student password.
 export function setSchoolKey(k) { SKEY = k || ''; }
 export async function http(path, { method = 'GET', body, headers = {}, auth = true, raw = false, queue = true } = {}) {
@@ -119,7 +121,7 @@ export async function http(path, { method = 'GET', body, headers = {}, auth = tr
   try {
     r = await fetch(CFG.URL + path, {
       method,
-      headers: { apikey: CFG.KEY, Authorization: 'Bearer ' + tok, ...(SKEY ? { 'x-school-key': SKEY } : {}), ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...headers },
+      headers: { apikey: CFG.KEY, Authorization: 'Bearer ' + tok, ...(SKEY ? { 'x-school-key': SKEY } : {}), ...(SID ? { 'x-school-id': SID } : {}), ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...headers },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch (e) {

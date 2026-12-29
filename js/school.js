@@ -301,7 +301,7 @@ export const postCard = (p) => {
       ? `<div class="fp-bg" style="--h:${hue(p.type + p.id)}" data-act="postopen" data-id="${esc(p.id)}"><b>${esc(p.title)}</b><p>${esc(body)}</p></div>`
       : `<h3 class="fp-title">${esc(p.title)}</h3>${body ? `<div class="fp-text" id="fpt-${esc(p.id)}">${esc(body)}</div>${body.length > 220 ? `<button class="fp-more" data-act="fpmore" data-id="${esc(p.id)}">See more</button>` : ''}` : ''}`;
   return `<article class="fp" data-pid="${esc(p.id)}">
-    <header class="fp-h">${avaOf(p, 44)}<div class="grow"><b>${esc(who(p))}</b><small>${esc(ago(p.created_at))}${p.school_name ? ' · ' + esc(p.school_name) : ''}</small></div>${bd ? `<em class="sc-badge ${bd[0]}">${bd[1]}</em>` : ''}<span class="sc-type">${esc(typeLabel(p.type))}</span></header>
+    <header class="fp-h">${avaOf(p, 44)}<div class="grow"><b>${esc(who(p))}</b><small>${esc(ago(p.created_at))}${p.school_name ? ' · ' + esc(p.school_name) : ''}</small></div>${p.audience === 'school' ? `<em class="sc-badge sc-only">${ic('lock', 11)} School</em>` : ''}${bd ? `<em class="sc-badge ${bd[0]}">${bd[1]}</em>` : ''}<span class="sc-type">${esc(typeLabel(p.type))}</span></header>
     ${content}
     <div class="fp-stats"><span><span class="clap" aria-hidden="true">👏</span> <b id="fpl-${esc(p.id)}">${fmtCount(p.likes)}</b></span><button data-act="comments" data-id="${esc(p.id)}">${fmtCount(p.comments)} comment${p.comments === 1 ? '' : 's'}</button><span class="fp-v">${ic('eye', 15)} ${fmtCount(p.views)} view${p.views === 1 ? '' : 's'}</span></div>
     <div class="fp-bar"><button class="fp-b${l ? ' on' : ''}" data-act="like" data-id="${esc(p.id)}"><span class="clap" aria-hidden="true">👏</span> <span>${l ? 'Clapped' : 'Clap'}</span></button><button class="fp-b" data-act="comments" data-id="${esc(p.id)}">${ic('message-circle', 22)} <span>Comment</span></button><button class="fp-b" data-act="postshare" data-id="${esc(p.id)}">${ic('share', 22)} <span>Share</span></button></div>
@@ -393,7 +393,7 @@ acts.postopen = async (el) => {
     <div class="sd-by">${avaOf(p, 38)}<div class="grow"><b>${esc(who(p))}</b><small class="muted"> · ${ago(p.created_at)}</small></div><span class="sc-type">${esc(typeLabel(p.type))}</span></div>
     <h2>${esc(p.title)}</h2>
     ${p.body ? `<p class="sd-body">${esc(p.body)}</p>` : ''}
-    ${p.school_name ? `<small class="sc-school">${esc(p.school_name)}</small>` : ''}
+    ${p.school_name ? `<small class="sc-school">${esc(p.school_name)}${p.audience === 'school' ? ' · School only' : ''}</small>` : ''}
     <div class="sd-actions">
       <button class="btn s ${likedNow ? 'soft' : 'ghost'}" data-act="like" data-id="${esc(p.id)}"><span class="clap" aria-hidden="true">👏</span> <span>${fmtCount(p.likes)}</span></button>
       <button class="btn s ghost" data-act="comments" data-id="${esc(p.id)}">${ic('message-circle', 16)} ${fmtCount(p.comments)}</button>
@@ -455,7 +455,12 @@ acts.postrules = async () => {
   try { await api.rpc('accept_post_rules'); if (me.profile) me.profile.post_rules_at = new Date().toISOString(); } catch (_) { /* the post can still go ahead; the rules show again next time */ }
   openComposer();
 };
-const openComposer = () => sheet(`<h3>Share with Diviro</h3><p class="muted small">Everyone sees your username. Your school's name shows only as a small tag.</p><form data-form="newpost"><label class="fld">Title<input class="in" name="title" required minlength="3" maxlength="120"></label><label class="fld">Category<select class="in" name="type">${TYPES.map((t) => `<option value="${t}">${esc(typeLabel(t))}</option>`).join('')}</select></label><label class="fld">Your story, idea or description<textarea class="in" name="body" rows="5" maxlength="4000" placeholder="Write here…"></textarea></label><label class="fld">Picture or drawing (optional)<input class="in" type="file" name="img" accept="image/*"></label><button class="btn block" type="submit">Publish</button></form>`);
+const openComposer = async () => {
+  const ss = await schoolSettings(me.profile && me.profile.school_id).catch(() => ({}));
+  const aud = ss.showcase_lock ? 'school' : ss.showcase_audience === 'school' ? 'school' : 'public';
+  const who = ss.showcase_lock ? `<p class="muted small" style="margin:0 0 12px">${ic('lock', 14)} Your school keeps Showcase posts inside the school. Only people of your school can see this post.</p>` : `<label class="fld">Who can see this?<select class="in" name="audience"><option value="public" ${aud === 'public' ? 'selected' : ''}>Public: everyone on DIVIRO</option><option value="school" ${aud === 'school' ? 'selected' : ''}>My school only</option></select></label>`;
+  sheet(`<h3>${ss.showcase_lock ? 'Share with your school' : 'Share with Diviro'}</h3><p class="muted small">Everyone who can see the post sees your username. Your school's name shows only as a small tag.</p><form data-form="newpost"><label class="fld">Title<input class="in" name="title" required minlength="3" maxlength="120"></label><label class="fld">Category<select class="in" name="type">${TYPES.map((t) => `<option value="${t}">${esc(typeLabel(t))}</option>`).join('')}</select></label><label class="fld">Your story, idea or description<textarea class="in" name="body" rows="5" maxlength="4000" placeholder="Write here…"></textarea></label><label class="fld">Picture or drawing (optional)<input class="in" type="file" name="img" accept="image/*"></label>${who}<button class="btn block" type="submit">Publish</button></form>`);
+};
 forms.newpost = async (f, d) => {
   if (!me.user || !me.profile?.school_id) throw new Error('Join a school before publishing to Showcase.');
   const ownSchool = await api.from('schools').select('*').eq('id', me.profile.school_id).first();
@@ -465,8 +470,8 @@ forms.newpost = async (f, d) => {
   let up = null; const file = f.img.files[0];
   if (file) { const c = await api.compressImage(file); up = await api.uploadFile(c, { school_id: ownSchool.id, kind: 'project' }); }
   if (!d.body.trim() && !up) throw new Error('Write something or add a picture.');
-  await api.from('projects').insert({ school_id: ownSchool.id, author_id: me.user.id, author_name: me.profile.full_name, title: d.title.trim(), type: d.type, body: d.body.trim(), image_path: up ? up.path : null, image_bytes: up ? up.bytes : 0 });
-  closeSheet(); toast('Published to Diviro Showcase'); rerender();
+  await api.from('projects').insert({ school_id: ownSchool.id, author_id: me.user.id, author_name: me.profile.full_name, title: d.title.trim(), type: d.type, body: d.body.trim(), image_path: up ? up.path : null, image_bytes: up ? up.bytes : 0, audience: ownSettings.showcase_lock ? 'school' : d.audience === 'school' ? 'school' : d.audience === 'public' ? 'public' : (ownSettings.showcase_audience === 'school' ? 'school' : 'public') });
+  closeSheet(); toast(ownSettings.showcase_lock || d.audience === 'school' ? 'Published to your school' : 'Published to Diviro Showcase'); rerender();
 };
 
 // ----- My notes: every note saved or downloaded on this device (works offline) -----
