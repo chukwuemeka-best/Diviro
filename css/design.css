@@ -199,3 +199,11 @@ body{background:var(--bg)}
 .legalpage>p.muted{margin:0 0 10px}
 .legalpage>p:not(.muted){margin:0;padding:13px 0;border-top:1px solid var(--line);line-height:1.55;color:var(--ink)}
 .legalpage>p:not(.muted)>b:first-child{display:block;font-family:var(--head,inherit);color:var(--blue);font-size:1.02rem;margin-bottom:3px}
+
+/* School profile page */
+.school-profile-cover{height:clamp(120px,32vw,220px);border-radius:0 0 var(--r2) var(--r2)}
+.school-profile-cover-placeholder{background:var(--soft)}
+.school-profile-cover-placeholder span{box-shadow:none;border:1px solid var(--line)}
+.school-profile-title h1{font-family:var(--head,inherit);letter-spacing:0;font-weight:700}
+.school-profile .school-enter{background:var(--blue)!important;box-shadow:none!important;border-radius:var(--r1)!important}
+.school-profile-cover.is-empty{height:90px;background:var(--soft)}

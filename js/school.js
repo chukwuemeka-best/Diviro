@@ -532,7 +532,7 @@ addRoute('/school-profile/:code', async ({ params }) => {
     </section>`,
     after() {
       const img = document.querySelector('[data-profile-cover]');
-      if (img) api.fileUrl(img.dataset.profileCover).then((url) => { img.src = url; }).catch(() => { img.parentElement.classList.add('is-empty'); img.remove(); });
+      if (img) { img.onerror = () => { img.parentElement.classList.add('is-empty'); img.remove(); }; api.fileUrl(img.dataset.profileCover).then((url) => { img.src = url; }).catch(() => { img.parentElement.classList.add('is-empty'); img.remove(); }); }
       hydrateLogos();
     },
   };
