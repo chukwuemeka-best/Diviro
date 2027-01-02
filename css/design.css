@@ -231,3 +231,9 @@ body{background:var(--bg)}
 
 /* Showcase: school-only tag */
 .sc-badge.sc-only{display:inline-flex;align-items:center;gap:3px;background:var(--soft2);color:var(--blue)}
+
+/* Install help */
+.inst{list-style:none;padding:0;margin:14px 0 6px;counter-reset:st;display:grid;gap:10px}
+.inst li{counter-increment:st;display:flex;gap:12px;align-items:center;background:var(--soft);border:1px solid var(--line);border-radius:var(--r1);padding:12px 14px;line-height:1.35}
+.inst li::before{content:counter(st);flex:0 0 28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;font-weight:700;display:grid;place-items:center;font-size:.9rem}
+.inst-note{margin-top:10px}
