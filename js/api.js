@@ -241,16 +241,22 @@ export async function compressImage(file, max = 1600, quality = 0.78) {
   return file;
 }
 export async function uploadFile(file, { school_id = null, kind, onProgress }) {
-  const { url, path } = await fn('upload-url', { school_id, kind, filename: file.name, size: file.size, content_type: file.type });
-  await new Promise((resolve, reject) => {
+  const put = (url) => new Promise((resolve, reject) => {
     const x = new XMLHttpRequest();
     x.open('PUT', url);
     x.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
     x.upload.onprogress = (e) => { if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total); };
     x.onload = () => (x.status >= 200 && x.status < 300 ? resolve() : reject(new Error('The upload failed (' + x.status + '). Please try again.')));
-    x.onerror = () => reject(new Error('The upload failed. Check your internet and try again.'));
+    x.onerror = () => { const e = new Error('The upload failed. Check your internet and try again.'); e.network = true; reject(e); };
     x.send(file);
   });
+  const ask = (store) => fn('upload-url', { school_id, kind, filename: file.name, size: file.size, content_type: file.type, ...(store ? { store } : {}) });
+  let { url, path } = await ask();
+  try { await put(url); } catch (e) {
+    // A blocked direct upload (for example the storage bucket does not allow this website yet): save it the safe way instead.
+    if (!e.network || path.startsWith('sb/')) throw e;
+    ({ url, path } = await ask('supabase')); await put(url);
+  }
   return { path, bytes: file.size, name: file.name };
 }
 export const urlCache = new Map();

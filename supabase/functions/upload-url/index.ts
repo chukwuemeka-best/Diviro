@@ -21,9 +21,11 @@ export async function handle(req: Request, env: Record<string, string | undefine
   try {
     const auth = req.headers.get('Authorization') || '';
     if (!auth.startsWith('Bearer ')) return j(401, { error: 'Please sign in first' });
-    const useB2 = !!(env.B2_KEY_ID && env.B2_APP_KEY && env.B2_BUCKET && env.B2_ENDPOINT && env.B2_REGION);
+    let useB2 = !!(env.B2_KEY_ID && env.B2_APP_KEY && env.B2_BUCKET && env.B2_ENDPOINT && env.B2_REGION);
     if (!useB2 && !(env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY)) return j(503, { error: 'File storage is not set up yet' });
     const b = await req.json();
+    // The app asks for Supabase storage when a direct upload to Backblaze was blocked on the device.
+    if (b.store === 'supabase' && env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) useB2 = false;
     const kind = String(b.kind || '');
     const size = Number(b.size);
     const name = String(b.filename || 'file');
