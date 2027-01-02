@@ -1,0 +1,487 @@
+{
+ "subject": "Mathematics",
+ "slug": "mathematics",
+ "note": "Original practice questions written for DIVIRO in the style of WAEC and JAMB. They are not past questions. Questions with source \"past-verified\" are the only ones taken from real past papers.",
+ "questions": [
+  {
+   "id": "math-001",
+   "exam": "both",
+   "topic": "Number and numeration",
+   "year": null,
+   "source": "original",
+   "q": "Express 0.00456 in standard form.",
+   "options": [
+    "4.56 × 10⁻⁴",
+    "45.6 × 10⁻²",
+    "4.56 × 10³",
+    "4.56 × 10⁻³"
+   ],
+   "answer": 3,
+   "explain": "Move the decimal point three places to the right to get 4.56. Moving right means a negative power, so the answer is 4.56 × 10⁻³."
+  },
+  {
+   "id": "math-002",
+   "exam": "both",
+   "topic": "Number and numeration",
+   "year": null,
+   "source": "original",
+   "q": "Evaluate 2³ × 3².",
+   "options": [
+    "72",
+    "48",
+    "54",
+    "36"
+   ],
+   "answer": 0,
+   "explain": "2³ = 8 and 3² = 9. Then 8 × 9 = 72."
+  },
+  {
+   "id": "math-003",
+   "exam": "both",
+   "topic": "Number and numeration",
+   "year": null,
+   "source": "original",
+   "q": "Find the LCM of 12 and 18.",
+   "options": [
+    "6",
+    "216",
+    "36",
+    "72"
+   ],
+   "answer": 2,
+   "explain": "12 = 2² × 3 and 18 = 2 × 3². Take the highest power of each prime: 2² × 3² = 36."
+  },
+  {
+   "id": "math-004",
+   "exam": "both",
+   "topic": "Number and numeration",
+   "year": null,
+   "source": "original",
+   "q": "Simplify 3/4 ÷ 3/8.",
+   "options": [
+    "3/2",
+    "9/32",
+    "1/2",
+    "2"
+   ],
+   "answer": 3,
+   "explain": "Dividing by a fraction means multiplying by its reciprocal: 3/4 × 8/3 = 24/12 = 2."
+  },
+  {
+   "id": "math-005",
+   "exam": "both",
+   "topic": "Number and numeration",
+   "year": null,
+   "source": "original",
+   "q": "Convert 101101 in base two to base ten.",
+   "options": [
+    "41",
+    "53",
+    "43",
+    "45"
+   ],
+   "answer": 3,
+   "explain": "32 + 0 + 8 + 4 + 0 + 1 = 45."
+  },
+  {
+   "id": "math-006",
+   "exam": "both",
+   "topic": "Algebra",
+   "year": null,
+   "source": "original",
+   "q": "Solve for x: 3x − 7 = 11.",
+   "options": [
+    "4",
+    "6",
+    "8",
+    "18"
+   ],
+   "answer": 1,
+   "explain": "Add 7 to both sides to get 3x = 18. Then divide by 3 to get x = 6."
+  },
+  {
+   "id": "math-007",
+   "exam": "both",
+   "topic": "Algebra",
+   "year": null,
+   "source": "original",
+   "q": "Factorise x² − 9.",
+   "options": [
+    "(x − 3)²",
+    "(x − 9)(x + 1)",
+    "(x − 3)(x + 3)",
+    "x(x − 9)"
+   ],
+   "answer": 2,
+   "explain": "This is a difference of two squares: a² − b² = (a − b)(a + b), with a = x and b = 3."
+  },
+  {
+   "id": "math-008",
+   "exam": "both",
+   "topic": "Algebra",
+   "year": null,
+   "source": "original",
+   "q": "If y = 2x + 3, find y when x = 4.",
+   "options": [
+    "11",
+    "9",
+    "24",
+    "14"
+   ],
+   "answer": 0,
+   "explain": "Substitute x = 4: y = 2(4) + 3 = 8 + 3 = 11."
+  },
+  {
+   "id": "math-009",
+   "exam": "both",
+   "topic": "Algebra",
+   "year": null,
+   "source": "original",
+   "q": "Solve x² − 5x + 6 = 0.",
+   "options": [
+    "x = −2 or x = −3",
+    "x = −1 or x = −6",
+    "x = 2 or x = 3",
+    "x = 1 or x = 6"
+   ],
+   "answer": 2,
+   "explain": "Factorise as (x − 2)(x − 3) = 0. So x = 2 or x = 3. Check: the two numbers multiply to 6 and add to 5."
+  },
+  {
+   "id": "math-010",
+   "exam": "both",
+   "topic": "Algebra",
+   "year": null,
+   "source": "original",
+   "q": "Make a the subject of the formula v = u + at.",
+   "options": [
+    "a = (v + u)/t",
+    "a = (v − u)/t",
+    "a = v − u − t",
+    "a = t(v − u)"
+   ],
+   "answer": 1,
+   "explain": "Subtract u from both sides: v − u = at. Then divide both sides by t."
+  },
+  {
+   "id": "math-011",
+   "exam": "both",
+   "topic": "Geometry",
+   "year": null,
+   "source": "original",
+   "q": "What is the sum of the interior angles of a hexagon?",
+   "options": [
+    "720°",
+    "360°",
+    "900°",
+    "540°"
+   ],
+   "answer": 0,
+   "explain": "The sum is (n − 2) × 180°. For a hexagon n = 6, so 4 × 180° = 720°."
+  },
+  {
+   "id": "math-012",
+   "exam": "both",
+   "topic": "Geometry",
+   "year": null,
+   "source": "original",
+   "q": "Find the size of each exterior angle of a regular octagon.",
+   "options": [
+    "60°",
+    "30°",
+    "135°",
+    "45°"
+   ],
+   "answer": 3,
+   "explain": "Exterior angles of any polygon add up to 360°. Divide by 8 sides: 360° ÷ 8 = 45°."
+  },
+  {
+   "id": "math-013",
+   "exam": "both",
+   "topic": "Geometry",
+   "year": null,
+   "source": "original",
+   "q": "Two angles of a triangle are 50° and 60°. Find the third angle.",
+   "options": [
+    "110°",
+    "80°",
+    "70°",
+    "130°"
+   ],
+   "answer": 2,
+   "explain": "Angles in a triangle add up to 180°. So 180° − (50° + 60°) = 70°."
+  },
+  {
+   "id": "math-014",
+   "exam": "both",
+   "topic": "Mensuration",
+   "year": null,
+   "source": "original",
+   "q": "Find the area of a circle of radius 7 cm. (Take π = 22/7)",
+   "options": [
+    "308 cm²",
+    "154 cm²",
+    "49 cm²",
+    "44 cm²"
+   ],
+   "answer": 1,
+   "explain": "Area = πr² = 22/7 × 7 × 7 = 154 cm²."
+  },
+  {
+   "id": "math-015",
+   "exam": "both",
+   "topic": "Mensuration",
+   "year": null,
+   "source": "original",
+   "q": "Find the volume of a cuboid measuring 5 cm by 4 cm by 3 cm.",
+   "options": [
+    "94 cm³",
+    "47 cm³",
+    "12 cm³",
+    "60 cm³"
+   ],
+   "answer": 3,
+   "explain": "Volume = length × width × height = 5 × 4 × 3 = 60 cm³."
+  },
+  {
+   "id": "math-016",
+   "exam": "both",
+   "topic": "Mensuration",
+   "year": null,
+   "source": "original",
+   "q": "Find the circumference of a circle of radius 14 cm. (Take π = 22/7)",
+   "options": [
+    "44 cm",
+    "616 cm",
+    "88 cm",
+    "176 cm"
+   ],
+   "answer": 2,
+   "explain": "Circumference = 2πr = 2 × 22/7 × 14 = 88 cm."
+  },
+  {
+   "id": "math-017",
+   "exam": "both",
+   "topic": "Statistics and probability",
+   "year": null,
+   "source": "original",
+   "q": "Find the mean of 2, 4, 6, 8 and 10.",
+   "options": [
+    "30",
+    "5",
+    "6",
+    "8"
+   ],
+   "answer": 2,
+   "explain": "The sum is 30. Divide by the 5 numbers: 30 ÷ 5 = 6."
+  },
+  {
+   "id": "math-018",
+   "exam": "both",
+   "topic": "Statistics and probability",
+   "year": null,
+   "source": "original",
+   "q": "Find the median of 3, 7, 1, 9 and 5.",
+   "options": [
+    "3",
+    "7",
+    "5",
+    "9"
+   ],
+   "answer": 2,
+   "explain": "Arrange in order: 1, 3, 5, 7, 9. The middle value is 5."
+  },
+  {
+   "id": "math-019",
+   "exam": "both",
+   "topic": "Statistics and probability",
+   "year": null,
+   "source": "original",
+   "q": "Find the mode of 2, 3, 3, 4, 5, 3, 6.",
+   "options": [
+    "6",
+    "2",
+    "3",
+    "4"
+   ],
+   "answer": 2,
+   "explain": "The mode is the value that appears most often. The number 3 appears three times."
+  },
+  {
+   "id": "math-020",
+   "exam": "both",
+   "topic": "Statistics and probability",
+   "year": null,
+   "source": "original",
+   "q": "A fair die is thrown once. What is the probability of getting an even number?",
+   "options": [
+    "1/6",
+    "1/2",
+    "2/3",
+    "1/3"
+   ],
+   "answer": 1,
+   "explain": "There are 3 even numbers (2, 4, 6) out of 6 equally likely outcomes. 3/6 = 1/2."
+  },
+  {
+   "id": "math-021",
+   "exam": "both",
+   "topic": "Sets",
+   "year": null,
+   "source": "original",
+   "q": "If A = {1, 2, 3, 4} and B = {3, 4, 5}, find A ∩ B.",
+   "options": [
+    "{3, 4}",
+    "{1, 2}",
+    "{5}",
+    "{1, 2, 3, 4, 5}"
+   ],
+   "answer": 0,
+   "explain": "The intersection holds only the elements that are in both sets: 3 and 4."
+  },
+  {
+   "id": "math-022",
+   "exam": "both",
+   "topic": "Sets",
+   "year": null,
+   "source": "original",
+   "q": "In a set problem, n(A) = 12, n(B) = 8 and n(A ∩ B) = 3. Find n(A ∪ B).",
+   "options": [
+    "20",
+    "17",
+    "23",
+    "11"
+   ],
+   "answer": 1,
+   "explain": "n(A ∪ B) = n(A) + n(B) − n(A ∩ B) = 12 + 8 − 3 = 17."
+  },
+  {
+   "id": "math-023",
+   "exam": "both",
+   "topic": "Trigonometry",
+   "year": null,
+   "source": "original",
+   "q": "What is the value of sin 30°?",
+   "options": [
+    "1",
+    "√3/2",
+    "1/2",
+    "1/√2"
+   ],
+   "answer": 2,
+   "explain": "sin 30° is a standard angle value and equals 1/2."
+  },
+  {
+   "id": "math-024",
+   "exam": "both",
+   "topic": "Trigonometry",
+   "year": null,
+   "source": "original",
+   "q": "What is the value of tan 45°?",
+   "options": [
+    "1/2",
+    "√3",
+    "0",
+    "1"
+   ],
+   "answer": 3,
+   "explain": "In a right-angled isosceles triangle the opposite and adjacent sides are equal, so tan 45° = 1."
+  },
+  {
+   "id": "math-025",
+   "exam": "both",
+   "topic": "Trigonometry",
+   "year": null,
+   "source": "original",
+   "q": "In a right-angled triangle, the side opposite angle θ is 3 cm and the hypotenuse is 5 cm. Find sin θ.",
+   "options": [
+    "3/5",
+    "3/4",
+    "5/3",
+    "4/5"
+   ],
+   "answer": 0,
+   "explain": "sin θ = opposite ÷ hypotenuse = 3/5."
+  },
+  {
+   "id": "math-026",
+   "exam": "both",
+   "topic": "Coordinate geometry",
+   "year": null,
+   "source": "original",
+   "q": "Find the gradient of the line through (1, 2) and (3, 6).",
+   "options": [
+    "1/2",
+    "2",
+    "3",
+    "4"
+   ],
+   "answer": 1,
+   "explain": "Gradient = change in y ÷ change in x = (6 − 2) ÷ (3 − 1) = 4 ÷ 2 = 2."
+  },
+  {
+   "id": "math-027",
+   "exam": "both",
+   "topic": "Coordinate geometry",
+   "year": null,
+   "source": "original",
+   "q": "Find the midpoint of the line joining (2, 4) and (6, 8).",
+   "options": [
+    "(2, 2)",
+    "(8, 12)",
+    "(4, 6)",
+    "(4, 4)"
+   ],
+   "answer": 2,
+   "explain": "Add the x values and halve: (2 + 6)/2 = 4. Add the y values and halve: (4 + 8)/2 = 6."
+  },
+  {
+   "id": "math-028",
+   "exam": "both",
+   "topic": "Commercial arithmetic",
+   "year": null,
+   "source": "original",
+   "q": "Find the simple interest on ₦20,000 at 5% per annum for 3 years.",
+   "options": [
+    "₦1,000",
+    "₦3,150",
+    "₦6,000",
+    "₦3,000"
+   ],
+   "answer": 3,
+   "explain": "I = PRT/100 = 20,000 × 5 × 3 ÷ 100 = ₦3,000."
+  },
+  {
+   "id": "math-029",
+   "exam": "both",
+   "topic": "Commercial arithmetic",
+   "year": null,
+   "source": "original",
+   "q": "The price of an item rises from ₦400 to ₦500. Find the percentage increase.",
+   "options": [
+    "10%",
+    "100%",
+    "20%",
+    "25%"
+   ],
+   "answer": 3,
+   "explain": "Increase = 100. Percentage increase = 100 ÷ 400 × 100 = 25%. Always divide by the original price."
+  },
+  {
+   "id": "math-030",
+   "exam": "both",
+   "topic": "Commercial arithmetic",
+   "year": null,
+   "source": "original",
+   "q": "A trader buys goods for ₦5,000 and wants a 20% profit. At what price should she sell?",
+   "options": [
+    "₦5,200",
+    "₦6,000",
+    "₦6,500",
+    "₦4,000"
+   ],
+   "answer": 1,
+   "explain": "Profit = 20% of 5,000 = ₦1,000. Selling price = 5,000 + 1,000 = ₦6,000."
+  }
+ ]
+}

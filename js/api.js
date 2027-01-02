@@ -121,7 +121,7 @@ export async function http(path, { method = 'GET', body, headers = {}, auth = tr
   try {
     r = await fetch(CFG.URL + path, {
       method,
-      headers: { apikey: CFG.KEY, Authorization: 'Bearer ' + tok, ...(SKEY ? { 'x-school-key': SKEY } : {}), ...(SID ? { 'x-school-id': SID } : {}), ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...headers },
+      headers: { apikey: CFG.KEY, Authorization: 'Bearer ' + tok, ...(SKEY ? { 'x-school-key': SKEY } : {}), ...(SID && path.startsWith('/rest/') ? { 'x-school-id': SID } : {}), ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...headers },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch (e) {

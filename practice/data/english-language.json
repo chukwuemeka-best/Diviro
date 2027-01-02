@@ -1,0 +1,491 @@
+{
+ "subject": "English Language",
+ "slug": "english-language",
+ "note": "Original practice questions written for DIVIRO in the style of WAEC and JAMB. They are not past questions. Questions with source \"past-verified\" are the only ones taken from real past papers.",
+ "questions": [
+  {
+   "id": "eng-001",
+   "exam": "both",
+   "topic": "Concord",
+   "year": null,
+   "source": "original",
+   "q": "Each of the girls ___ won a prize.",
+   "options": [
+    "are",
+    "have",
+    "has",
+    "were"
+   ],
+   "answer": 2,
+   "explain": "\"Each\" is singular, so it takes a singular verb: \"Each of the girls has won a prize.\""
+  },
+  {
+   "id": "eng-002",
+   "exam": "both",
+   "topic": "Concord",
+   "year": null,
+   "source": "original",
+   "q": "The news ___ good.",
+   "options": [
+    "were",
+    "have been",
+    "are",
+    "is"
+   ],
+   "answer": 3,
+   "explain": "\"News\" looks plural but is treated as a singular (uncountable) noun, so it takes \"is\"."
+  },
+  {
+   "id": "eng-003",
+   "exam": "both",
+   "topic": "Concord",
+   "year": null,
+   "source": "original",
+   "q": "Mathematics ___ my favourite subject.",
+   "options": [
+    "is",
+    "have been",
+    "were",
+    "are"
+   ],
+   "answer": 0,
+   "explain": "Names of subjects that end in -s, such as Mathematics, Physics and Economics, take singular verbs."
+  },
+  {
+   "id": "eng-004",
+   "exam": "both",
+   "topic": "Concord",
+   "year": null,
+   "source": "original",
+   "q": "Neither the headmaster nor his assistants ___ aware of the plan.",
+   "options": [
+    "was",
+    "has been",
+    "were",
+    "is"
+   ],
+   "answer": 2,
+   "explain": "With \"neither ... nor\", the verb agrees with the nearer subject. The nearer subject, \"assistants\", is plural."
+  },
+  {
+   "id": "eng-005",
+   "exam": "both",
+   "topic": "Tenses",
+   "year": null,
+   "source": "original",
+   "q": "By the time we arrived, the film ___.",
+   "options": [
+    "starts",
+    "has started",
+    "had started",
+    "was starting"
+   ],
+   "answer": 2,
+   "explain": "The film started before we arrived. The earlier of two past actions uses the past perfect: \"had started\"."
+  },
+  {
+   "id": "eng-006",
+   "exam": "both",
+   "topic": "Tenses",
+   "year": null,
+   "source": "original",
+   "q": "She ___ in Lagos since 2015.",
+   "options": [
+    "lives",
+    "has lived",
+    "is living",
+    "lived"
+   ],
+   "answer": 1,
+   "explain": "\"Since\" a point in time joins the past to the present. It takes the present perfect: \"has lived\"."
+  },
+  {
+   "id": "eng-007",
+   "exam": "both",
+   "topic": "Tenses",
+   "year": null,
+   "source": "original",
+   "q": "If I ___ you, I would study harder.",
+   "options": [
+    "were",
+    "was",
+    "will be",
+    "am"
+   ],
+   "answer": 0,
+   "explain": "Imaginary or unreal situations use \"were\" for all subjects, including \"I\"."
+  },
+  {
+   "id": "eng-008",
+   "exam": "both",
+   "topic": "Prepositions",
+   "year": null,
+   "source": "original",
+   "q": "The boy is afraid ___ the dark.",
+   "options": [
+    "from",
+    "at",
+    "of",
+    "by"
+   ],
+   "answer": 2,
+   "explain": "The correct phrase is \"afraid of\"."
+  },
+  {
+   "id": "eng-009",
+   "exam": "both",
+   "topic": "Prepositions",
+   "year": null,
+   "source": "original",
+   "q": "She is very good ___ Mathematics.",
+   "options": [
+    "with",
+    "on",
+    "in",
+    "at"
+   ],
+   "answer": 3,
+   "explain": "The correct phrase is \"good at\" a subject or skill."
+  },
+  {
+   "id": "eng-010",
+   "exam": "both",
+   "topic": "Prepositions",
+   "year": null,
+   "source": "original",
+   "q": "He was accused ___ stealing the money.",
+   "options": [
+    "about",
+    "with",
+    "for",
+    "of"
+   ],
+   "answer": 3,
+   "explain": "The correct phrase is \"accused of\" a wrongdoing."
+  },
+  {
+   "id": "eng-011",
+   "exam": "both",
+   "topic": "Synonyms",
+   "year": null,
+   "source": "original",
+   "q": "Choose the word closest in meaning to the word in capitals: The principal was very GENEROUS.",
+   "options": [
+    "stingy",
+    "strict",
+    "liberal",
+    "angry"
+   ],
+   "answer": 2,
+   "explain": "\"Generous\" means giving freely. \"Liberal\" is closest in meaning."
+  },
+  {
+   "id": "eng-012",
+   "exam": "both",
+   "topic": "Synonyms",
+   "year": null,
+   "source": "original",
+   "q": "Choose the word closest in meaning to the word in capitals: The students were ELATED by the result.",
+   "options": [
+    "overjoyed",
+    "saddened",
+    "bored",
+    "confused"
+   ],
+   "answer": 0,
+   "explain": "\"Elated\" means extremely happy, so \"overjoyed\" is closest."
+  },
+  {
+   "id": "eng-013",
+   "exam": "both",
+   "topic": "Synonyms",
+   "year": null,
+   "source": "original",
+   "q": "Choose the word closest in meaning to the word in capitals: The task was ARDUOUS.",
+   "options": [
+    "brief",
+    "difficult",
+    "pleasant",
+    "easy"
+   ],
+   "answer": 1,
+   "explain": "\"Arduous\" means needing a lot of effort, so \"difficult\" is closest."
+  },
+  {
+   "id": "eng-014",
+   "exam": "both",
+   "topic": "Synonyms",
+   "year": null,
+   "source": "original",
+   "q": "Choose the word closest in meaning to the word in capitals: He gave a CANDID opinion.",
+   "options": [
+    "careful",
+    "false",
+    "rude",
+    "frank"
+   ],
+   "answer": 3,
+   "explain": "\"Candid\" means honest and open, so \"frank\" is closest."
+  },
+  {
+   "id": "eng-015",
+   "exam": "both",
+   "topic": "Antonyms",
+   "year": null,
+   "source": "original",
+   "q": "Choose the word opposite in meaning to the word in capitals: The river is SHALLOW.",
+   "options": [
+    "narrow",
+    "wide",
+    "deep",
+    "clean"
+   ],
+   "answer": 2,
+   "explain": "The opposite of \"shallow\" is \"deep\"."
+  },
+  {
+   "id": "eng-016",
+   "exam": "both",
+   "topic": "Antonyms",
+   "year": null,
+   "source": "original",
+   "q": "Choose the word opposite in meaning to the word in capitals: Her behaviour was HUMBLE.",
+   "options": [
+    "arrogant",
+    "quiet",
+    "shy",
+    "polite"
+   ],
+   "answer": 0,
+   "explain": "\"Humble\" means not proud. The opposite is \"arrogant\"."
+  },
+  {
+   "id": "eng-017",
+   "exam": "both",
+   "topic": "Antonyms",
+   "year": null,
+   "source": "original",
+   "q": "Choose the word opposite in meaning to the word in capitals: He is very FRUGAL.",
+   "options": [
+    "careful",
+    "poor",
+    "thrifty",
+    "wasteful"
+   ],
+   "answer": 3,
+   "explain": "\"Frugal\" means careful with money. The opposite is \"wasteful\"."
+  },
+  {
+   "id": "eng-018",
+   "exam": "both",
+   "topic": "Spelling",
+   "year": null,
+   "source": "original",
+   "q": "Choose the correctly spelt word.",
+   "options": [
+    "Accomodation",
+    "Acommodation",
+    "Accommodation",
+    "Accommodatian"
+   ],
+   "answer": 2,
+   "explain": "\"Accommodation\" has a double c and a double m."
+  },
+  {
+   "id": "eng-019",
+   "exam": "both",
+   "topic": "Spelling",
+   "year": null,
+   "source": "original",
+   "q": "Choose the correctly spelt word.",
+   "options": [
+    "Necessary",
+    "Neccessary",
+    "Necessery",
+    "Necesary"
+   ],
+   "answer": 0,
+   "explain": "\"Necessary\" has one c and two s: one collar (c), two sleeves (s)."
+  },
+  {
+   "id": "eng-020",
+   "exam": "both",
+   "topic": "Spelling",
+   "year": null,
+   "source": "original",
+   "q": "Choose the correctly spelt word.",
+   "options": [
+    "Occurence",
+    "Occurrence",
+    "Occurrance",
+    "Ocurrence"
+   ],
+   "answer": 1,
+   "explain": "\"Occurrence\" has a double c and a double r, and ends in -ence."
+  },
+  {
+   "id": "eng-021",
+   "exam": "both",
+   "topic": "Idioms",
+   "year": null,
+   "source": "original",
+   "q": "What does the idiom \"to let the cat out of the bag\" mean?",
+   "options": [
+    "To cause trouble",
+    "To lose a pet",
+    "To reveal a secret",
+    "To buy something cheaply"
+   ],
+   "answer": 2,
+   "explain": "The idiom means to reveal something that was meant to stay secret."
+  },
+  {
+   "id": "eng-022",
+   "exam": "both",
+   "topic": "Idioms",
+   "year": null,
+   "source": "original",
+   "q": "What does the idiom \"to bite the bullet\" mean?",
+   "options": [
+    "To eat very quickly",
+    "To be very angry",
+    "To face something unpleasant bravely",
+    "To give up"
+   ],
+   "answer": 2,
+   "explain": "The idiom means to accept a difficult situation and deal with it bravely."
+  },
+  {
+   "id": "eng-023",
+   "exam": "both",
+   "topic": "Idioms",
+   "year": null,
+   "source": "original",
+   "q": "What does the idiom \"a piece of cake\" mean?",
+   "options": [
+    "A difficult task",
+    "A sweet snack",
+    "A small gift",
+    "Something very easy"
+   ],
+   "answer": 3,
+   "explain": "The idiom describes something that is very easy to do."
+  },
+  {
+   "id": "eng-024",
+   "exam": "both",
+   "topic": "Punctuation and sentences",
+   "year": null,
+   "source": "original",
+   "q": "Choose the correctly punctuated sentence.",
+   "options": [
+    "\"Ada asked. Where is my book?\"",
+    "Ada asked, \"Where is my book?\"",
+    "Ada, asked \"Where is my book\"?",
+    "Ada asked where is my book?"
+   ],
+   "answer": 1,
+   "explain": "A direct question is placed inside quotation marks, introduced by a comma, and the question mark sits inside the closing quotation mark."
+  },
+  {
+   "id": "eng-025",
+   "exam": "both",
+   "topic": "Punctuation and sentences",
+   "year": null,
+   "source": "original",
+   "q": "Choose the correct sentence.",
+   "options": [
+    "The students' books are on the desk.",
+    "The students book's are on the desk.",
+    "The students books are on the desk.",
+    "The student's books' are on the desk."
+   ],
+   "answer": 0,
+   "explain": "The books belong to several students, so the apostrophe goes after the plural \"students\": students'."
+  },
+  {
+   "id": "eng-026",
+   "exam": "both",
+   "topic": "Punctuation and sentences",
+   "year": null,
+   "source": "original",
+   "q": "Which of these is a complete sentence?",
+   "options": [
+    "Because he was late for school.",
+    "Running down the road.",
+    "The bell rang when we were leaving.",
+    "After the long holiday."
+   ],
+   "answer": 2,
+   "explain": "A complete sentence has a subject and a verb and expresses a full thought. The others are fragments."
+  },
+  {
+   "id": "eng-027",
+   "exam": "both",
+   "topic": "Comprehension",
+   "year": null,
+   "source": "original",
+   "q": "According to the passage, at what time does Tunde wake up every morning?",
+   "options": [
+    "At four",
+    "At seven",
+    "At six",
+    "At five"
+   ],
+   "answer": 3,
+   "explain": "The passage begins: \"Tunde wakes at five every morning.\"",
+   "passage": "Tunde wakes at five every morning. He fetches water, sweeps the compound and then walks two kilometres to school. Although he is often tired, he has never been late, and his teacher says he is the most punctual pupil in the class."
+  },
+  {
+   "id": "eng-028",
+   "exam": "both",
+   "topic": "Comprehension",
+   "year": null,
+   "source": "original",
+   "q": "In the passage, the word \"punctual\" means",
+   "options": [
+    "very tired",
+    "very clever",
+    "always on time",
+    "very tall"
+   ],
+   "answer": 2,
+   "explain": "The passage says he \"has never been late\", which shows that \"punctual\" means always on time.",
+   "passage": "Tunde wakes at five every morning. He fetches water, sweeps the compound and then walks two kilometres to school. Although he is often tired, he has never been late, and his teacher says he is the most punctual pupil in the class."
+  },
+  {
+   "id": "eng-029",
+   "exam": "both",
+   "topic": "Comprehension",
+   "year": null,
+   "source": "original",
+   "q": "According to the passage, why did Mama Ngozi sell only a few tomatoes by noon?",
+   "options": [
+    "She arrived late",
+    "The market was closed",
+    "Her tomatoes were rotten",
+    "The rain kept many buyers at home"
+   ],
+   "answer": 3,
+   "explain": "The passage says: \"the rain had kept many buyers at home\".",
+   "passage": "The market was busier than usual. Mama Ngozi arranged her tomatoes in neat pyramids, hoping the festival crowd would buy more than on ordinary days. By noon, however, she had sold only a few, for the rain had kept many buyers at home."
+  },
+  {
+   "id": "eng-030",
+   "exam": "both",
+   "topic": "Comprehension",
+   "year": null,
+   "source": "original",
+   "q": "What was Mama Ngozi hoping for?",
+   "options": [
+    "That the festival crowd would buy more than usual",
+    "That she would close early",
+    "That prices would fall",
+    "That the rain would stop"
+   ],
+   "answer": 0,
+   "explain": "The passage says she was \"hoping the festival crowd would buy more than on ordinary days\".",
+   "passage": "The market was busier than usual. Mama Ngozi arranged her tomatoes in neat pyramids, hoping the festival crowd would buy more than on ordinary days. By noon, however, she had sold only a few, for the rain had kept many buyers at home."
+  }
+ ]
+}
