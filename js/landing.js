@@ -4,7 +4,10 @@ import { ic, logoMark, acts, esc, toast, sheet, copyText } from './ui.js';
 import { CFG } from './config.js';
 
 let deferred = null;
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; });
+let onDeferred = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; if (onDeferred) onDeferred(); });
+// The browser can offer the install box a moment after the page opens. Wait a little for it before giving up.
+const waitForPrompt = (ms) => new Promise((res) => { if (deferred) return res(); const t = setTimeout(() => { onDeferred = null; res(); }, ms); onDeferred = () => { clearTimeout(t); onDeferred = null; res(); }; });
 window.addEventListener('appinstalled', () => { deferred = null; toast('DIVIRO is on your home screen'); });
 const UA = navigator.userAgent;
 const isIOS = /iphone|ipad|ipod/i.test(UA);
@@ -13,6 +16,7 @@ const linkBtn = `<button class="btn block" style="margin-top:12px" data-act="cop
 acts.copyhere = () => copyText(location.href.split('#')[0]);
 acts.install = async () => {
   if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) { toast('DIVIRO is already installed'); return; }
+  if (!deferred) await waitForPrompt(3000);
   if (deferred) { deferred.prompt(); try { await deferred.userChoice; } catch (_) { /* ignore */ } deferred = null; return; }
   if (inApp) { sheet(`<h3>Open DIVIRO in your browser first</h3><p class="muted">Apps like WhatsApp, Facebook and Instagram open links in their own small browser, which cannot install apps.</p><ol class="small" style="line-height:1.8"><li>Tap the <b>three dots</b> (or the Share button) at the top.</li><li>Choose <b>Open in Chrome</b> (on iPhone: <b>Open in Safari</b>).</li><li>Press <b>Install app</b> again.</li></ol>${linkBtn}`); return; }
   if (isIOS) { sheet(`<h3>Add DIVIRO to your home screen</h3><p class="muted">On iPhone, open this page in <b>Safari</b>, tap the <b>Share</b> button (the square with an arrow), scroll down and tap <b>Add to Home Screen</b>.</p>${linkBtn}`); return; }
